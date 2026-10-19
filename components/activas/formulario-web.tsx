@@ -1,0 +1,84 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Boton } from "@/components/ui/boton";
+
+function urlFormulario(token: string) {
+  const base =
+    process.env.NEXT_PUBLIC_URL_APP ??
+    (typeof window !== "undefined" ? window.location.origin : "");
+  return `${base}/api/formularios/${token}`;
+}
+
+function snippet(url: string) {
+  return `<form action="${url}" method="POST">
+  <label>Nombre <input name="nombre" required></label>
+  <label>Email <input name="email" type="email" required></label>
+  <label>Teléfono <input name="telefono" type="tel"></label>
+  <label>Mensaje <textarea name="mensaje"></textarea></label>
+  <button type="submit">Enviar</button>
+</form>`;
+}
+
+function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
+  const [copiado, setCopiado] = useState(false);
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  }
+  return (
+    <Boton
+      variante="secundario"
+      onClick={copiar}
+      icono={copiado ? <Check aria-hidden className="size-4 text-marca" /> : <Copy aria-hidden className="size-4" />}
+    >
+      <span aria-live="polite">{copiado ? "Copiado" : etiqueta}</span>
+    </Boton>
+  );
+}
+
+/** Link y código del formulario para pegar en la web del cliente. */
+export function FormularioWeb({ token, modoDemo }: { token: string; modoDemo: boolean }) {
+  const url = urlFormulario(token);
+  const codigo = snippet(url);
+  return (
+    <div className="space-y-5 text-sm">
+      <div className="space-y-2">
+        <p className="font-semibold">Opción 1: si tu web ya tiene un formulario</p>
+        <p className="text-texto-2">
+          Pasale este link a quien maneja tu web para que el formulario mande los datos acá. Los
+          campos tienen que llamarse <code className="rounded bg-fondo px-1">nombre</code>,{" "}
+          <code className="rounded bg-fondo px-1">email</code>,{" "}
+          <code className="rounded bg-fondo px-1">telefono</code> y{" "}
+          <code className="rounded bg-fondo px-1">mensaje</code>.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <code className="block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-control border border-borde bg-fondo px-3 py-2.5 text-xs">
+            {url}
+          </code>
+          <BotonCopiar texto={url} etiqueta="Copiar link" />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <p className="font-semibold">Opción 2: pegá este formulario listo</p>
+        <p className="text-texto-2">Copiá el código y pegalo en la página de contacto de tu web.</p>
+        <pre className="max-h-56 overflow-auto rounded-control border border-borde bg-fondo p-3 text-xs leading-relaxed">
+          <code>{codigo}</code>
+        </pre>
+        <BotonCopiar texto={codigo} etiqueta="Copiar código" />
+      </div>
+      {modoDemo && (
+        <p className="text-texto-2">
+          En la versión de demostración este link todavía no recibe datos: va a funcionar cuando
+          conectemos el motor de automatizaciones.
+        </p>
+      )}
+    </div>
+  );
+}

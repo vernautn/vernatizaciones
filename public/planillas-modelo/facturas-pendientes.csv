@@ -1,0 +1,5 @@
+﻿Número,Cliente,Mail del cliente,Monto,Vencimiento,Estado,Último recordatorio
+0001-00000120,Panadería San Martín,pagos@panaderiasanmartin.com.ar,45000,2026-10-22,Pendiente,
+0001-00000118,Estudio Ríos,administracion@estudiorios.com.ar,120000,2026-10-17,Pendiente,
+0001-00000115,Ferretería El Tornillo,eltornillo@ejemplo.com,32500,2026-10-14,Pendiente,2026-10-11
+0001-00000110,Café del Centro,cafe@ejemplo.com,28000,2026-10-01,Pagada,

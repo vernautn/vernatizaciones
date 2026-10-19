@@ -1,0 +1,253 @@
+"use client";
+
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  LayoutGrid,
+  Pause,
+  Pencil,
+  Play,
+  Plug,
+  Zap,
+} from "lucide-react";
+import { IconoAutomatizacion } from "@/components/catalogo/iconos";
+import { Boton, BotonLink } from "@/components/ui/boton";
+import { EstadoVacio } from "@/components/ui/estado-vacio";
+import { Insignia } from "@/components/ui/insignia";
+import { Mensaje } from "@/components/ui/mensaje";
+import { useNotificar } from "@/components/ui/notificaciones";
+import { EncabezadoPagina } from "@/components/ui/tarjeta";
+import { nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
+import {
+  acciones,
+  useEstado,
+  type AutomatizacionActiva,
+  type EstadoApp,
+} from "@/lib/datos";
+import { fechaLarga, haceCuanto } from "@/lib/formato";
+import { FormularioWeb } from "./formulario-web";
+
+export function ListaActivas() {
+  const estado = useEstado();
+
+  return (
+    <div className="space-y-8">
+      <EncabezadoPagina
+        titulo="Activas"
+        descripcion="Las automatizaciones que están trabajando para tu empresa. Pausalas o cambiales la configuración cuando quieras."
+        acciones={
+          estado.activas.length > 0 && (
+            <BotonLink href="/automatizaciones" variante="secundario" icono={<LayoutGrid aria-hidden className="size-4" />}>
+              Sumar otra
+            </BotonLink>
+          )
+        }
+      />
+
+      <Suspense fallback={null}>
+        <MensajeNueva />
+      </Suspense>
+
+      {!estado.google.conectada && estado.activas.length > 0 && (
+        <Mensaje
+          tono="alerta"
+          titulo="Tu cuenta de Google está desconectada"
+          acciones={
+            <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
+              Conectar
+            </BotonLink>
+          }
+        >
+          Tus automatizaciones quedaron en pausa porque necesitan Google para funcionar.
+        </Mensaje>
+      )}
+
+      {estado.activas.length === 0 ? (
+        <EstadoVacio
+          icono={<Zap aria-hidden className="size-6" />}
+          titulo="Todavía no activaste ninguna automatización"
+          accion={<BotonLink href="/automatizaciones">Ver automatizaciones</BotonLink>}
+        >
+          Elegí una del catálogo, probala con datos de ejemplo y activala en un par de minutos.
+        </EstadoVacio>
+      ) : (
+        <ul className="space-y-4">
+          {estado.activas.map((activa) => (
+            <li key={activa.id}>
+              <Suspense fallback={<ItemActiva activa={activa} estado={estado} nueva={false} />}>
+                <ItemActivaConParams activa={activa} estado={estado} />
+              </Suspense>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function MensajeNueva() {
+  const params = useSearchParams();
+  const slug = params.get("nueva");
+  const auto = slug ? obtenerAutomatizacion(slug) : undefined;
+  if (!auto) return null;
+  return (
+    <Mensaje tono="exito" titulo={`¡Listo! «${auto.titulo}» quedó activa.`} role="status">
+      {auto.slug === "seguimiento-clientes"
+        ? "Ahora pegá el formulario en tu web: abajo tenés el link y el código."
+        : "Desde ahora trabaja sola. Cada vez que se ejecute lo vas a ver en el Historial."}
+    </Mensaje>
+  );
+}
+
+function ItemActivaConParams(props: { activa: AutomatizacionActiva; estado: EstadoApp }) {
+  const params = useSearchParams();
+  return <ItemActiva {...props} nueva={params.get("nueva") === props.activa.tipo} />;
+}
+
+function ItemActiva({
+  activa,
+  estado,
+  nueva,
+}: {
+  activa: AutomatizacionActiva;
+  estado: EstadoApp;
+  nueva: boolean;
+}) {
+  const auto = obtenerAutomatizacion(activa.tipo);
+  const notificar = useNotificar();
+  const [cambiando, setCambiando] = useState(false);
+  const [verFormulario, setVerFormulario] = useState(nueva);
+  if (!auto) return null;
+
+  const ultima = estado.ejecuciones.find((e) => e.automatizacionId === activa.id);
+  const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
+  const titulo = tituloDe(activa.tipo);
+
+  async function alternar() {
+    setCambiando(true);
+    const r = activa.estado === "activa" ? await acciones.pausar(activa.id) : await acciones.reanudar(activa.id);
+    setCambiando(false);
+    if (!r.ok) {
+      notificar(r.error, "error");
+      return;
+    }
+    notificar(
+      activa.estado === "activa"
+        ? `«${titulo}» quedó en pausa. No se va a ejecutar hasta que la reanudes.`
+        : `«${titulo}» volvió a funcionar.`,
+    );
+  }
+
+  const insignia =
+    activa.estado === "activa" ? (
+      <Insignia tono="marca">
+        <span aria-hidden className="size-2 rounded-full bg-marca" />
+        Funcionando
+      </Insignia>
+    ) : activa.estado === "pausada" ? (
+      <Insignia tono="neutro">
+        <Pause aria-hidden className="size-3" />
+        En pausa
+      </Insignia>
+    ) : (
+      <Insignia tono="error" icono={<CircleAlert aria-hidden className="size-3.5" />}>
+        Con error
+      </Insignia>
+    );
+
+  const idFormulario = `formulario-${activa.id}`;
+
+  return (
+    <article className="rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+        <div className="flex flex-1 gap-4">
+          <IconoAutomatizacion nombre={auto.icono} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold leading-snug">{auto.titulo}</h2>
+              {insignia}
+            </div>
+            <p className="text-sm text-texto-2">
+              {nombreArea[auto.area]} · Activada el {fechaLarga(activa.creadaEl)}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <span className="text-texto-2">Última ejecución:</span>
+              {ultima ? (
+                <>
+                  <span className="font-medium">{haceCuanto(ultima.fecha)}</span>
+                  {ultima.resultado === "ok" ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-marca">
+                      <CircleCheck aria-hidden className="size-4" /> OK
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-semibold text-error">
+                      <CircleAlert aria-hidden className="size-4" /> Error
+                    </span>
+                  )}
+                  <Link
+                    href={`/historial?automatizacion=${activa.tipo}`}
+                    className="font-semibold text-marca underline underline-offset-2 hover:text-marca-oscuro"
+                  >
+                    Ver historial
+                  </Link>
+                </>
+              ) : (
+                <span className="font-medium">todavía no se ejecutó</span>
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
+          {faltaGoogle && activa.estado !== "activa" ? (
+            <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
+              Conectar Google
+            </BotonLink>
+          ) : (
+            <Boton
+              variante="secundario"
+              onClick={alternar}
+              cargando={cambiando}
+              icono={activa.estado === "activa" ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
+              aria-label={`${activa.estado === "activa" ? "Pausar" : "Reanudar"} ${auto.titulo}`}
+            >
+              {activa.estado === "activa" ? "Pausar" : "Reanudar"}
+            </Boton>
+          )}
+          <BotonLink
+            href={`/automatizaciones/${activa.tipo}/configurar`}
+            variante="secundario"
+            icono={<Pencil aria-hidden className="size-4" />}
+            aria-label={`Editar configuración de ${auto.titulo}`}
+          >
+            Editar configuración
+          </BotonLink>
+        </div>
+      </div>
+
+      {activa.tokenFormulario && (
+        <div className="mt-5 border-t border-borde pt-4">
+          <button
+            type="button"
+            aria-expanded={verFormulario}
+            aria-controls={idFormulario}
+            onClick={() => setVerFormulario((v) => !v)}
+            className="-mx-2 inline-flex min-h-11 items-center gap-2 rounded-control px-2 text-sm font-semibold text-marca hover:bg-marca-suave"
+          >
+            <ChevronDown
+              aria-hidden
+              className={`size-4 transition-transform ${verFormulario ? "rotate-180" : ""}`}
+            />
+            Formulario para tu web
+          </button>
+          <div id={idFormulario} hidden={!verFormulario} className="pt-3">
+            <FormularioWeb token={activa.tokenFormulario} modoDemo={estado.modoDemo} />
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}

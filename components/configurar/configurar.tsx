@@ -1,0 +1,183 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Plug, Zap } from "lucide-react";
+import { FormularioWeb } from "@/components/activas/formulario-web";
+import { ChipsHerramientas, CuandoEntonces } from "@/components/catalogo/partes";
+import { IconoAutomatizacion } from "@/components/catalogo/iconos";
+import { Boton, BotonLink } from "@/components/ui/boton";
+import { Mensaje } from "@/components/ui/mensaje";
+import { useNotificar } from "@/components/ui/notificaciones";
+import { Tarjeta } from "@/components/ui/tarjeta";
+import { nombreArea, obtenerAutomatizacion } from "@/lib/catalogo";
+import { validarConfig, valoresIniciales, type ErroresConfig } from "@/lib/catalogo/validacion";
+import { acciones, activaDe, useEstado, type SlugAutomatizacion } from "@/lib/datos";
+import { CampoConfigurable } from "./campo-config";
+
+export function Configurar({ slug }: { slug: SlugAutomatizacion }) {
+  const auto = obtenerAutomatizacion(slug)!;
+  const estado = useEstado();
+  const router = useRouter();
+  const notificar = useNotificar();
+  const existente = activaDe(estado, slug);
+  // Se fija al entrar: al activar no queremos que la pantalla pase a "editar" antes de navegar.
+  const [editando] = useState(() => Boolean(existente));
+
+  const iniciales = useMemo(() => valoresIniciales(auto, existente?.config), [auto, existente?.config]);
+  const [valores, setValores] = useState<Record<string, string>>(iniciales);
+  const [errores, setErrores] = useState<ErroresConfig>({});
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
+  const volver = editando ? "/activas" : "/automatizaciones";
+
+  if (faltaGoogle && !editando) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
+          Volver a automatizaciones
+        </BotonLink>
+        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <Mensaje
+          tono="alerta"
+          titulo="Antes de activarla, conectá tu cuenta de Google"
+          acciones={
+            <BotonLink href={`/conexiones?para=${slug}`} icono={<Plug aria-hidden className="size-4" />}>
+              Ir a Conexiones
+            </BotonLink>
+          }
+        >
+          Esta automatización usa {auto.herramientas.includes("gmail") ? "Gmail y " : ""}Google
+          Sheets. Conectá tu cuenta una sola vez y después volvés acá.
+        </Mensaje>
+      </div>
+    );
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorGeneral(null);
+    const r = validarConfig(auto, valores);
+    if (!r.ok) {
+      setErrores(r.errores);
+      // Llevamos el foco al primer campo con error.
+      const primero = auto.campos.find((c) => r.errores[c.id]);
+      if (primero) formRef.current?.querySelector<HTMLElement>(`#campo-${primero.id}`)?.focus();
+      return;
+    }
+    setErrores({});
+    setGuardando(true);
+    const resultado = existente
+      ? await acciones.actualizarConfig(existente.id, r.config)
+      : await acciones.activar(slug, r.config);
+    if (!resultado.ok) {
+      setErrorGeneral(resultado.error);
+      setGuardando(false);
+      return;
+    }
+    if (existente) {
+      notificar(`Guardamos los cambios de «${auto.titulo}».`);
+      router.push("/activas");
+    } else {
+      router.push(`/activas?nueva=${slug}`);
+    }
+  }
+
+  const cantidadErrores = Object.keys(errores).length;
+
+  return (
+    <div className="space-y-6">
+      <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
+        {editando ? "Volver a Activas" : "Volver a automatizaciones"}
+      </BotonLink>
+
+      <header className="flex items-start gap-4">
+        <IconoAutomatizacion nombre={auto.icono} className="size-12" />
+        <div>
+          <p className="text-sm font-semibold text-texto-2">
+            {editando ? "Editar configuración" : "Configurar y activar"} · {nombreArea[auto.area]}
+          </p>
+          <h1 className="text-3xl font-semibold leading-tight">{auto.titulo}</h1>
+        </div>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Tarjeta>
+          <form ref={formRef} onSubmit={enviar} noValidate className="space-y-6">
+            <div>
+              <h2 className="text-lg font-semibold">
+                {editando ? "Tu configuración" : "Completá estos datos y listo"}
+              </h2>
+              <p className="mt-1 text-sm text-texto-2">
+                {editando
+                  ? "Los cambios se aplican desde la próxima ejecución."
+                  : "Son pocos campos. Los podés cambiar cuando quieras."}
+              </p>
+            </div>
+
+            {cantidadErrores > 0 && (
+              <Mensaje tono="error" role="alert" titulo="Revisá los campos marcados">
+                {cantidadErrores === 1 ? "Hay 1 campo para corregir." : `Hay ${cantidadErrores} campos para corregir.`}
+              </Mensaje>
+            )}
+
+            {editando && faltaGoogle && (
+              <Mensaje tono="alerta" titulo="Tu cuenta de Google está desconectada">
+                Podés guardar los cambios, pero la automatización sigue en pausa hasta que vuelvas a
+                conectar Google.
+              </Mensaje>
+            )}
+
+            {auto.campos.map((campo) => (
+              <CampoConfigurable
+                key={campo.id}
+                campo={campo}
+                valor={valores[campo.id] ?? ""}
+                error={errores[campo.id]}
+                onCambio={(v) => setValores((actual) => ({ ...actual, [campo.id]: v }))}
+              />
+            ))}
+
+            {errorGeneral && (
+              <Mensaje tono="error" role="alert">
+                {errorGeneral}
+              </Mensaje>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 border-t border-borde pt-6 sm:flex-row sm:justify-end">
+              <BotonLink href={volver} variante="secundario">
+                Cancelar
+              </BotonLink>
+              <Boton type="submit" cargando={guardando} icono={editando ? undefined : <Zap aria-hidden className="size-4" />}>
+                {editando ? "Guardar cambios" : "Activar automatización"}
+              </Boton>
+            </div>
+          </form>
+        </Tarjeta>
+
+        <aside className="space-y-4 lg:sticky lg:top-6">
+          <Tarjeta className="space-y-4 p-5">
+            <h2 className="text-base font-semibold">Qué va a hacer</h2>
+            <CuandoEntonces cuando={auto.cuando} entonces={auto.entonces} />
+            <ChipsHerramientas herramientas={auto.herramientas} />
+          </Tarjeta>
+          {slug === "seguimiento-clientes" && !editando && (
+            <Tarjeta className="p-5 text-sm text-texto-2">
+              Cuando la actives, te damos el link y el código del formulario para pegar en tu web.
+            </Tarjeta>
+          )}
+        </aside>
+      </div>
+
+      {editando && existente?.tokenFormulario && (
+        <Tarjeta>
+          <h2 className="mb-4 text-lg font-semibold">Formulario para tu web</h2>
+          <FormularioWeb token={existente.tokenFormulario} modoDemo={estado.modoDemo} />
+        </Tarjeta>
+      )}
+    </div>
+  );
+}
