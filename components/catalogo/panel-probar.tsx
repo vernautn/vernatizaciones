@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleCheck, FlaskConical, LoaderCircle, Pencil, RotateCcw } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Mensaje } from "@/components/ui/mensaje";
@@ -83,6 +83,8 @@ function Simulacion({
   const pasos = auto.prueba.pasos;
   // -1: todavía no arrancó · i: corriendo el paso i · pasos.length: terminó
   const [actual, setActual] = useState(-1);
+  const listaRef = useRef<HTMLOListElement>(null);
+  const finRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const temporizadores = pasos.map((_, i) =>
@@ -96,6 +98,15 @@ function Simulacion({
     );
     return () => temporizadores.forEach((t) => window.clearTimeout(t));
   }, [pasos, onTerminar]);
+
+  // En pantallas chicas los pasos quedan abajo: acompañamos el paso en curso.
+  useEffect(() => {
+    if (actual < 0) return;
+    const destino =
+      actual >= pasos.length ? finRef.current : listaRef.current?.children.item(actual);
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    destino?.scrollIntoView({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
+  }, [actual, pasos.length]);
 
   const terminada = actual >= pasos.length;
   const anuncio =
@@ -125,7 +136,7 @@ function Simulacion({
             {auto.prueba.evento.datos.map((d) => (
               <div key={d.etiqueta} className="grid gap-0.5 sm:grid-cols-[8rem_1fr] sm:gap-3">
                 <dt className="text-texto-2">{d.etiqueta}</dt>
-                <dd className="font-medium break-words">{d.valor}</dd>
+                <dd className="min-w-0 font-medium wrap-anywhere">{d.valor}</dd>
               </div>
             ))}
           </dl>
@@ -136,7 +147,7 @@ function Simulacion({
         <h3 id="pasos-prueba" className="text-xs font-bold uppercase tracking-wide text-texto-2">
           Pasos
         </h3>
-        <ol className="mt-3 space-y-0">
+        <ol ref={listaRef} className="mt-3 space-y-0">
           {pasos.map((paso, i) => {
             const estado = i < actual ? "listo" : i === actual ? "corriendo" : "pendiente";
             return (
@@ -181,12 +192,14 @@ function Simulacion({
         </ol>
       </section>
 
-      {terminada && (
-        <Mensaje tono="exito" titulo="Así funcionaría con tus datos">
-          Cuando la actives, va a hacer esto mismo cada vez que pase el evento, sin que tengas que
-          hacer nada.
-        </Mensaje>
-      )}
+      <div ref={finRef}>
+        {terminada && (
+          <Mensaje tono="exito" titulo="Así funcionaría con tus datos">
+            Cuando la actives, va a hacer esto mismo cada vez que pase el evento, sin que tengas
+            que hacer nada.
+          </Mensaje>
+        )}
+      </div>
 
       {actual < 0 && (
         <p className="flex items-center gap-2 text-sm text-texto-2">

@@ -57,7 +57,7 @@ export function BarraLateral() {
         </div>
       </div>
 
-      <nav aria-label="Principal" className="mt-2 overflow-x-auto px-2 pb-2 lg:mt-8 lg:flex-1 lg:px-3">
+      <nav aria-label="Principal" className="sin-barra mt-2 overflow-x-auto px-2 pb-2 lg:mt-8 lg:flex-1 lg:px-3">
         <ul className="flex gap-1 lg:flex-col">
           {items.map(({ href, nombre, Icono, contador }) => {
             const actual = pathname === href || pathname.startsWith(`${href}/`);

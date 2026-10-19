@@ -32,3 +32,13 @@ Stack: Next.js (App Router) + TypeScript + Tailwind v4 · Supabase (auth + base 
 | Nombre | hostname |
 |---|---|
 | PC escritorio | Verna |
+
+## Notas técnicas (no obvias)
+
+- **Next 16 conserva las pantallas visitadas** (React `<Activity>`, con `cacheComponents`): al navegar no se desmontan, quedan ocultas con su estado. Consecuencias:
+  - Un formulario que tiene que arrancar de cero en cada visita se monta con `key={useRouter().bfcacheId}` (ver `components/configurar/configurar.tsx`), o se limpia en el cleanup de un `useLayoutEffect`.
+  - Los filtros que llegan por link (por ejemplo, Historial) se leen de la URL, no de un `useState` inicial.
+  - Los `id` del DOM tienen que ser únicos aunque haya varias pantallas ocultas a la vez (usar `useId` o incluir el slug).
+- **El layout del panel siempre renderiza las páginas** (ocultas mientras cargan los datos). Si devuelve solo un "Cargando", Next avisa que no puede validar la navegación instantánea.
+- Las pantallas solo hablan con `lib/datos` (`useEstado()` + `acciones`). Etapa 1 = `lib/datos/demo.ts` (localStorage); en la etapa 2 se reemplaza por Supabase respetando `lib/datos/tipos.ts`.
+- La documentación de Next que corresponde a la versión instalada está en `node_modules/next/dist/docs/`.

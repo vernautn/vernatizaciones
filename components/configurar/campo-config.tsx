@@ -14,17 +14,19 @@ function listarVariables(variables: string[]) {
 
 /** Dibuja un campo de configuración según su tipo. */
 export function CampoConfigurable({
+  id,
   campo,
   valor,
   error,
   onCambio,
 }: {
+  /** Id del control. Tiene que ser único en todo el documento. */
+  id: string;
   campo: CampoConfig;
   valor: string;
   error?: string;
   onCambio: (valor: string) => void;
 }) {
-  const id = `campo-${campo.id}`;
   const ayuda =
     campo.ayuda || campo.variables || campo.modelo ? (
       <>

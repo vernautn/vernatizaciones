@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, CircleCheck, History, Plug, Zap } from "lucide-react";
 import { IconoAutomatizacion } from "@/components/catalogo/iconos";
@@ -10,6 +9,7 @@ import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
 import { automatizaciones, ordenarPorRecomendacion, tituloDe } from "@/lib/catalogo";
 import { activaDe, cantidadActivas, useEstado } from "@/lib/datos";
 import { haceCuanto } from "@/lib/formato";
+import { useAhora } from "@/lib/use-ahora";
 import { cn } from "@/lib/cn";
 
 const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
@@ -17,9 +17,11 @@ const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 export function Inicio() {
   const estado = useEstado();
   const activas = cantidadActivas(estado);
-  // Se toma al entrar a la pantalla (el render tiene que ser puro).
-  const [desde] = useState(() => Date.now() - SIETE_DIAS);
-  const recientes = estado.ejecuciones.filter((e) => new Date(e.fecha).getTime() >= desde);
+  const ahora = useAhora();
+  const recientes =
+    ahora === null
+      ? []
+      : estado.ejecuciones.filter((e) => new Date(e.fecha).getTime() >= ahora - SIETE_DIAS);
   const conError = recientes.filter((e) => e.resultado === "error").length;
   const sugeridas = ordenarPorRecomendacion(automatizaciones, estado.empresa)
     .filter((a) => !activaDe(estado, a.slug))
@@ -141,7 +143,7 @@ export function Inicio() {
                     <div className="min-w-0 flex-1 text-sm">
                       <p className="flex flex-wrap justify-between gap-x-3">
                         <span className="font-semibold">{tituloDe(e.tipo)}</span>
-                        <span className="text-texto-2">{haceCuanto(e.fecha)}</span>
+                        <span className="text-texto-2">{haceCuanto(e.fecha, ahora ?? undefined)}</span>
                       </p>
                       <p className="mt-0.5 text-texto-2">{e.detalle}</p>
                     </div>

@@ -95,7 +95,7 @@ export function Catalogo() {
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscá por tarea o herramienta: facturas, Gmail, cobros…"
+            placeholder="Buscá: facturas, cobros, Gmail…"
             className="block min-h-12 w-full rounded-control border border-borde bg-tarjeta pl-11 pr-4 text-base placeholder:text-texto-2/70 hover:border-texto-2/40"
           />
         </div>
@@ -103,7 +103,7 @@ export function Catalogo() {
         <div
           role="group"
           aria-label="Filtrar por área"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
         >
           {areas.map((a) => (
             <button

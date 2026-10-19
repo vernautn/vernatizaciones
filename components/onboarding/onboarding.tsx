@@ -123,7 +123,7 @@ export function Onboarding() {
     "¿Qué herramientas usan hoy?",
   ];
   const descripciones = [
-    "Así la vas a ver en tu panel. Lo podés cambiar después.",
+    "Así la vas a ver en tu panel.",
     "Con esto te recomendamos las automatizaciones que más le sirven a tu rubro.",
     "Elegí todas las que quieras. Si no usás ninguna, seguí igual.",
   ];

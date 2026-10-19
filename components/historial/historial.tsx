@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useId, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useId } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, History } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
 import { BotonLink } from "@/components/ui/boton";
@@ -41,8 +41,18 @@ function Resultado({ resultado }: { resultado: ResultadoEjecucion }) {
 function ListaHistorial() {
   const estado = useEstado();
   const params = useSearchParams();
-  const [tipo, setTipo] = useState(params.get("automatizacion") ?? "todas");
-  const [resultado, setResultado] = useState(params.get("resultado") ?? "todos");
+  const router = useRouter();
+  // Los filtros viven en la URL: así se pueden compartir y los links desde otras pantallas filtran directo.
+  const tipo = params.get("automatizacion") ?? "todas";
+  const resultado = params.get("resultado") ?? "todos";
+
+  function filtrar(clave: string, valor: string, porDefecto: string) {
+    const nuevos = new URLSearchParams(params);
+    if (valor === porDefecto) nuevos.delete(clave);
+    else nuevos.set(clave, valor);
+    const query = nuevos.toString();
+    router.replace(query ? `/historial?${query}` : "/historial", { scroll: false });
+  }
   const idTipo = useId();
   const idResultado = useId();
 
@@ -67,7 +77,7 @@ function ListaHistorial() {
     <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row">
         <Campo id={idTipo} etiqueta="Automatización" className="sm:w-72">
-          <Selector id={idTipo} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <Selector id={idTipo} value={tipo} onChange={(e) => filtrar("automatizacion", e.target.value, "todas")}>
             <option value="todas">Todas</option>
             {automatizaciones.map((a) => (
               <option key={a.slug} value={a.slug}>
@@ -77,7 +87,7 @@ function ListaHistorial() {
           </Selector>
         </Campo>
         <Campo id={idResultado} etiqueta="Resultado" className="sm:w-48">
-          <Selector id={idResultado} value={resultado} onChange={(e) => setResultado(e.target.value)}>
+          <Selector id={idResultado} value={resultado} onChange={(e) => filtrar("resultado", e.target.value, "todos")}>
             <option value="todos">Todos</option>
             <option value="ok">OK</option>
             <option value="error">Error</option>

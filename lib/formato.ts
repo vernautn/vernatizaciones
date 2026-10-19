@@ -7,6 +7,7 @@ const formatoFechaHora = new Intl.DateTimeFormat("es-AR", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23",
 });
 
 const formatoFecha = new Intl.DateTimeFormat("es-AR", {

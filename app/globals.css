@@ -125,3 +125,16 @@ dialog::backdrop {
 .animate-aparecer {
   animation: aparecer 200ms ease-out both;
 }
+
+/* Filas que se deslizan de costado en celular (menú, filtros): sin barra visible */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
+/* Títulos que reciben foco por código (cambio de paso): sin recuadro */
+[tabindex="-1"]:focus {
+  outline: none;
+}

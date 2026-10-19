@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plug, Zap } from "lucide-react";
 import { FormularioWeb } from "@/components/activas/formulario-web";
@@ -15,7 +15,20 @@ import { validarConfig, valoresIniciales, type ErroresConfig } from "@/lib/catal
 import { acciones, activaDe, useEstado, type SlugAutomatizacion } from "@/lib/datos";
 import { CampoConfigurable } from "./campo-config";
 
-export function Configurar({ slug }: { slug: SlugAutomatizacion }) {
+// Next deja ocultas en la página las pantallas visitadas: el id incluye la automatización.
+const idCampo = (slug: string, campo: string) => `campo-${slug}-${campo}`;
+
+/**
+ * Next mantiene vivas las pantallas visitadas (Activity). La key hace que
+ * cada visita nueva arranque con los datos guardados; atrás/adelante en el
+ * navegador sí restaura lo que había.
+ */
+export function PantallaConfigurar({ slug }: { slug: SlugAutomatizacion }) {
+  const { bfcacheId } = useRouter();
+  return <Configurar key={bfcacheId} slug={slug} />;
+}
+
+function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   const auto = obtenerAutomatizacion(slug)!;
   const estado = useEstado();
   const router = useRouter();
@@ -31,8 +44,31 @@ export function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   const [guardando, setGuardando] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Al salir de la pantalla, el botón deja de estar "guardando".
+  useLayoutEffect(() => () => setGuardando(false), []);
+
   const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
   const volver = editando ? "/activas" : "/automatizaciones";
+
+  // Volvió con "atrás" después de activarla: ya no tiene sentido activarla de nuevo.
+  if (existente && !editando && !guardando) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <Mensaje
+          tono="exito"
+          titulo="Esta automatización ya está activa"
+          acciones={
+            <BotonLink href="/activas" variante="secundario">
+              Ver en Activas
+            </BotonLink>
+          }
+        >
+          Si querés cambiar algo, entrá a Activas y tocá «Editar configuración».
+        </Mensaje>
+      </div>
+    );
+  }
 
   if (faltaGoogle && !editando) {
     return (
@@ -65,7 +101,7 @@ export function Configurar({ slug }: { slug: SlugAutomatizacion }) {
       setErrores(r.errores);
       // Llevamos el foco al primer campo con error.
       const primero = auto.campos.find((c) => r.errores[c.id]);
-      if (primero) formRef.current?.querySelector<HTMLElement>(`#campo-${primero.id}`)?.focus();
+      if (primero) document.getElementById(idCampo(slug, primero.id))?.focus();
       return;
     }
     setErrores({});
@@ -134,6 +170,7 @@ export function Configurar({ slug }: { slug: SlugAutomatizacion }) {
             {auto.campos.map((campo) => (
               <CampoConfigurable
                 key={campo.id}
+                id={idCampo(slug, campo.id)}
                 campo={campo}
                 valor={valores[campo.id] ?? ""}
                 error={errores[campo.id]}

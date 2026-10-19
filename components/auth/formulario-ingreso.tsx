@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
@@ -24,6 +24,17 @@ export function FormularioIngreso() {
   const [enviando, setEnviando] = useState(false);
   const idEmail = useId();
   const idContrasena = useId();
+
+  // Next mantiene viva la pantalla al navegar: al salir de acá la dejamos limpia
+  // para que, si vuelve después de cerrar sesión, no aparezca cargando.
+  useLayoutEffect(
+    () => () => {
+      setEnviando(false);
+      setContrasena("");
+      setError(null);
+    },
+    [],
+  );
 
   // Si ya hay sesión, no tiene sentido quedarse acá.
   useEffect(() => {

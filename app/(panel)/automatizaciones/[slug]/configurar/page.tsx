@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Configurar } from "@/components/configurar/configurar";
+import { PantallaConfigurar } from "@/components/configurar/configurar";
 import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 
 export const metadata: Metadata = { title: "Configurar automatización" };
@@ -15,5 +15,5 @@ export default async function PaginaConfigurar({
   const { slug } = await params;
   const auto = obtenerAutomatizacion(slug);
   if (!auto) notFound();
-  return <Configurar slug={auto.slug} />;
+  return <PantallaConfigurar slug={auto.slug} />;
 }
