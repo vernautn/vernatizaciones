@@ -89,7 +89,11 @@ export type Resultado = { ok: true } | { ok: false; error: string };
 
 export interface Acciones {
   ingresar(email: string, contrasena: string): Promise<Resultado>;
-  registrarse(email: string, contrasena: string): Promise<Resultado>;
+  /** Si la cuenta necesita confirmar el mail, vuelve requiereConfirmacion. */
+  registrarse(
+    email: string,
+    contrasena: string,
+  ): Promise<Resultado & { requiereConfirmacion?: boolean }>;
   salir(): Promise<void>;
   crearEmpresa(datos: Omit<Empresa, "id">): Promise<Resultado>;
   activar(

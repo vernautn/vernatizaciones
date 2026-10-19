@@ -44,7 +44,7 @@ function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
 }
 
 /** Link y código del formulario para pegar en la web del cliente. */
-export function FormularioWeb({ token, modoDemo }: { token: string; modoDemo: boolean }) {
+export function FormularioWeb({ token, pendiente }: { token: string; pendiente: boolean }) {
   const url = urlFormulario(token);
   const codigo = snippet(url);
   return (
@@ -73,10 +73,10 @@ export function FormularioWeb({ token, modoDemo }: { token: string; modoDemo: bo
         </pre>
         <BotonCopiar texto={codigo} etiqueta="Copiar código" />
       </div>
-      {modoDemo && (
+      {pendiente && (
         <p className="text-texto-2">
-          En la versión de demostración este link todavía no recibe datos: va a funcionar cuando
-          conectemos el motor de automatizaciones.
+          Este link todavía no recibe datos: va a funcionar cuando conectemos el motor de
+          automatizaciones.
         </p>
       )}
     </div>

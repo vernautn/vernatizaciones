@@ -1,0 +1,281 @@
+/*
+  Implementación de datos desde la etapa 2: Supabase.
+  - Lecturas: desde el navegador con la sesión del usuario (RLS: cada empresa
+    ve solo lo suyo).
+  - Cambios sensibles: acciones del servidor (./acciones-servidor).
+  Respeta la misma interfaz que la demo (./tipos), así las pantallas no cambian.
+*/
+
+import { useSyncExternalStore } from "react";
+import { supabaseNavegador } from "@/lib/supabase/navegador";
+import * as servidor from "./acciones-servidor";
+import type {
+  Acciones,
+  AutomatizacionActiva,
+  ConexionGoogle,
+  ConfigAutomatizacion,
+  Ejecucion,
+  Empresa,
+  EstadoApp,
+  HerramientaEmpresa,
+  Resultado,
+  Rubro,
+  SlugAutomatizacion,
+  SlugProximamente,
+} from "./tipos";
+
+const googleDesconectado: ConexionGoogle = { conectada: false, email: null, conectadaEl: null };
+
+const estadoVacio: EstadoApp = {
+  cargado: false,
+  modoDemo: false,
+  usuario: null,
+  empresa: null,
+  activas: [],
+  ejecuciones: [],
+  google: googleDesconectado,
+  avisos: [],
+};
+
+let snapshot = estadoVacio;
+let iniciado = false;
+let version = 0;
+const oyentes = new Set<() => void>();
+
+function publicar(nuevo: EstadoApp) {
+  snapshot = nuevo;
+  oyentes.forEach((o) => o());
+}
+
+function iniciar() {
+  if (iniciado || typeof window === "undefined") return;
+  iniciado = true;
+  supabaseNavegador().auth.onAuthStateChange((evento) => {
+    if (evento === "TOKEN_REFRESHED") return;
+    // No se llama a Supabase dentro del callback (puede trabarse): se difiere.
+    window.setTimeout(() => void recargar(), 0);
+  });
+}
+
+/** Vuelve a leer todo lo de la empresa del usuario. */
+async function recargar() {
+  const mia = ++version;
+  const supabase = supabaseNavegador();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
+
+  if (!user) {
+    if (mia === version) publicar({ ...estadoVacio, cargado: true });
+    return;
+  }
+  const usuario = { id: user.id, email: user.email ?? "" };
+
+  const { data: perfil, error: errorPerfil } = await supabase
+    .from("perfiles")
+    .select("empresa_id, empresas(id, nombre, rubro, herramientas)")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (errorPerfil) console.error("perfil", errorPerfil);
+
+  const filaEmpresa = perfil?.empresas;
+  if (!perfil || !filaEmpresa) {
+    if (mia === version) publicar({ ...estadoVacio, cargado: true, usuario });
+    return;
+  }
+  const empresa: Empresa = {
+    id: filaEmpresa.id,
+    nombre: filaEmpresa.nombre,
+    rubro: filaEmpresa.rubro as Rubro,
+    herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
+  };
+
+  const [activas, ejecuciones, conexion, avisos] = await Promise.all([
+    supabase
+      .from("automatizaciones_activas")
+      .select("*")
+      .order("creada_el", { ascending: true }),
+    supabase
+      .from("ejecuciones")
+      .select("id, automatizacion_id, fecha, resultado, detalle, automatizaciones_activas(tipo)")
+      .order("fecha", { ascending: false })
+      .limit(200),
+    supabase
+      .from("conexiones")
+      .select("conectada, email, conectada_el")
+      .eq("proveedor", "google")
+      .maybeSingle(),
+    supabase.from("avisos").select("slug"),
+  ]);
+  for (const r of [activas, ejecuciones, conexion, avisos]) {
+    if (r.error) console.error("carga", r.error);
+  }
+  if (mia !== version) return;
+
+  publicar({
+    cargado: true,
+    modoDemo: false,
+    usuario,
+    empresa,
+    activas: (activas.data ?? []).map(
+      (a): AutomatizacionActiva => ({
+        id: a.id,
+        tipo: a.tipo as SlugAutomatizacion,
+        config: (a.config ?? {}) as ConfigAutomatizacion,
+        estado: a.estado as AutomatizacionActiva["estado"],
+        creadaEl: a.creada_el,
+        actualizadaEl: a.actualizada_el,
+        ultimaEjecucionEl: a.ultima_ejecucion_el,
+        n8nWorkflowId: a.n8n_workflow_id,
+        tokenFormulario: a.token_formulario,
+      }),
+    ),
+    ejecuciones: (ejecuciones.data ?? []).map(
+      (e): Ejecucion => ({
+        id: e.id,
+        automatizacionId: e.automatizacion_id,
+        tipo: (e.automatizaciones_activas?.tipo ?? "resumen-diario") as SlugAutomatizacion,
+        fecha: e.fecha,
+        resultado: e.resultado as Ejecucion["resultado"],
+        detalle: e.detalle,
+      }),
+    ),
+    google: conexion.data
+      ? {
+          conectada: conexion.data.conectada,
+          email: conexion.data.email,
+          conectadaEl: conexion.data.conectada_el,
+        }
+      : googleDesconectado,
+    avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
+  });
+}
+
+function suscribir(oyente: () => void) {
+  iniciar();
+  oyentes.add(oyente);
+  return () => {
+    oyentes.delete(oyente);
+  };
+}
+
+export function useEstado(): EstadoApp {
+  return useSyncExternalStore(suscribir, () => snapshot, () => estadoVacio);
+}
+
+// ---------- acciones ----------
+
+const ERROR_RED = "No pudimos conectarnos. Revisá tu conexión a internet y probá de nuevo.";
+
+/** Corre una acción del servidor y, si salió bien, refresca los datos. */
+async function yRecargar<T extends Resultado>(accion: () => Promise<T>): Promise<T | Resultado> {
+  try {
+    const r = await accion();
+    if (r.ok) await recargar();
+    return r;
+  } catch (e) {
+    console.error(e);
+    return { ok: false, error: ERROR_RED };
+  }
+}
+
+function mensajeAuth(codigo: string | undefined, porDefecto: string) {
+  switch (codigo) {
+    case "invalid_credentials":
+      return "El mail o la contraseña no son correctos.";
+    case "email_not_confirmed":
+      return "Todavía no confirmaste tu mail. Buscá el correo que te mandamos (fijate también en no deseado).";
+    case "user_already_exists":
+    case "email_exists":
+      return "Ya hay una cuenta con ese mail. Ingresá con tu contraseña.";
+    case "weak_password":
+      return "La contraseña es muy fácil de adivinar. Probá con una más larga, con letras y números.";
+    case "email_address_invalid":
+      return "Revisá el mail: tiene que ser algo como nombre@empresa.com.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.";
+    default:
+      return porDefecto;
+  }
+}
+
+export const acciones: Acciones = {
+  async ingresar(email, contrasena) {
+    const { error } = await supabaseNavegador().auth.signInWithPassword({
+      email: email.trim(),
+      password: contrasena,
+    });
+    if (error) {
+      return { ok: false, error: mensajeAuth(error.code, "No pudimos ingresar. Probá de nuevo.") };
+    }
+    await recargar();
+    return { ok: true };
+  },
+
+  async registrarse(email, contrasena) {
+    const { data, error } = await supabaseNavegador().auth.signUp({
+      email: email.trim(),
+      password: contrasena,
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirmar` },
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: mensajeAuth(error.code, "No pudimos crear la cuenta. Probá de nuevo."),
+      };
+    }
+    // Sin sesión: Supabase pide confirmar el mail antes de entrar.
+    if (!data.session) return { ok: true, requiereConfirmacion: true };
+    await recargar();
+    return { ok: true };
+  },
+
+  async salir() {
+    await supabaseNavegador().auth.signOut();
+    await recargar();
+  },
+
+  async crearEmpresa({ nombre, rubro, herramientas }) {
+    const { error } = await supabaseNavegador().rpc("crear_empresa", {
+      p_nombre: nombre,
+      p_rubro: rubro,
+      p_herramientas: herramientas,
+    });
+    if (error) {
+      console.error("crear_empresa", error);
+      return {
+        ok: false,
+        error: error.message.includes("ya tiene una empresa")
+          ? "Tu usuario ya tiene una empresa creada."
+          : "No pudimos crear la empresa. Probá de nuevo.",
+      };
+    }
+    await recargar();
+    return { ok: true };
+  },
+
+  activar: (tipo, config) => yRecargar(() => servidor.activarAutomatizacion(tipo, config)),
+  actualizarConfig: (id, config) =>
+    yRecargar(() => servidor.actualizarConfigAutomatizacion(id, config)),
+  pausar: (id) => yRecargar(() => servidor.pausarAutomatizacion(id)),
+  reanudar: (id) => yRecargar(() => servidor.reanudarAutomatizacion(id)),
+  conectarGoogle: () => yRecargar(() => servidor.conectarGoogle()),
+  desconectarGoogle: () => yRecargar(() => servidor.desconectarGoogle()),
+
+  async avisarme(slug) {
+    const empresaId = snapshot.empresa?.id;
+    if (!empresaId) return { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." };
+    const { error } = await supabaseNavegador()
+      .from("avisos")
+      .insert({ empresa_id: empresaId, slug });
+    // Si ya lo había pedido, está todo bien.
+    if (error && error.code !== "23505") {
+      console.error("avisarme", error);
+      return { ok: false, error: "No pudimos guardar tu pedido. Probá de nuevo." };
+    }
+    await recargar();
+    return { ok: true };
+  },
+};

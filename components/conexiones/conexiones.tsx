@@ -22,7 +22,7 @@ import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
-import { acciones, useEstado } from "@/lib/datos";
+import { acciones, capacidades, useEstado } from "@/lib/datos";
 import { fechaLarga } from "@/lib/formato";
 
 const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
@@ -148,10 +148,10 @@ export function Conexiones() {
           </ul>
         </div>
 
-        {estado.modoDemo && (
+        {!capacidades.googleReal && (
           <p className="rounded-control bg-fondo px-3 py-2 text-sm text-texto-2">
-            En la versión de demostración la conexión es simulada: no se abre la ventana de Google
-            ni se accede a ninguna cuenta.
+            Por ahora la conexión es simulada: no se abre la ventana de Google ni se accede a
+            ninguna cuenta. La conexión real llega junto con el motor de automatizaciones.
           </p>
         )}
       </Tarjeta>

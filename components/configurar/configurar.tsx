@@ -12,7 +12,13 @@ import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { nombreArea, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig, valoresIniciales, type ErroresConfig } from "@/lib/catalogo/validacion";
-import { acciones, activaDe, useEstado, type SlugAutomatizacion } from "@/lib/datos";
+import {
+  acciones,
+  activaDe,
+  capacidades,
+  useEstado,
+  type SlugAutomatizacion,
+} from "@/lib/datos";
 import { CampoConfigurable } from "./campo-config";
 
 // Next deja ocultas en la página las pantallas visitadas: el id incluye la automatización.
@@ -212,7 +218,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
       {editando && existente?.tokenFormulario && (
         <Tarjeta>
           <h2 className="mb-4 text-lg font-semibold">Formulario para tu web</h2>
-          <FormularioWeb token={existente.tokenFormulario} modoDemo={estado.modoDemo} />
+          <FormularioWeb token={existente.tokenFormulario} pendiente={!capacidades.formularioWeb} />
         </Tarjeta>
       )}
     </div>

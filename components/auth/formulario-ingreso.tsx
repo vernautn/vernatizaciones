@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useId, useLayoutEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada, describirCampo } from "@/components/ui/campo";
@@ -22,6 +22,7 @@ export function FormularioIngreso() {
   const [error, setError] = useState<string | null>(null);
   const [errorContrasena, setErrorContrasena] = useState<string | undefined>();
   const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   const idEmail = useId();
   const idContrasena = useId();
 
@@ -32,6 +33,7 @@ export function FormularioIngreso() {
       setEnviando(false);
       setContrasena("");
       setError(null);
+      setAviso(null);
     },
     [],
   );
@@ -44,12 +46,14 @@ export function FormularioIngreso() {
   function cambiarModo(nuevo: Modo) {
     setModo(nuevo);
     setError(null);
+    setAviso(null);
     setErrorContrasena(undefined);
   }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setAviso(null);
     setErrorContrasena(undefined);
     if (modo === "registrarse" && contrasena.length < 8) {
       setErrorContrasena("Usá al menos 8 caracteres.");
@@ -62,6 +66,16 @@ export function FormularioIngreso() {
         : await acciones.registrarse(email, contrasena);
     if (!r.ok) {
       setError(r.error);
+      setEnviando(false);
+      return;
+    }
+    if ("requiereConfirmacion" in r && r.requiereConfirmacion) {
+      // La cuenta existe pero hay que confirmar el mail antes de entrar.
+      setAviso(
+        `Te mandamos un mail a ${email.trim()}. Abrí el link que dice «Confirmar» y vas a entrar directo.`,
+      );
+      setModo("ingresar");
+      setContrasena("");
       setEnviando(false);
       return;
     }
@@ -111,6 +125,16 @@ export function FormularioIngreso() {
           ? "Ingresá con tu mail y tu contraseña."
           : "En dos minutos dejás lista tu primera automatización."}
       </p>
+
+      <Suspense fallback={null}>
+        <ErrorConfirmacion />
+      </Suspense>
+
+      {aviso && (
+        <Mensaje tono="exito" role="status" titulo="Revisá tu mail" className="mt-6">
+          {aviso} Si no lo ves, fijate en el correo no deseado.
+        </Mensaje>
+      )}
 
       <form onSubmit={enviar} className="mt-6 space-y-4" noValidate>
         <Campo id={idEmail} etiqueta="Mail">
@@ -171,10 +195,24 @@ export function FormularioIngreso() {
         </Boton>
       </form>
 
-      <p className="mt-6 rounded-control bg-fondo px-3 py-2 text-xs text-texto-2">
-        Versión de demostración: los datos se guardan solo en este navegador y cualquier
-        contraseña sirve.
-      </p>
+      {estado.modoDemo && (
+        <p className="mt-6 rounded-control bg-fondo px-3 py-2 text-xs text-texto-2">
+          Versión de demostración: los datos se guardan solo en este navegador y cualquier
+          contraseña sirve.
+        </p>
+      )}
     </Tarjeta>
+  );
+}
+
+/** Si el link de confirmación vino vencido o roto, lo avisamos. */
+function ErrorConfirmacion() {
+  const params = useSearchParams();
+  if (params.get("error") !== "confirmacion") return null;
+  return (
+    <Mensaje tono="error" role="alert" className="mt-6" titulo="No pudimos confirmar tu mail">
+      El link venció o ya se usó. Ingresá con tu mail y contraseña; si no te deja, creá la cuenta de
+      nuevo y usá el último mail que te llegue.
+    </Mensaje>
   );
 }

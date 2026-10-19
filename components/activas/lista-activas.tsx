@@ -24,6 +24,7 @@ import { EncabezadoPagina } from "@/components/ui/tarjeta";
 import { nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import {
   acciones,
+  capacidades,
   useEstado,
   type AutomatizacionActiva,
   type EstadoApp,
@@ -244,7 +245,7 @@ function ItemActiva({
             Formulario para tu web
           </button>
           <div id={idFormulario} hidden={!verFormulario} className="pt-3">
-            <FormularioWeb token={activa.tokenFormulario} modoDemo={estado.modoDemo} />
+            <FormularioWeb token={activa.tokenFormulario} pendiente={!capacidades.formularioWeb} />
           </div>
         </div>
       )}

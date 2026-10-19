@@ -1,0 +1,205 @@
+// Tipos generados desde el esquema de Supabase (supabase/migrations).
+// Si cambiás la base, volvé a generarlos.
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "14.18";
+  };
+  public: {
+    Tables: {
+      automatizaciones_activas: {
+        Row: {
+          actualizada_el: string;
+          config: Json;
+          creada_el: string;
+          empresa_id: string;
+          estado: string;
+          id: string;
+          n8n_workflow_id: string | null;
+          tipo: string;
+          token_formulario: string | null;
+          ultima_ejecucion_el: string | null;
+        };
+        Insert: {
+          actualizada_el?: string;
+          config?: Json;
+          creada_el?: string;
+          empresa_id: string;
+          estado?: string;
+          id?: string;
+          n8n_workflow_id?: string | null;
+          tipo: string;
+          token_formulario?: string | null;
+          ultima_ejecucion_el?: string | null;
+        };
+        Update: {
+          actualizada_el?: string;
+          config?: Json;
+          creada_el?: string;
+          empresa_id?: string;
+          estado?: string;
+          id?: string;
+          n8n_workflow_id?: string | null;
+          tipo?: string;
+          token_formulario?: string | null;
+          ultima_ejecucion_el?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "automatizaciones_activas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      avisos: {
+        Row: { creado_el: string; empresa_id: string; slug: string };
+        Insert: { creado_el?: string; empresa_id: string; slug: string };
+        Update: { creado_el?: string; empresa_id?: string; slug?: string };
+        Relationships: [
+          {
+            foreignKeyName: "avisos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      conexiones: {
+        Row: {
+          conectada: boolean;
+          conectada_el: string | null;
+          email: string | null;
+          empresa_id: string;
+          proveedor: string;
+        };
+        Insert: {
+          conectada?: boolean;
+          conectada_el?: string | null;
+          email?: string | null;
+          empresa_id: string;
+          proveedor: string;
+        };
+        Update: {
+          conectada?: boolean;
+          conectada_el?: string | null;
+          email?: string | null;
+          empresa_id?: string;
+          proveedor?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conexiones_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ejecuciones: {
+        Row: {
+          automatizacion_id: string;
+          detalle: string;
+          empresa_id: string;
+          fecha: string;
+          id: string;
+          n8n_ejecucion_id: string | null;
+          resultado: string;
+        };
+        Insert: {
+          automatizacion_id: string;
+          detalle?: string;
+          empresa_id: string;
+          fecha?: string;
+          id?: string;
+          n8n_ejecucion_id?: string | null;
+          resultado: string;
+        };
+        Update: {
+          automatizacion_id?: string;
+          detalle?: string;
+          empresa_id?: string;
+          fecha?: string;
+          id?: string;
+          n8n_ejecucion_id?: string | null;
+          resultado?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ejecuciones_automatizacion_id_fkey";
+            columns: ["automatizacion_id"];
+            isOneToOne: false;
+            referencedRelation: "automatizaciones_activas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ejecuciones_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      empresas: {
+        Row: {
+          creada_el: string;
+          herramientas: string[];
+          id: string;
+          nombre: string;
+          rubro: string;
+        };
+        Insert: {
+          creada_el?: string;
+          herramientas?: string[];
+          id?: string;
+          nombre: string;
+          rubro: string;
+        };
+        Update: {
+          creada_el?: string;
+          herramientas?: string[];
+          id?: string;
+          nombre?: string;
+          rubro?: string;
+        };
+        Relationships: [];
+      };
+      perfiles: {
+        Row: { creado_el: string; empresa_id: string; id: string; rol: string };
+        Insert: { creado_el?: string; empresa_id: string; id: string; rol?: string };
+        Update: { creado_el?: string; empresa_id?: string; id?: string; rol?: string };
+        Relationships: [
+          {
+            foreignKeyName: "perfiles_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      crear_empresa: {
+        Args: { p_herramientas: string[]; p_nombre: string; p_rubro: string };
+        Returns: string;
+      };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
