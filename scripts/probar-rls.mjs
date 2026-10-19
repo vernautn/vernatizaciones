@@ -1,0 +1,101 @@
+// Verifica que cada empresa vea y toque solo lo suyo (RLS), pegándole directo
+// a la API de Supabase como lo haría cualquiera con la clave pública.
+//
+// Uso: node --env-file=.env.local scripts/probar-rls.mjs
+// Necesita en .env.local: PRUEBA_A_EMAIL/CLAVE y PRUEBA_B_EMAIL/CLAVE
+// (crealos con scripts/crear-usuario-prueba.mjs). Si alguno no tiene empresa,
+// se la crea.
+
+import { createClient } from "@supabase/supabase-js";
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const CLAVE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const opciones = { auth: { persistSession: false, autoRefreshToken: false } };
+
+let fallas = 0;
+function chequear(descripcion, ok) {
+  console.log(`${ok ? "PASA " : "FALLA"}  ${descripcion}`);
+  if (!ok) fallas++;
+}
+
+async function sesion(email, clave, nombreEmpresa) {
+  const cliente = createClient(URL, CLAVE, opciones);
+  const { error } = await cliente.auth.signInWithPassword({ email, password: clave });
+  if (error) throw new Error(`No pude ingresar con ${email}: ${error.message}`);
+  const { data: perfil } = await cliente.from("perfiles").select("empresa_id").maybeSingle();
+  if (!perfil) {
+    const { error: e } = await cliente.rpc("crear_empresa", {
+      p_nombre: nombreEmpresa,
+      p_rubro: "servicios",
+      p_herramientas: ["gmail"],
+    });
+    if (e) throw new Error(`No pude crear la empresa de ${email}: ${e.message}`);
+  }
+  const { data } = await cliente.from("perfiles").select("empresa_id").single();
+  return { cliente, empresaId: data.empresa_id };
+}
+
+const a = await sesion(process.env.PRUEBA_A_EMAIL, process.env.PRUEBA_A_CLAVE, "Empresa de prueba A");
+const b = await sesion(process.env.PRUEBA_B_EMAIL, process.env.PRUEBA_B_CLAVE, "Empresa de prueba B");
+const anonimo = createClient(URL, CLAVE, opciones);
+
+chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
+
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos"]) {
+  const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
+  const { data, error } = await b.cliente.from(tabla).select("*");
+  const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
+  chequear(`B lee ${tabla} y no ve filas de otra empresa`, !error && ajenas.length === 0);
+
+  const { data: delAnonimo } = await anonimo.from(tabla).select("*");
+  chequear(`Sin sesión no se lee nada de ${tabla}`, (delAnonimo ?? []).length === 0);
+}
+
+const { data: empresaDeA } = await b.cliente.from("empresas").select("*").eq("id", a.empresaId);
+chequear("B no puede leer la empresa de A aunque pida su id", (empresaDeA ?? []).length === 0);
+
+const { error: errorAviso } = await b.cliente
+  .from("avisos")
+  .insert({ empresa_id: a.empresaId, slug: "alerta-stock-bajo" });
+chequear("B no puede crear avisos a nombre de A", Boolean(errorAviso));
+
+const { error: errorUpdate } = await b.cliente
+  .from("automatizaciones_activas")
+  .update({ estado: "pausada" })
+  .eq("empresa_id", a.empresaId);
+chequear("B no puede modificar automatizaciones (solo el servidor)", Boolean(errorUpdate));
+
+const { error: errorInsert } = await b.cliente
+  .from("automatizaciones_activas")
+  .insert({ empresa_id: b.empresaId, tipo: "resumen-diario" });
+chequear("B no puede activar automatizaciones salteando al servidor", Boolean(errorInsert));
+
+const { error: errorEjecucion } = await b.cliente.from("ejecuciones").insert({
+  automatizacion_id: "00000000-0000-0000-0000-000000000000",
+  empresa_id: b.empresaId,
+  resultado: "ok",
+});
+chequear("B no puede inventar ejecuciones en el historial", Boolean(errorEjecucion));
+
+const { error: errorConexion } = await b.cliente
+  .from("conexiones")
+  .update({ conectada: true })
+  .eq("empresa_id", b.empresaId);
+chequear("B no puede marcar Google como conectado salteando al servidor", Boolean(errorConexion));
+
+const { error: errorSegunda } = await b.cliente.rpc("crear_empresa", {
+  p_nombre: "Otra",
+  p_rubro: "otro",
+  p_herramientas: [],
+});
+chequear("Un usuario no puede crear una segunda empresa", Boolean(errorSegunda));
+
+const { error: errorAnonRpc } = await anonimo.rpc("crear_empresa", {
+  p_nombre: "Anónima",
+  p_rubro: "otro",
+  p_herramientas: [],
+});
+chequear("Sin sesión no se puede crear una empresa", Boolean(errorAnonRpc));
+
+console.log(fallas === 0 ? "\nTodo bien: cada empresa ve solo lo suyo." : `\n${fallas} chequeo(s) fallaron.`);
+process.exit(fallas === 0 ? 0 : 1);

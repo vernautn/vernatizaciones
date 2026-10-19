@@ -2,12 +2,13 @@
 
 Plataforma web para que una pyme elija automatizaciones de un catálogo, las pruebe con datos de ejemplo y las active, sin saber programar. Toda la interfaz está en español rioplatense.
 
-> **Estado actual: Versión 1 (etapa 1).** La web completa funciona con **datos simulados** guardados en tu navegador. Todavía no hay base de datos, login real ni motor de automatizaciones: nada se ejecuta de verdad.
+> **Estado actual: Versión 2 (etapa 2).** Login real con mail y contraseña, empresas y datos guardados en **Supabase** con RLS (cada empresa ve solo lo suyo). Todavía **no se ejecuta ninguna automatización**: el motor (n8n) llega en la etapa 3, y la conexión con Google sigue siendo simulada.
 
 ## Requisitos
 
 - [Node.js](https://nodejs.org) 20.9 o más nuevo (probado con Node 24).
 - npm (viene con Node).
+- Un proyecto de [Supabase](https://supabase.com) (el de este repo se llama `vernatizaciones`, región São Paulo).
 
 Desde la etapa 3 también vas a necesitar [Docker Desktop](https://www.docker.com/products/docker-desktop/) para correr n8n.
 
@@ -17,27 +18,61 @@ Desde la etapa 3 también vas a necesitar [Docker Desktop](https://www.docker.co
 git clone https://github.com/vernautn/vernatizaciones.git
 cd vernatizaciones
 npm install
+```
+
+Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel de Supabase → proyecto → **Project Settings → API Keys**):
+
+| Variable | De dónde sale |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | La URL del proyecto (`https://….supabase.co`). |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | La *publishable key* (`sb_publishable_…`). |
+| `SUPABASE_SECRET_KEY` | La *secret key* (`sb_secret_…`). Solo la usa el servidor. |
+| `N8N_CALLBACK_SECRET` | Cualquier texto largo al azar (el comando está en `.env.example`). |
+
+**Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
+
+```bash
 npm run dev
 ```
 
 Abrí <http://localhost:3000>.
 
-Variables de entorno: en la etapa 1 no hace falta ninguna. Si querés que el link del formulario muestre otra dirección que `localhost`, copiá `.env.example` a `.env.local` y completá `NEXT_PUBLIC_URL_APP`. **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`).
+> Si no completás las variables de Supabase, la app arranca igual con los **datos simulados** de la Versión 1 (guardados en el navegador).
 
-## Cómo probar la Versión 1
+### Base de datos
 
-1. Entrá a <http://localhost:3000>, tocá **Crear cuenta** y usá cualquier mail y una contraseña de 8 caracteres o más (es una demo: no se valida nada).
-2. Completá el **onboarding**: nombre de la empresa → tipo de negocio → herramientas. Al terminar te lleva al catálogo con las recomendadas primero.
-3. En el **catálogo**: probá el buscador (por ejemplo, «facturas» o «Gmail») y los filtros por área. En «Próximamente», tocá **Avisarme**.
-4. Tocá **Probar** en cualquier automatización: se abre el panel lateral con el evento de ejemplo y los pasos ejecutándose uno por uno.
-5. Tocá **Activar**: como Google no está conectado, te lleva a **Conexiones**. Conectá la cuenta (es simulado) y tocá **Seguir con la activación**.
-6. Completá el formulario. Probá dejar campos vacíos o pegar un link que no sea de Google Sheets para ver los mensajes de error. Al activar, te lleva a **Activas**.
-7. En **Activas**: pausá, reanudá y editá la configuración. Si activás *Seguimiento de clientes nuevos*, ahí está el link y el código del formulario para la web.
-8. Mirá el **Historial** (con filtros) y el **Inicio**. Al activar *Facturas recibidas a planilla* aparece también una ejecución de ejemplo con error.
-9. En **Conexiones**, desconectá Google: las automatizaciones pasan a pausa.
-10. Achicá la ventana (o abrila en el celular): la barra lateral se apila arriba.
+El esquema está en `supabase/migrations/` (tablas, RLS y funciones). En el proyecto actual ya está aplicado. Para un proyecto nuevo, pegá cada archivo, en orden, en el **SQL Editor** del panel de Supabase.
 
-Los datos de la demo viven en el `localStorage` del navegador. Para empezar de cero, borrá los datos del sitio desde las herramientas del navegador o usá una ventana privada.
+En **Authentication → URL Configuration** tiene que estar `http://localhost:3000` como *Site URL* y `http://localhost:3000/**` en *Redirect URLs* (ya está hecho en el proyecto actual).
+
+### Mails de confirmación
+
+Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mail gratis que trae Supabase **solo manda a los miembros de tu organización de Supabase** y pocas veces por hora. Para probar con más cuentas sin mail, usá el script de usuarios de prueba (abajo). Para clientes reales hay que configurar un servicio de mail propio (SMTP) en **Authentication → Emails**.
+
+## Cómo probar la Versión 2
+
+1. `npm run dev` y entrá a <http://localhost:3000>. Si intentás abrir `/inicio` sin sesión, te lleva a **Ingresar**.
+2. **Crear cuenta** con tu mail (el de tu cuenta de Supabase). Te llega un mail: abrí el link **Confirmar** y entrás directo al onboarding.
+3. Completá el **onboarding**. La empresa queda guardada en Supabase (la ves en el panel: **Table Editor → empresas**).
+4. Conectá Google (simulado), activá una automatización, pausala y editala. Cerrá sesión, volvé a entrar (o abrí otra computadora): todo sigue ahí.
+5. **Historial**: registrá una ejecución como lo va a hacer n8n (cambiá el id por el de tu automatización, que está en **Table Editor → automatizaciones_activas**):
+
+   ```bash
+   curl -X POST http://localhost:3000/api/n8n/ejecuciones -H "Content-Type: application/json" -H "x-vz-secreto: TU_N8N_CALLBACK_SECRET" -d "{\"automatizacion_id\":\"ID\",\"resultado\":\"ok\",\"detalle\":\"Prueba manual\"}"
+   ```
+
+   En hasta 30 segundos (o al volver a la pestaña) aparece en el **Historial** y en **Activas** como última ejecución.
+6. **Cada empresa ve solo lo suyo**: creá dos usuarios de prueba ya confirmados y corré el chequeo de RLS.
+
+   ```bash
+   node --env-file=.env.local scripts/crear-usuario-prueba.mjs prueba.a@example.com UnaClaveDePrueba1
+   ```
+
+   ```bash
+   node --env-file=.env.local scripts/probar-rls.mjs
+   ```
+
+   El segundo comando usa `PRUEBA_A_*` y `PRUEBA_B_*` de `.env.local`, le crea una empresa a cada uno si no tienen, y prueba que ninguno pueda leer ni tocar lo del otro. Tiene que terminar con «Todo bien».
 
 ## Scripts
 
@@ -48,8 +83,10 @@ Los datos de la demo viven en el `localStorage` del navegador. Para empezar de c
 | `npm run start` | Sirve la versión compilada. |
 | `npm run lint` | Revisa el código con ESLint. |
 | `npm run typecheck` | Revisa los tipos de TypeScript. |
+| `node --env-file=.env.local scripts/crear-usuario-prueba.mjs <mail> <clave>` | Crea un usuario ya confirmado, sin mandar mail. |
+| `node --env-file=.env.local scripts/probar-rls.mjs` | Verifica que cada empresa vea solo lo suyo. |
 
-## Estructura
+## Cómo está armado
 
 ```
 app/                       pantallas (App Router)
@@ -57,21 +94,27 @@ app/                       pantallas (App Router)
   onboarding/              los 3 pasos
   (panel)/                 pantallas internas con la barra lateral
     inicio/ automatizaciones/ activas/ conexiones/ historial/
+  auth/confirmar/          destino del link del mail de confirmación
+  api/n8n/ejecuciones/     n8n registra acá cada ejecución (con secreto compartido)
 components/                componentes de la interfaz (ui/ son los genéricos)
 lib/
   catalogo/                definición de cada automatización: textos, pasos, campos y ejemplo de prueba
-  datos/                   capa de datos: tipos + implementación demo (localStorage)
+  datos/                   capa de datos: tipos, demo (localStorage), Supabase y acciones del servidor
+  supabase/                clientes de Supabase (navegador, servidor, admin) y sesión
+proxy.ts                   refresca la sesión y protege las pantallas internas
+supabase/migrations/       esquema de la base (SQL)
+scripts/                   usuarios de prueba y chequeo de RLS
 public/planillas-modelo/   CSV con las columnas que espera cada automatización
 ```
 
+- **Seguridad de los datos**: las pantallas **leen** con la sesión del usuario y RLS (cada empresa ve solo lo suyo). Los **cambios sensibles** (activar, pausar, editar, conexiones) pasan por acciones del servidor (`lib/datos/acciones-servidor.ts`) que verifican al usuario y escriben con la clave secreta, siempre filtrando por su empresa. Desde el navegador no se puede escribir en esas tablas.
 - **Colores, tipografías y radios**: están todos en `app/globals.css` (bloque `@theme`). Para cambiar el color principal, cambiá solo `--color-marca`.
 - **Catálogo**: vive en `lib/catalogo/automatizaciones.ts`. El formulario de configuración y la simulación de «Probar» se arman solos a partir de ahí.
-- **Datos**: las pantallas solo usan `lib/datos` (`useEstado()` y `acciones`). En la etapa 2 se cambia la implementación demo por Supabase sin tocar las pantallas.
 
 ## Etapas
 
 1. **Versión 1**: toda la web con datos simulados. ✔
-2. Supabase: login con mail, empresa, activas, configuración e historial guardados de verdad, con RLS.
+2. **Versión 2**: Supabase con login, empresa, activas, configuración e historial guardados de verdad, con RLS. ✔
 3. n8n con Docker y la primera automatización real de punta a punta: el Resumen diario.
 4. Las otras tres automatizaciones reales.
 

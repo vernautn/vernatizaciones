@@ -1,5 +1,19 @@
 # Cambios
 
+## Versión 2 — 2026-10-19 — PC escritorio
+
+Etapa 2: Supabase. Login real y datos guardados en la base, con RLS.
+
+- Proyecto de Supabase `vernatizaciones` (región São Paulo) con el esquema en `supabase/migrations/`: empresas, perfiles, automatizaciones_activas, ejecuciones, conexiones y avisos.
+- RLS en todas las tablas: cada empresa ve solo lo suyo. Desde el navegador solo se puede leer (y pedir «Avisarme»); activar, pausar, editar y las conexiones pasan por acciones del servidor que verifican al usuario y filtran por su empresa.
+- Login y registro con mail y contraseña (Supabase Auth), con confirmación por mail (`/auth/confirmar`) y mensajes de error en español.
+- `proxy.ts`: refresca la sesión y, sin sesión, las pantallas internas llevan a «Ingresar».
+- Onboarding: crea la empresa, el perfil y la conexión de Google en un solo paso (función `crear_empresa`).
+- Endpoint `POST /api/n8n/ejecuciones` (con secreto compartido) para que n8n registre cada ejecución en el Historial. La app refresca los datos cada 30 segundos y al volver a la pestaña.
+- Avisos en pantalla de lo que todavía no funciona de verdad: el motor de automatizaciones, la conexión real con Google y el link del formulario web.
+- Scripts para crear usuarios de prueba confirmados y para verificar el aislamiento entre empresas (`scripts/probar-rls.mjs`: 21 chequeos).
+- Sin variables de Supabase, la app sigue funcionando con los datos simulados de la Versión 1.
+
 ## Versión 1 — 2026-10-19 — PC escritorio
 
 Etapa 1: toda la web funcionando con datos simulados, sin backend.

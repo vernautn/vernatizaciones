@@ -55,6 +55,19 @@ function iniciar() {
     // No se llama a Supabase dentro del callback (puede trabarse): se difiere.
     window.setTimeout(() => void recargar(), 0);
   });
+
+  // Las ejecuciones llegan desde n8n: refrescamos al volver a la pestaña y
+  // cada tanto mientras está a la vista.
+  window.addEventListener("focus", refrescarSiHaySesion);
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") refrescarSiHaySesion();
+  }, REFRESCO_MS);
+}
+
+const REFRESCO_MS = 30_000;
+
+function refrescarSiHaySesion() {
+  if (snapshot.empresa) void recargar();
 }
 
 /** Vuelve a leer todo lo de la empresa del usuario. */
@@ -193,6 +206,9 @@ function mensajeAuth(codigo: string | undefined, porDefecto: string) {
       return "La contraseña es muy fácil de adivinar. Probá con una más larga, con letras y números.";
     case "email_address_invalid":
       return "Revisá el mail: tiene que ser algo como nombre@empresa.com.";
+    case "email_address_not_authorized":
+      // El servicio de mail gratis de Supabase solo manda a miembros del equipo.
+      return "Por ahora no podemos mandar mails a esa dirección. Probá con otro mail o avisanos.";
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
       return "Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.";
