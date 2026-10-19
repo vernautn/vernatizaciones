@@ -1,0 +1,125 @@
+import type {
+  Empresa,
+  HerramientaEmpresa,
+  Rubro,
+  SlugAutomatizacion,
+} from "@/lib/datos/tipos";
+import { automatizaciones, proximamente } from "./automatizaciones";
+import type {
+  Area,
+  AutomatizacionCatalogo,
+  Herramienta,
+  ProximamenteCatalogo,
+} from "./tipos";
+
+export { automatizaciones, proximamente };
+export type * from "./tipos";
+
+export const areas: { id: Area | "todas"; nombre: string }[] = [
+  { id: "todas", nombre: "Todas" },
+  { id: "ventas", nombre: "Ventas" },
+  { id: "administracion", nombre: "Administración" },
+  { id: "gestion", nombre: "Gestión" },
+  { id: "atencion", nombre: "Atención" },
+  { id: "stock", nombre: "Stock" },
+];
+
+export const nombreArea: Record<Area, string> = {
+  ventas: "Ventas",
+  administracion: "Administración",
+  gestion: "Gestión",
+  atencion: "Atención",
+  stock: "Stock",
+};
+
+export const nombreHerramienta: Record<Herramienta, string> = {
+  formulario: "Formulario web",
+  gmail: "Gmail",
+  sheets: "Google Sheets",
+  drive: "Google Drive",
+  ia: "IA",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  mercadopago: "Mercado Pago",
+};
+
+export const rubros: { id: Rubro; nombre: string; descripcion: string }[] = [
+  { id: "comercio", nombre: "Comercio", descripcion: "Locales, tiendas online, mayoristas" },
+  { id: "servicios", nombre: "Servicios", descripcion: "Estudios, consultoras, oficios" },
+  { id: "gastronomia", nombre: "Gastronomía", descripcion: "Restaurantes, bares, viandas" },
+  { id: "industria", nombre: "Industria", descripcion: "Fábricas, talleres, producción" },
+  { id: "otro", nombre: "Otro", descripcion: "Cualquier otro tipo de negocio" },
+];
+
+export const herramientasEmpresa: { id: HerramientaEmpresa; nombre: string }[] = [
+  { id: "gmail", nombre: "Gmail" },
+  { id: "sheets", nombre: "Google Sheets" },
+  { id: "whatsapp", nombre: "WhatsApp" },
+  { id: "mercadopago", nombre: "Mercado Pago" },
+  { id: "otra", nombre: "Otra" },
+];
+
+export function obtenerAutomatizacion(slug: string): AutomatizacionCatalogo | undefined {
+  return automatizaciones.find((a) => a.slug === slug);
+}
+
+export function tituloDe(slug: SlugAutomatizacion) {
+  return obtenerAutomatizacion(slug)?.titulo ?? slug;
+}
+
+/** Puntaje de recomendación según el rubro y las herramientas de la empresa. */
+export function puntaje(
+  auto: AutomatizacionCatalogo | ProximamenteCatalogo,
+  empresa: Pick<Empresa, "rubro" | "herramientas"> | null,
+) {
+  if (!empresa) return 0;
+  const porHerramientas = auto.usaHerramientas.filter((h) =>
+    empresa.herramientas.includes(h),
+  ).length;
+  const porRubro = auto.rubros.includes(empresa.rubro) ? 1 : 0;
+  return porHerramientas * 2 + porRubro;
+}
+
+/** Ordena con las recomendadas primero, sin perder el orden original en empates. */
+export function ordenarPorRecomendacion<
+  T extends AutomatizacionCatalogo | ProximamenteCatalogo,
+>(lista: T[], empresa: Pick<Empresa, "rubro" | "herramientas"> | null): T[] {
+  return lista
+    .map((auto, i) => ({ auto, i, p: puntaje(auto, empresa) }))
+    .sort((a, b) => b.p - a.p || a.i - b.i)
+    .map((x) => x.auto);
+}
+
+/** Recomendada = suma por herramientas que la empresa ya usa. */
+export function esRecomendada(
+  auto: AutomatizacionCatalogo | ProximamenteCatalogo,
+  empresa: Pick<Empresa, "rubro" | "herramientas"> | null,
+) {
+  return puntaje(auto, empresa) >= 3;
+}
+
+export function normalizar(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+}
+
+export function coincideBusqueda(
+  auto: AutomatizacionCatalogo | ProximamenteCatalogo,
+  busqueda: string,
+) {
+  const q = normalizar(busqueda.trim());
+  if (!q) return true;
+  const texto = normalizar(
+    [
+      auto.titulo,
+      auto.beneficio,
+      auto.cuando,
+      ...auto.entonces,
+      nombreArea[auto.area],
+      ...auto.herramientas.map((h) => nombreHerramienta[h]),
+    ].join(" "),
+  );
+  return q.split(/\s+/).every((palabra) => texto.includes(palabra));
+}

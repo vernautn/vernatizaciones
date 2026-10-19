@@ -1,0 +1,104 @@
+import type {
+  HerramientaEmpresa,
+  Rubro,
+  SlugAutomatizacion,
+  SlugProximamente,
+} from "@/lib/datos/tipos";
+
+export type Area = "ventas" | "administracion" | "gestion" | "atencion" | "stock";
+
+/** Herramientas que se muestran como chips en las tarjetas. */
+export type Herramienta =
+  | "formulario"
+  | "gmail"
+  | "sheets"
+  | "drive"
+  | "ia"
+  | "whatsapp"
+  | "instagram"
+  | "mercadopago";
+
+/** Nombre del ícono (se resuelve en components/catalogo/iconos.tsx). */
+export type NombreIcono =
+  | "usuario-nuevo"
+  | "factura"
+  | "campana"
+  | "grafico"
+  | "mensaje"
+  | "billetera"
+  | "stock";
+
+export type TipoCampo =
+  | "texto"
+  | "textoLargo"
+  | "email"
+  | "emails"
+  | "planilla"
+  | "carpeta"
+  | "hora"
+  | "numero";
+
+export interface PlanillaModelo {
+  /** Archivo dentro de /public/planillas-modelo */
+  archivo: string;
+  columnas: string[];
+}
+
+export interface CampoConfig {
+  id: string;
+  tipo: TipoCampo;
+  etiqueta: string;
+  ayuda?: string;
+  placeholder?: string;
+  requerido: boolean;
+  porDefecto?: string | number;
+  min?: number;
+  max?: number;
+  /** Para textos con variables, por ejemplo {nombre}. */
+  variables?: string[];
+  modelo?: PlanillaModelo;
+}
+
+export interface DatoEjemplo {
+  etiqueta: string;
+  valor: string;
+}
+
+export interface PasoSimulado {
+  titulo: string;
+  resultado: string;
+}
+
+interface BaseCatalogo {
+  area: Area;
+  icono: NombreIcono;
+  titulo: string;
+  beneficio: string;
+  cuando: string;
+  entonces: string[];
+  herramientas: Herramienta[];
+  /** Rubros para los que se recomienda primero. */
+  rubros: Rubro[];
+  /** Herramientas del onboarding que la hacen más relevante. */
+  usaHerramientas: HerramientaEmpresa[];
+}
+
+export interface AutomatizacionCatalogo extends BaseCatalogo {
+  slug: SlugAutomatizacion;
+  requiereGoogle: boolean;
+  campos: CampoConfig[];
+  /** Al menos uno de estos campos tiene que estar completo. */
+  alMenosUno?: { campos: string[]; mensaje: string };
+  /** Archivo de la plantilla de n8n (etapa 3). */
+  plantillaN8n: string;
+  prueba: {
+    evento: { titulo: string; descripcion: string; datos: DatoEjemplo[] };
+    pasos: PasoSimulado[];
+  };
+  /** Detalle de ejemplo para el historial en modo demo. */
+  detalleDemo: string;
+}
+
+export interface ProximamenteCatalogo extends BaseCatalogo {
+  slug: SlugProximamente;
+}

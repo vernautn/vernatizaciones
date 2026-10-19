@@ -1,0 +1,61 @@
+import {
+  BellRing,
+  Bot,
+  ChartLine,
+  ClipboardList,
+  FolderOpen,
+  Camera,
+  Mail,
+  MessageCircle,
+  PackageMinus,
+  Receipt,
+  Sheet,
+  Sparkles,
+  UserPlus,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import type { Herramienta, NombreIcono } from "@/lib/catalogo";
+import { cn } from "@/lib/cn";
+
+const iconos: Record<NombreIcono, LucideIcon> = {
+  "usuario-nuevo": UserPlus,
+  factura: Receipt,
+  campana: BellRing,
+  grafico: ChartLine,
+  mensaje: Bot,
+  billetera: Wallet,
+  stock: PackageMinus,
+};
+
+export function IconoAutomatizacion({
+  nombre,
+  className,
+}: {
+  nombre: NombreIcono;
+  className?: string;
+}) {
+  const Icono = iconos[nombre];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-11 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-marca",
+        className,
+      )}
+    >
+      <Icono className="size-5" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+export const iconoHerramienta: Record<Herramienta, LucideIcon> = {
+  formulario: ClipboardList,
+  gmail: Mail,
+  sheets: Sheet,
+  drive: FolderOpen,
+  ia: Sparkles,
+  whatsapp: MessageCircle,
+  instagram: Camera,
+  mercadopago: Wallet,
+};

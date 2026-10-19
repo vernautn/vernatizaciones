@@ -1,0 +1,105 @@
+/*
+  Tipos compartidos por toda la app. La implementación de datos (demo en
+  localStorage en la etapa 1, Supabase desde la etapa 2) respeta esta forma.
+*/
+
+export type Rubro = "comercio" | "servicios" | "gastronomia" | "industria" | "otro";
+
+export type HerramientaEmpresa =
+  | "gmail"
+  | "sheets"
+  | "whatsapp"
+  | "mercadopago"
+  | "otra";
+
+export type SlugAutomatizacion =
+  | "seguimiento-clientes"
+  | "facturas-a-planilla"
+  | "recordatorio-cobros"
+  | "resumen-diario";
+
+export type SlugProximamente =
+  | "respuestas-ia-mensajes"
+  | "pago-mercadopago-venta"
+  | "alerta-stock-bajo";
+
+export type ValorConfig = string | number;
+export type ConfigAutomatizacion = Record<string, ValorConfig>;
+
+export interface Usuario {
+  id: string;
+  email: string;
+}
+
+export interface Empresa {
+  id: string;
+  nombre: string;
+  rubro: Rubro;
+  herramientas: HerramientaEmpresa[];
+}
+
+export type EstadoAutomatizacion = "activa" | "pausada" | "error";
+
+export interface AutomatizacionActiva {
+  id: string;
+  tipo: SlugAutomatizacion;
+  config: ConfigAutomatizacion;
+  estado: EstadoAutomatizacion;
+  creadaEl: string;
+  actualizadaEl: string;
+  ultimaEjecucionEl: string | null;
+  /** Id del workflow en n8n (desde la etapa 3). */
+  n8nWorkflowId: string | null;
+  /** Token público del formulario (solo Seguimiento de clientes). */
+  tokenFormulario: string | null;
+}
+
+export type ResultadoEjecucion = "ok" | "error";
+
+export interface Ejecucion {
+  id: string;
+  automatizacionId: string;
+  tipo: SlugAutomatizacion;
+  fecha: string;
+  resultado: ResultadoEjecucion;
+  detalle: string;
+}
+
+export interface ConexionGoogle {
+  conectada: boolean;
+  email: string | null;
+  conectadaEl: string | null;
+}
+
+export interface EstadoApp {
+  /** false mientras se leen los datos (por ejemplo, en el render del servidor). */
+  cargado: boolean;
+  /** Indica que los datos son simulados (etapa 1). */
+  modoDemo: boolean;
+  usuario: Usuario | null;
+  empresa: Empresa | null;
+  activas: AutomatizacionActiva[];
+  ejecuciones: Ejecucion[];
+  google: ConexionGoogle;
+  /** Automatizaciones de "Próximamente" en las que la empresa pidió aviso. */
+  avisos: SlugProximamente[];
+}
+
+export type Resultado = { ok: true } | { ok: false; error: string };
+
+export interface Acciones {
+  ingresar(email: string, contrasena: string): Promise<Resultado>;
+  registrarse(email: string, contrasena: string): Promise<Resultado>;
+  salir(): Promise<void>;
+  crearEmpresa(datos: Omit<Empresa, "id">): Promise<Resultado>;
+  activar(
+    tipo: SlugAutomatizacion,
+    config: ConfigAutomatizacion,
+  ): Promise<Resultado & { id?: string }>;
+  actualizarConfig(id: string, config: ConfigAutomatizacion): Promise<Resultado>;
+  pausar(id: string): Promise<Resultado>;
+  reanudar(id: string): Promise<Resultado>;
+  conectarGoogle(): Promise<Resultado>;
+  desconectarGoogle(): Promise<Resultado>;
+  avisarme(slug: SlugProximamente): Promise<Resultado>;
+}
