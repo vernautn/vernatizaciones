@@ -1,0 +1,6 @@
+# Fines de línea uniformes entre computadoras
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.jpg binary
+*.pdf binary
