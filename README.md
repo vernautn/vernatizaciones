@@ -10,7 +10,7 @@ Plataforma web para que una pyme elija automatizaciones de un catálogo, las pru
 - npm (viene con Node).
 - Un proyecto de [Supabase](https://supabase.com) (el de este repo se llama `vernatizaciones`, región São Paulo).
 
-Desde la etapa 3 también vas a necesitar [Docker Desktop](https://www.docker.com/products/docker-desktop/) para correr n8n.
+Desde la etapa 3 también vas a necesitar [Docker Desktop](https://www.docker.com/products/docker-desktop/) para correr n8n (al instalarlo, elegí «para todos los usuarios»).
 
 ## Levantarlo en tu computadora
 
@@ -28,6 +28,8 @@ Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel 
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | La *publishable key* (`sb_publishable_…`). |
 | `SUPABASE_SECRET_KEY` | La *secret key* (`sb_secret_…`). Solo la usa el servidor. |
 | `N8N_CALLBACK_SECRET` | Cualquier texto largo al azar (el comando está en `.env.example`). |
+| `N8N_URL` | `http://localhost:5678` (ver «Motor de automatizaciones» abajo). |
+| `N8N_API_KEY` | En n8n: **Settings → n8n API → Create an API key**. |
 
 **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
 
@@ -38,6 +40,21 @@ npm run dev
 Abrí <http://localhost:3000>.
 
 > Si no completás las variables de Supabase, la app arranca igual con los **datos simulados** de la Versión 1 (guardados en el navegador).
+
+### Motor de automatizaciones (n8n)
+
+n8n corre en Docker (`n8n/docker-compose.yml`), en hora de Argentina y accesible solo desde tu computadora. Con Docker Desktop abierto:
+
+```bash
+npm run n8n:levantar
+```
+
+La primera vez baja la imagen (tarda unos minutos). Después:
+
+1. Abrí <http://localhost:5678> y creá la cuenta de dueño (es solo de tu n8n local).
+2. En n8n, **Settings → n8n API → Create an API key**, y pegala en `.env.local` como `N8N_API_KEY`.
+
+Los datos de n8n quedan en el volumen de Docker `vernatizaciones_n8n_data`: sobreviven a `npm run n8n:parar` y a reiniciar la computadora.
 
 ### Base de datos
 
@@ -83,6 +100,9 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 | `npm run start` | Sirve la versión compilada. |
 | `npm run lint` | Revisa el código con ESLint. |
 | `npm run typecheck` | Revisa los tipos de TypeScript. |
+| `npm run n8n:levantar` | Levanta n8n en Docker en el puerto 5678. |
+| `npm run n8n:parar` | Para n8n (los datos quedan guardados). |
+| `npm run n8n:logs` | Muestra el registro de n8n en vivo. |
 | `node --env-file=.env.local scripts/crear-usuario-prueba.mjs <mail> <clave>` | Crea un usuario ya confirmado, sin mandar mail. |
 | `node --env-file=.env.local scripts/probar-rls.mjs` | Verifica que cada empresa vea solo lo suyo. |
 
@@ -103,6 +123,7 @@ lib/
   supabase/                clientes de Supabase (navegador, servidor, admin) y sesión
 proxy.ts                   refresca la sesión y protege las pantallas internas
 supabase/migrations/       esquema de la base (SQL)
+n8n/                       docker-compose del motor (y, más adelante, las plantillas de cada automatización)
 scripts/                   usuarios de prueba y chequeo de RLS
 public/planillas-modelo/   CSV con las columnas que espera cada automatización
 ```

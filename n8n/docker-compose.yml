@@ -1,0 +1,31 @@
+# n8n (el motor de las automatizaciones) para desarrollo local.
+# Levantarlo:  npm run n8n:levantar   → http://localhost:5678
+# Pararlo:     npm run n8n:parar      (los datos quedan guardados en el volumen)
+#
+# Los workflows, las credenciales y la clave de cifrado que n8n genera solo
+# viven en el volumen "vernatizaciones_n8n_data". Si se borra el volumen, se
+# pierde todo lo de n8n (la web los vuelve a crear desde las plantillas).
+name: vernatizaciones
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.44.4
+    container_name: vernatizaciones-n8n
+    restart: unless-stopped
+    ports:
+      # Solo desde esta computadora, no desde la red.
+      - "127.0.0.1:5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=America/Argentina/Buenos_Aires
+      - TZ=America/Argentina/Buenos_Aires
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+    extra_hosts:
+      # Para que n8n le avise a la web (npm run dev) en http://host.docker.internal:3000
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

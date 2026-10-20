@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "n8n:levantar": "docker compose -f n8n/docker-compose.yml up -d",
+    "n8n:parar": "docker compose -f n8n/docker-compose.yml stop",
+    "n8n:logs": "docker compose -f n8n/docker-compose.yml logs -f --tail 100"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
