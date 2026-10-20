@@ -31,7 +31,7 @@ Stack: Next.js (App Router) + TypeScript + Tailwind v4 · Supabase (auth + base 
 
 | Nombre | hostname |
 |---|---|
-| PC escritorio | Verna |
+| PC escritorio | DESKTOP-NHDA8VR (antes de reinstalar Windows el 2026-10-20: Verna) |
 
 ## Notas técnicas (no obvias)
 
@@ -45,4 +45,4 @@ Stack: Next.js (App Router) + TypeScript + Tailwind v4 · Supabase (auth + base 
 - El mail gratis de Supabase solo manda a miembros de la organización: para probar con varias cuentas usar `scripts/crear-usuario-prueba.mjs`, y `scripts/probar-rls.mjs` después de tocar la base.
 - La documentación de Next que corresponde a la versión instalada está en `node_modules/next/dist/docs/`.
 - **Docker en Windows (etapa 3)**: si el motor contesta "500 Internal Server Error" y `wsl` se cuelga, mirar el registro de eventos de Windows (System) por `vmcompute`. En la PC escritorio original (Windows modificado "KernelOS11") el servicio "Hyper-V Host Compute Service" fallaba con "Access is denied (0x80070005)" porque ese Windows trae apagado Control Flow Guard (`Get-ProcessMitigation -System` → CFG: OFF). Se arregla con `Set-ProcessMitigation -System -Enable CFG` en PowerShell de administrador y reiniciando (lo hace el usuario: es una configuración de seguridad). Con un Windows oficial no debería pasar.
-- **Estado de la etapa 3** (2026-10-19): todavía no se escribió código. El usuario reinstala Windows en la PC escritorio antes de seguir. El `.env.local` quedó respaldado en `D:Respaldo-vernatizaciones.env.local` y los instaladores de Docker en `D:Instaladores`. Si cambia el hostname, registrar la computadora de nuevo en "Computadoras".
+- **Estado de la etapa 3** (2026-10-20): todavía no se escribió código. La PC escritorio ya tiene Windows 10 Pro oficial (22H2), reinstalado el 2026-10-20. El `.env.local` sobrevivió en la carpeta del proyecto, pero el respaldo y `D:\Instaladores` ya no existen: hay que instalar Docker Desktop de nuevo.
