@@ -31,7 +31,7 @@ Stack: Next.js (App Router) + TypeScript + Tailwind v4 · Supabase (auth + base 
 
 | Nombre | hostname |
 |---|---|
-| PC escritorio | DESKTOP-NHDA8VR (antes de reinstalar Windows el 2026-10-20: Verna) |
+| PC escritorio | Verna |
 
 ## Notas técnicas (no obvias)
 
