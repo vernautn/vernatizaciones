@@ -25,6 +25,7 @@ import { nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import {
   acciones,
   capacidades,
+  seEjecuta,
   useEstado,
   type AutomatizacionActiva,
   type EstadoApp,
@@ -97,8 +98,8 @@ function MensajeNueva() {
   if (!auto) return null;
   return (
     <Mensaje tono="exito" titulo={`¡Listo! «${auto.titulo}» quedó activa.`} role="status">
-      {!capacidades.motor
-        ? "Quedó guardada con tu configuración. Va a empezar a ejecutarse cuando conectemos el motor de automatizaciones."
+      {!seEjecuta(auto.slug)
+        ? "Quedó guardada con tu configuración. Va a empezar a ejecutarse en la próxima versión."
         : auto.slug === "seguimiento-clientes"
           ? "Ahora pegá el formulario en tu web: abajo tenés el link y el código."
           : "Desde ahora trabaja sola. Cada vez que se ejecute lo vas a ver en el Historial."}

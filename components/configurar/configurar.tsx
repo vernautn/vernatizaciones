@@ -16,6 +16,7 @@ import {
   acciones,
   activaDe,
   capacidades,
+  seEjecuta,
   useEstado,
   type SlugAutomatizacion,
 } from "@/lib/datos";
@@ -159,6 +160,13 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
                   : "Son pocos campos. Los podés cambiar cuando quieras."}
               </p>
             </div>
+
+            {!seEjecuta(slug) && !estado.modoDemo && (
+              <Mensaje tono="info" titulo="Todavía no se ejecuta de verdad">
+                La podés {editando ? "configurar" : "activar y configurar"} desde ya: queda guardada
+                y empieza a funcionar en la próxima versión.
+              </Mensaje>
+            )}
 
             {cantidadErrores > 0 && (
               <Mensaje tono="error" role="alert" titulo="Revisá los campos marcados">

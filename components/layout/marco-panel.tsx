@@ -3,7 +3,8 @@
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FlaskConical } from "lucide-react";
-import { capacidades, useEstado } from "@/lib/datos";
+import { tituloDe } from "@/lib/catalogo";
+import { seEjecuta, useEstado } from "@/lib/datos";
 import { BarraLateral } from "./barra-lateral";
 import { Cargando } from "./cargando";
 
@@ -19,6 +20,8 @@ export function MarcoPanel({ children }: { children: ReactNode }) {
   const estado = useEstado();
   const router = useRouter();
   const listo = Boolean(estado.cargado && estado.usuario && estado.empresa);
+  // Las que la empresa activó pero el motor todavía no ejecuta (llegan en la etapa 4).
+  const pendientes = estado.activas.filter((a) => !seEjecuta(a.tipo)).map((a) => tituloDe(a.tipo));
 
   useEffect(() => {
     if (!estado.cargado) return;
@@ -39,7 +42,7 @@ export function MarcoPanel({ children }: { children: ReactNode }) {
         <BarraLateral />
         <main id="contenido" className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-10 lg:pt-10">
           <div className="mx-auto max-w-6xl">
-            {(estado.modoDemo || !capacidades.motor) && (
+            {(estado.modoDemo || pendientes.length > 0) && (
               <p className="mb-6 flex items-start gap-2 rounded-control border border-alerta-borde bg-alerta-suave px-3 py-2 text-sm text-texto">
                 <FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-alerta" />
                 {estado.modoDemo ? (
@@ -47,11 +50,17 @@ export function MarcoPanel({ children }: { children: ReactNode }) {
                     <strong className="font-semibold">Versión de demostración.</strong> Los datos son
                     de ejemplo y nada se ejecuta de verdad todavía.
                   </span>
+                ) : pendientes.length === 1 ? (
+                  <span>
+                    <strong className="font-semibold">Todavía no se ejecuta: «{pendientes[0]}».</strong>{" "}
+                    Queda guardada con tu configuración y empieza a funcionar en la próxima versión.
+                  </span>
                 ) : (
                   <span>
-                    <strong className="font-semibold">Todavía no se ejecutan.</strong> Lo que actives
-                    queda guardado, pero el motor de automatizaciones se conecta en la próxima
-                    versión.
+                    <strong className="font-semibold">
+                      Todavía no se ejecutan: {pendientes.map((t) => `«${t}»`).join(", ")}.
+                    </strong>{" "}
+                    Quedan guardadas con tu configuración y empiezan a funcionar en la próxima versión.
                   </span>
                 )}
               </p>
