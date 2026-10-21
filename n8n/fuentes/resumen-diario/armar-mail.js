@@ -1,14 +1,21 @@
-// Arma el mail con el texto de la IA y los números del día.
+// Arma el mail con el texto de la IA (respuesta de Gemini) y los números del día.
 const respuesta = $input.first().json;
-if (respuesta.stop_reason === 'refusal') {
+const candidato = respuesta.candidates?.[0];
+// Si Google bloquea el pedido o la respuesta, no viene texto (o viene un finishReason como SAFETY).
+const bloqueada =
+  Boolean(respuesta.promptFeedback?.blockReason) ||
+  !['STOP', 'MAX_TOKENS', undefined].includes(candidato?.finishReason);
+const texto = (candidato?.content?.parts ?? [])
+  .filter((parte) => !parte.thought && typeof parte.text === 'string')
+  .map((parte) => parte.text)
+  .join('')
+  // Por si igual escribe en markdown: negritas y títulos, sin los símbolos.
+  .replace(/\*\*(.+?)\*\*/g, '$1')
+  .replace(/^#+\s*/gm, '')
+  .trim();
+if (bloqueada || !texto) {
   throw new Error('vz: La IA no pudo escribir el resumen de hoy. Vamos a volver a intentarlo mañana.');
 }
-const texto = (respuesta.content ?? [])
-  .filter((bloque) => bloque.type === 'text')
-  .map((bloque) => bloque.text)
-  .join('\n')
-  .trim();
-if (!texto) throw new Error('vz: La IA no devolvió el resumen. Vamos a volver a intentarlo mañana.');
 
 const datos = $('Calcular los números del día').first().json;
 const destinatarios = String($('Datos de la configuración').first().json.destinatarios)

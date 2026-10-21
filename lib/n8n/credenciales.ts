@@ -47,35 +47,36 @@ export async function guardarCredencialesGoogle(opciones: {
 }
 
 /*
-  Credencial compartida con la clave de Anthropic, para la IA de las
-  plantillas. Solo se puede usar contra api.anthropic.com. Se crea la primera
-  vez que hace falta y se actualiza una vez por proceso, por si cambió la clave.
+  Credencial compartida con la clave de la API de Gemini, para los pasos con
+  IA de las plantillas. Solo se puede usar contra la API de Gemini. Se crea la
+  primera vez que hace falta y se actualiza una vez por proceso, por si cambió
+  la clave.
 */
-const NOMBRE_ANTHROPIC = "vernatizaciones · Anthropic";
-let idAnthropic: Promise<string> | null = null;
+const NOMBRE_IA = "vernatizaciones · IA (Gemini)";
+let idIA: Promise<string> | null = null;
 
-export function credencialAnthropic(clave: string) {
-  idAnthropic ??= (async () => {
+export function credencialIA(clave: string) {
+  idIA ??= (async () => {
     const { data } = await n8n.listarCredenciales();
-    const existente = data.find((c) => c.name === NOMBRE_ANTHROPIC && c.type === "httpHeaderAuth");
+    const existente = data.find((c) => c.name === NOMBRE_IA && c.type === "httpHeaderAuth");
     return guardar(
       {
-        name: NOMBRE_ANTHROPIC,
+        name: NOMBRE_IA,
         type: "httpHeaderAuth",
         data: {
-          name: "x-api-key",
+          name: "x-goog-api-key",
           value: clave,
           allowedHttpRequestDomains: "domains",
-          allowedDomains: "api.anthropic.com",
+          allowedDomains: "generativelanguage.googleapis.com",
         },
       },
       existente?.id ?? null,
     );
   })().catch((e) => {
-    idAnthropic = null;
+    idIA = null;
     throw e;
   });
-  return idAnthropic;
+  return idIA;
 }
 
 /** Borra las credenciales (al desconectar). Si ya no existen en n8n, no pasa nada. */

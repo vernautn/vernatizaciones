@@ -71,11 +71,16 @@ console.log("Planillas a leer:", JSON.stringify(aLeer));
 const numeros = correr(codigo("calcular.js"), [{ json: planilla }], { "Planillas a leer": aLeer });
 console.log("\nNúmeros del día:", JSON.stringify(numeros[0].json, null, 2));
 
+// Respuesta de Gemini (generateContent).
 const respuestaIA = {
-  stop_reason: "end_turn",
-  content: [
-    { type: "thinking", thinking: "" },
-    { type: "text", text: "Hoy vendiste $ 465.500,5 en 3 ventas.\n\nOjo: <b>Pagar luz</b> está vencido." },
+  candidates: [
+    {
+      content: {
+        role: "model",
+        parts: [{ text: "Hoy vendiste **$ 465.500,50** en 3 ventas.\n\nOjo: <b>Pagar luz</b> está vencido." }],
+      },
+      finishReason: "STOP",
+    },
   ],
 };
 const mail = correr(codigo("armar-mail.js"), [{ json: respuestaIA }], {
@@ -93,8 +98,10 @@ probarError("planilla compartida sin pestañas con nombre", () =>
 probarError("falta la columna Monto", () =>
   correr(codigo("calcular.js"), [{ json: { sheets: [hoja(0, "Hoja 1", [["Fecha", "Cliente"], [fechaReal(hoy), "Ana"]])] } }],
     { "Planillas a leer": [{ json: { id: "X", papeles: [{ papel: "ventas", gid: "" }] } }] }));
-probarError("la IA se negó", () =>
-  correr(codigo("armar-mail.js"), [{ json: { stop_reason: "refusal", content: [] } }], {}));
+probarError("Google bloqueó la respuesta", () =>
+  correr(codigo("armar-mail.js"), [{ json: { candidates: [{ finishReason: "SAFETY" }] } }], {}));
+probarError("Google bloqueó el pedido", () =>
+  correr(codigo("armar-mail.js"), [{ json: { promptFeedback: { blockReason: "OTHER" } } }], {}));
 
 // Solo ventas, en su propia planilla y sin gid: usa la primera pestaña.
 const soloVentas = correr(codigo("calcular.js"), [{ json: { sheets: [hoja(5, "Hoja 1", [["fecha", "IMPORTE"], [fechaReal(hoy), 1000]])] } }],

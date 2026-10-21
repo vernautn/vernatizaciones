@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { ErrorMotor, N8N_URL, n8n, type WorkflowN8n } from "./cliente";
-import { credencialAnthropic } from "./credenciales";
+import { credencialIA } from "./credenciales";
 import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores } from "./plantillas";
 
 /*
@@ -16,8 +16,8 @@ import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores 
 export { ErrorMotor };
 
 const SECRETO = process.env.N8N_CALLBACK_SECRET ?? "";
-/** Clave de la API de Anthropic para los pasos con IA (se guarda como credencial de n8n). */
-const CLAVE_ANTHROPIC = process.env.ANTHROPIC_API_KEY ?? "";
+/** Clave de la API de Gemini para los pasos con IA (se guarda como credencial de n8n). */
+const CLAVE_IA = process.env.GEMINI_API_KEY ?? "";
 
 /** Endpoint de ejecuciones visto desde n8n (en Docker, esta PC es host.docker.internal). */
 const URL_CALLBACK =
@@ -93,8 +93,8 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   const credenciales: Valores = {};
   if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
-  if (CLAVE_ANTHROPIC && JSON.stringify(plantilla).includes("%%motor.credencialAnthropic%%")) {
-    credenciales["motor.credencialAnthropic"] = await credencialAnthropic(CLAVE_ANTHROPIC);
+  if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
+    credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
 
   const workflow = rellenar(plantilla, {
