@@ -2,7 +2,7 @@
 
 Plataforma web para que una pyme elija automatizaciones de un catálogo, las pruebe con datos de ejemplo y las active, sin saber programar. Toda la interfaz está en español rioplatense.
 
-> **Estado actual: Versión 2 (etapa 2).** Login real con mail y contraseña, empresas y datos guardados en **Supabase** con RLS (cada empresa ve solo lo suyo). Todavía **no se ejecuta ninguna automatización**: el motor (n8n) llega en la etapa 3, y la conexión con Google sigue siendo simulada.
+> **Estado actual: Versión 3 (etapa 3).** Login y datos en **Supabase** con RLS, motor **n8n** en Docker y conexión **real con Google**. El **Resumen diario** funciona de punta a punta: lee las planillas de la empresa, arma el resumen con IA (Gemini) y lo manda por Gmail. Las otras tres automatizaciones se pueden activar y configurar, pero todavía no se ejecutan (llegan en la etapa 4).
 
 ## Requisitos
 
@@ -81,20 +81,22 @@ En **Authentication → URL Configuration** tiene que estar `http://localhost:30
 
 Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mail gratis que trae Supabase **solo manda a los miembros de tu organización de Supabase** y pocas veces por hora. Para probar con más cuentas sin mail, usá el script de usuarios de prueba (abajo). Para clientes reales hay que configurar un servicio de mail propio (SMTP) en **Authentication → Emails**.
 
-## Cómo probar la Versión 2
+## Cómo probar la Versión 3
 
-1. `npm run dev` y entrá a <http://localhost:3000>. Si intentás abrir `/inicio` sin sesión, te lleva a **Ingresar**.
-2. **Crear cuenta** con tu mail (el de tu cuenta de Supabase). Te llega un mail: abrí el link **Confirmar** y entrás directo al onboarding.
-3. Completá el **onboarding**. La empresa queda guardada en Supabase (la ves en el panel: **Table Editor → empresas**).
-4. Conectá Google (simulado), activá una automatización, pausala y editala. Cerrá sesión, volvé a entrar (o abrí otra computadora): todo sigue ahí.
-5. **Historial**: registrá una ejecución como lo va a hacer n8n (cambiá el id por el de tu automatización, que está en **Table Editor → automatizaciones_activas**):
+1. Con Docker Desktop abierto: `npm run n8n:levantar`. Con `.env.local` completo (Supabase, n8n, Google y Gemini): `npm run dev` y entrá a <http://localhost:3000>.
+2. Entrá con tu cuenta (o creala: te llega un mail para confirmarla) y completá el **onboarding**. Para usar un usuario de prueba sin contraseña: `node --env-file=.env.local scripts/link-acceso-prueba.mjs prueba.b@example.com` y abrí el link que devuelve.
+3. **Conexiones → Conectar cuenta de Google**. Elegí una cuenta que esté como usuario de prueba en Google Cloud; Google avisa que la app no está verificada (normal en modo prueba): **Continuar**, dejá tildados los dos permisos y volvés con «Listo, tu cuenta de Google quedó conectada».
+4. Armá una **planilla de prueba** en el Google Drive de esa cuenta, con tres pestañas: **Ventas** (`Fecha | Cliente | Detalle | Monto | Medio de pago`), **Cobros** (`Fecha | Cliente | Monto | Medio de pago`) y **Pendientes** (`Fecha | Detalle | Vence | Estado`). Para que siempre haya datos «de hoy», usá `=TODAY()` y `=TODAY()-1` en las fechas. Si las pestañas no tienen nombre, se reconocen por sus columnas.
+5. **Automatizaciones → Resumen diario del negocio → Activar**: el link de la planilla en los tres campos y tu mail en **Destinatarios**. En <http://localhost:5678> aparece su workflow, publicado.
+6. Para no esperar a la hora elegida, dispará una ejecución (el id está en **Table Editor → automatizaciones_activas**):
 
    ```bash
-   curl -X POST http://localhost:3000/api/n8n/ejecuciones -H "Content-Type: application/json" -H "x-vz-secreto: TU_N8N_CALLBACK_SECRET" -d "{\"automatizacion_id\":\"ID\",\"resultado\":\"ok\",\"detalle\":\"Prueba manual\"}"
+   node --env-file=.env.local scripts/ejecutar-ahora.mjs ID_DE_LA_AUTOMATIZACION
    ```
 
-   En hasta 30 segundos (o al volver a la pestaña) aparece en el **Historial** y en **Activas** como última ejecución.
-6. **Cada empresa ve solo lo suyo**: creá dos usuarios de prueba ya confirmados y corré el chequeo de RLS.
+   En unos segundos te llega el mail «Tu resumen del …» y en el **Historial** aparece «Resumen enviado a 1 destinatario.».
+7. **Errores**: cambiá el nombre de la columna «Monto» en la planilla y volvé a dispararla: en el Historial aparece qué falta arreglar. **Pausar** la apaga en n8n; **Desconectar** Google la pausa y borra la cuenta de n8n.
+8. **Cada empresa ve solo lo suyo**: creá dos usuarios de prueba ya confirmados y corré el chequeo de RLS.
 
    ```bash
    node --env-file=.env.local scripts/crear-usuario-prueba.mjs prueba.a@example.com UnaClaveDePrueba1
@@ -159,7 +161,7 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 
 1. **Versión 1**: toda la web con datos simulados. ✔
 2. **Versión 2**: Supabase con login, empresa, activas, configuración e historial guardados de verdad, con RLS. ✔
-3. n8n con Docker y la primera automatización real de punta a punta: el Resumen diario.
+3. **Versión 3**: n8n con Docker, conexión real con Google y el Resumen diario de punta a punta (planillas → IA → Gmail). ✔
 4. Las otras tres automatizaciones reales.
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md).
