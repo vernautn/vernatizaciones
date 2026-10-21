@@ -20,6 +20,37 @@ const fallar = (mensaje) => {
   throw new Error('vz: ' + mensaje);
 };
 
+// Nombres de columna que se aceptan (sin mayúsculas ni tildes).
+const ALIAS = {
+  fecha: ['fecha', 'dia'],
+  monto: ['monto', 'importe', 'total'],
+  cliente: ['cliente', 'nombre'],
+  detalle: ['detalle', 'descripcion', 'concepto', 'producto'],
+  medio: ['medio de pago', 'forma de pago', 'medio'],
+  vence: ['vence', 'vencimiento'],
+  estado: ['estado'],
+};
+const VACIA = { texto: '', numero: undefined };
+
+const filasCrudas = (hoja) =>
+  (hoja.data?.[0]?.rowData ?? [])
+    .map((fila) =>
+      (fila.values ?? []).map((v) => ({
+        texto: String(v.formattedValue ?? '').trim(),
+        numero: v.effectiveValue?.numberValue,
+      })),
+    )
+    .filter((fila) => fila.some((celda) => celda.texto !== ''));
+
+// Si las pestañas no tienen nombre, se reconocen por sus columnas.
+function papelPorColumnas(hoja) {
+  const encabezados = (filasCrudas(hoja)[0] ?? []).map((celda) => normalizar(celda.texto));
+  const tiene = (clave) => ALIAS[clave].some((alias) => encabezados.includes(alias));
+  if ((tiene('vence') || tiene('estado')) && !tiene('monto')) return 'pendientes';
+  if (tiene('fecha') && tiene('monto')) return tiene('detalle') ? 'ventas' : 'cobros';
+  return null;
+}
+
 // --- Qué pestaña corresponde a ventas, cobros y pendientes ---
 const pedidos = $('Planillas a leer').all().map((item) => item.json);
 const respuestas = $input.all().map((item) => item.json);
@@ -35,7 +66,12 @@ pedidos.forEach((pedido, i) => {
       gid !== '' && (!compartida || gidUnico)
         ? hojas.find((h) => String(h.properties?.sheetId) === gid)
         : undefined;
-    const hoja = compartida ? (porNombre ?? porGid) : (porGid ?? porNombre ?? hojas[0]);
+    // Por columnas, solo si hay una sola pestaña que encaje (si no, no se adivina).
+    const candidatas = hojas.filter((h) => papelPorColumnas(h) === papel);
+    const porColumnas = candidatas.length === 1 ? candidatas[0] : undefined;
+    const hoja = compartida
+      ? (porNombre ?? porGid ?? porColumnas)
+      : (porGid ?? porNombre ?? hojas[0]);
     if (!hoja) {
       fallar(
         `No encontramos la pestaña de ${papel} en la planilla. Si usás una sola planilla para todo, ` +
@@ -47,28 +83,11 @@ pedidos.forEach((pedido, i) => {
 });
 
 // --- Leer las filas por nombre de columna ---
-const ALIAS = {
-  fecha: ['fecha', 'dia'],
-  monto: ['monto', 'importe', 'total'],
-  cliente: ['cliente', 'nombre'],
-  detalle: ['detalle', 'descripcion', 'concepto', 'producto'],
-  medio: ['medio de pago', 'forma de pago', 'medio'],
-  vence: ['vence', 'vencimiento'],
-  estado: ['estado'],
-};
-const VACIA = { texto: '', numero: undefined };
 
 function filasDe(papel, necesarias) {
   const hoja = pestanias[papel];
   if (!hoja) return null;
-  const filas = (hoja.data?.[0]?.rowData ?? [])
-    .map((fila) =>
-      (fila.values ?? []).map((v) => ({
-        texto: String(v.formattedValue ?? '').trim(),
-        numero: v.effectiveValue?.numberValue,
-      })),
-    )
-    .filter((fila) => fila.some((celda) => celda.texto !== ''));
+  const filas = filasCrudas(hoja);
   if (filas.length === 0) return [];
 
   const encabezados = filas[0].map((celda) => normalizar(celda.texto));

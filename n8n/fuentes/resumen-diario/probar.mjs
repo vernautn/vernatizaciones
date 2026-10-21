@@ -103,6 +103,20 @@ probarError("Google bloqueó la respuesta", () =>
 probarError("Google bloqueó el pedido", () =>
   correr(codigo("armar-mail.js"), [{ json: { promptFeedback: { blockReason: "OTHER" } } }], {}));
 
+// Una planilla compartida con las pestañas sin nombre (Hoja 1, 2, 3): se reconocen por sus columnas.
+const sinNombres = {
+  sheets: planilla.sheets.map((hoja, i) => ({ ...hoja, properties: { ...hoja.properties, title: `Hoja ${i + 1}` } })),
+};
+const porColumnas = correr(codigo("calcular.js"), [{ json: sinNombres }], { "Planillas a leer": aLeer });
+console.log(
+  "\nPestañas sin nombre:",
+  porColumnas[0].json.ventas.totalTexto === "$ 465.500,50" &&
+    porColumnas[0].json.cobros.totalTexto === "$ 210.000" &&
+    porColumnas[0].json.pendientes.sinTerminar === 4
+    ? "reconocidas por sus columnas (OK)"
+    : "MAL: " + JSON.stringify(porColumnas[0].json),
+);
+
 // Solo ventas, en su propia planilla y sin gid: usa la primera pestaña.
 const soloVentas = correr(codigo("calcular.js"), [{ json: { sheets: [hoja(5, "Hoja 1", [["fecha", "IMPORTE"], [fechaReal(hoy), 1000]])] } }],
   { "Planillas a leer": [{ json: { id: "Y", papeles: [{ papel: "ventas", gid: "" }] } }] });
