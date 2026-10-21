@@ -3,24 +3,30 @@ import { nombreEmpresa, type Contexto } from "@/lib/datos/contexto";
 import { borrarCredencialesGoogle, guardarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { datosCredencialN8n, googleConfigurado, type TokensGoogle } from "./oauth";
+import { faltanParaAutomatizacion, separarPermisos } from "./permisos";
 
 export interface ConexionGoogleServidor {
   conectada: boolean;
+  /** Scopes que dio la empresa. */
+  permisos: string[];
   credencialSheets: string | null;
   credencialGmail: string | null;
+  credencialDrive: string | null;
 }
 
 export async function leerConexionGoogle(empresaId: string): Promise<ConexionGoogleServidor> {
   const { data } = await supabaseAdmin()
     .from("conexiones")
-    .select("conectada, n8n_credencial_sheets, n8n_credencial_gmail")
+    .select("conectada, permisos, n8n_credencial_sheets, n8n_credencial_gmail, n8n_credencial_drive")
     .eq("empresa_id", empresaId)
     .eq("proveedor", "google")
     .maybeSingle();
   return {
     conectada: Boolean(data?.conectada),
+    permisos: separarPermisos(data?.permisos),
     credencialSheets: data?.n8n_credencial_sheets ?? null,
     credencialGmail: data?.n8n_credencial_gmail ?? null,
+    credencialDrive: data?.n8n_credencial_drive ?? null,
   };
 }
 
@@ -32,6 +38,14 @@ export function googleUsable(c: ConexionGoogleServidor) {
   return c.conectada && (!googleConfigurado || Boolean(c.credencialSheets && c.credencialGmail));
 }
 
+/** Qué le falta a la empresa en Google para usar esta automatización (null si nada). */
+export function faltaEnGoogle(c: ConexionGoogleServidor, slug: string): "conexion" | "permisos" | null {
+  if (!googleUsable(c)) return "conexion";
+  if (!googleConfigurado) return null;
+  if (faltanParaAutomatizacion(c.permisos, slug).length > 0) return "permisos";
+  return null;
+}
+
 /** Guarda la cuenta que la empresa acaba de autorizar: credenciales en n8n y estado en la base. */
 export async function guardarConexionGoogle(
   ctx: Contexto,
@@ -41,8 +55,8 @@ export async function guardarConexionGoogle(
   const ids = await guardarCredencialesGoogle({
     empresa: await nombreEmpresa(ctx.empresaId),
     empresaId: ctx.empresaId,
-    datos: (tipo) => datosCredencialN8n(tokens, tipo),
-    previas: { sheets: previa.credencialSheets, gmail: previa.credencialGmail },
+    datos: () => datosCredencialN8n(tokens),
+    previas: { sheets: previa.credencialSheets, gmail: previa.credencialGmail, drive: previa.credencialDrive },
   });
 
   const { error } = await supabaseAdmin().from("conexiones").upsert({
@@ -51,14 +65,15 @@ export async function guardarConexionGoogle(
     conectada: true,
     email: email ?? ctx.email,
     conectada_el: new Date().toISOString(),
+    permisos: separarPermisos(tokens.scope).join(" "),
     n8n_credencial_sheets: ids.sheets,
     n8n_credencial_gmail: ids.gmail,
+    n8n_credencial_drive: ids.drive,
   });
   if (error) {
     // Las credenciales nuevas quedarían huérfanas en n8n.
-    const nuevas = [ids.sheets, ids.gmail].filter(
-      (id) => id !== previa.credencialSheets && id !== previa.credencialGmail,
-    );
+    const anteriores = new Set([previa.credencialSheets, previa.credencialGmail, previa.credencialDrive]);
+    const nuevas = Object.values(ids).filter((id) => !anteriores.has(id));
     await borrarCredencialesGoogle(nuevas).catch((e) => console.error("guardarConexionGoogle (limpiar)", e));
     throw error;
   }

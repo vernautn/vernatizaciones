@@ -7,6 +7,7 @@
 */
 
 import { useSyncExternalStore } from "react";
+import { separarPermisos } from "@/lib/google/permisos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import * as servidor from "./acciones-servidor";
 import { capacidades } from "./capacidades";
@@ -25,7 +26,12 @@ import type {
   SlugProximamente,
 } from "./tipos";
 
-const googleDesconectado: ConexionGoogle = { conectada: false, email: null, conectadaEl: null };
+const googleDesconectado: ConexionGoogle = {
+  conectada: false,
+  email: null,
+  conectadaEl: null,
+  permisos: [],
+};
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -117,7 +123,7 @@ async function recargar() {
       .limit(200),
     supabase
       .from("conexiones")
-      .select("conectada, email, conectada_el, n8n_credencial_sheets, n8n_credencial_gmail")
+      .select("conectada, email, conectada_el, permisos, n8n_credencial_sheets, n8n_credencial_gmail")
       .eq("proveedor", "google")
       .maybeSingle(),
     supabase.from("avisos").select("slug"),
@@ -164,6 +170,7 @@ async function recargar() {
               Boolean(conexion.data.n8n_credencial_sheets && conexion.data.n8n_credencial_gmail)),
           email: conexion.data.email,
           conectadaEl: conexion.data.conectada_el,
+          permisos: separarPermisos(conexion.data.permisos),
         }
       : googleDesconectado,
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),

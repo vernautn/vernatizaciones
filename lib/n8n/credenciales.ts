@@ -2,13 +2,13 @@ import "server-only";
 import { ErrorMotor, n8n, type CredencialN8n } from "./cliente";
 
 /*
-  Credenciales de Google de cada empresa en n8n: una para Google Sheets y otra
-  para Gmail (cada nodo de n8n pide su tipo), las dos con los mismos tokens.
-  n8n las guarda cifradas y renueva el token solo cuando vence.
+  Credenciales de Google de cada empresa en n8n: una para Google Sheets, otra
+  para Gmail y otra para Drive (cada nodo de n8n pide su tipo), las tres con
+  los mismos tokens. n8n las guarda cifradas y renueva el token cuando vence.
 */
 
-const TIPOS = { sheets: "googleSheetsOAuth2Api", gmail: "gmailOAuth2" } as const;
-const NOMBRES = { sheets: "Google Sheets", gmail: "Gmail" } as const;
+const TIPOS = { sheets: "googleSheetsOAuth2Api", gmail: "gmailOAuth2", drive: "googleDriveOAuth2Api" } as const;
+const NOMBRES = { sheets: "Google Sheets", gmail: "Gmail", drive: "Google Drive" } as const;
 
 export type TipoCredencialGoogle = keyof typeof TIPOS;
 export type CredencialesGoogle = Record<TipoCredencialGoogle, string>;

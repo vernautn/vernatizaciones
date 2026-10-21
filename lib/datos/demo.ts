@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
+import { ALCANCES } from "@/lib/google/permisos";
 import type {
   Acciones,
   AutomatizacionActiva,
@@ -39,7 +40,11 @@ const googleDesconectado: ConexionGoogle = {
   conectada: false,
   email: null,
   conectadaEl: null,
+  permisos: [],
 };
+
+// En la demo, conectar Google da todos los permisos de una vez.
+const todosLosPermisos: string[] = Object.values(ALCANCES);
 
 const estadoServidor: EstadoApp = {
   cargado: false,
@@ -80,7 +85,11 @@ function calcularSnapshot(): EstadoApp {
     empresa: cuenta.empresa,
     activas: cuenta.activas,
     ejecuciones: cuenta.ejecuciones,
-    google: cuenta.google,
+    // Las cuentas guardadas antes de que existieran los permisos no los tienen.
+    google: {
+      ...cuenta.google,
+      permisos: cuenta.google.permisos ?? (cuenta.google.conectada ? todosLosPermisos : []),
+    },
     avisos: cuenta.avisos,
   };
 }
@@ -311,7 +320,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => ({
         ...c,
-        google: { conectada: true, email: c.usuario.email, conectadaEl: ahora() },
+        google: { conectada: true, email: c.usuario.email, conectadaEl: ahora(), permisos: todosLosPermisos },
       })),
     );
   },

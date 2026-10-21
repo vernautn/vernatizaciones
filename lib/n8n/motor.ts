@@ -22,6 +22,8 @@ const CLAVE_IA = process.env.GEMINI_API_KEY ?? "";
 /** Endpoint de ejecuciones visto desde n8n (en Docker, esta PC es host.docker.internal). */
 const URL_CALLBACK =
   process.env.N8N_CALLBACK_URL || "http://host.docker.internal:3000/api/n8n/ejecuciones";
+/** Los demás endpoints para n8n están al lado (/api/n8n/...). */
+const URL_API_N8N = URL_CALLBACK.replace(/\/ejecuciones\/?$/, "");
 
 export const motorConfigurado = Boolean(N8N_URL && process.env.N8N_API_KEY && SECRETO);
 
@@ -41,7 +43,11 @@ export function rutaEjecutarAhora(automatizacionId: string) {
 }
 
 function valoresDelMotor(): Valores {
-  return { "motor.callbackUrl": URL_CALLBACK, "motor.callbackSecreto": SECRETO };
+  return {
+    "motor.callbackUrl": URL_CALLBACK,
+    "motor.facturasNuevasUrl": `${URL_API_N8N}/facturas/nuevas`,
+    "motor.callbackSecreto": SECRETO,
+  };
 }
 
 /*
@@ -78,9 +84,11 @@ export interface DatosWorkflow {
   estado: "activa" | "pausada";
   /** Id del workflow en n8n, si ya existe. */
   workflowId: string | null;
+  /** Cuándo se activó (las facturas se buscan desde ahí). */
+  creadaEl: string;
   empresa: string;
   /** Ids de las credenciales de Google de la empresa en n8n (null si no conectó). */
-  google: { sheets: string | null; gmail: string | null };
+  google: { sheets: string | null; gmail: string | null; drive: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -93,6 +101,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   const credenciales: Valores = {};
   if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
+  if (datos.google.drive) credenciales["google.credencialDrive"] = datos.google.drive;
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
@@ -102,6 +111,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     ...valoresDeConfig(auto, datos.config),
     ...credenciales,
     "automatizacion.id": datos.id,
+    "automatizacion.desde": Math.floor(Date.parse(datos.creadaEl) / 1000),
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
   return {

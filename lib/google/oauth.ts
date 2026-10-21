@@ -24,8 +24,14 @@ export const googleConfigurado = Boolean(CLIENT_ID && CLIENT_SECRET);
 export const COOKIE_ESTADO = "vz_google_oauth";
 export const RUTA_COOKIE_ESTADO = "/api/google";
 
-/** Conexiones, con el resultado para mostrar el mensaje que corresponde. */
-export function urlConexiones(origen: string, resultado: string, para: string) {
+/**
+ * A dónde volver: si se vino desde una automatización y salió bien, a su
+ * configuración; si no, a Conexiones con el resultado para mostrar el mensaje.
+ */
+export function urlVuelta(origen: string, resultado: string, para: string) {
+  if (resultado === "conectada" && para) {
+    return new URL(`/automatizaciones/${para}/configurar`, origen);
+  }
   const url = new URL("/conexiones", origen);
   url.searchParams.set("google", resultado);
   if (para) url.searchParams.set("para", para);
@@ -33,24 +39,17 @@ export function urlConexiones(origen: string, resultado: string, para: string) {
 }
 
 /**
- * Lo mínimo que necesitan las automatizaciones disponibles: leer planillas y
- * mandar mails. Si una automatización nueva necesita más (escribir planillas,
- * Drive), se suma acá y las empresas vuelven a conectar.
+ * Pide los permisos indicados (ver lib/google/permisos.ts). Con
+ * include_granted_scopes, Google muestra solo los que faltan y el token nuevo
+ * incluye también los que la empresa ya había dado.
  */
-export const PERMISOS = {
-  sheets: "https://www.googleapis.com/auth/spreadsheets.readonly",
-  gmail: "https://www.googleapis.com/auth/gmail.send",
-} as const;
-
-export type Permiso = keyof typeof PERMISOS;
-
-export function urlAutorizacion(estado: string) {
+export function urlAutorizacion(estado: string, permisos: readonly string[]) {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: CLIENT_ID,
     redirect_uri: URL_CALLBACK_GOOGLE,
     response_type: "code",
-    scope: ["openid", "email", ...Object.values(PERMISOS)].join(" "),
+    scope: ["openid", "email", ...permisos].join(" "),
     // offline + consent: Google siempre devuelve un refresh_token, aunque
     // la empresa ya hubiera conectado antes.
     access_type: "offline",
@@ -114,24 +113,25 @@ function emailDelIdToken(idToken: unknown) {
   }
 }
 
-/** Los permisos que la empresa destildó en la pantalla de Google. */
-export function permisosFaltantes(scope: string): Permiso[] {
-  const otorgados = new Set(scope.split(/\s+/));
-  return (Object.keys(PERMISOS) as Permiso[]).filter((p) => !otorgados.has(PERMISOS[p]));
-}
-
-/** Datos de la credencial de n8n para un permiso (Sheets o Gmail). */
-export function datosCredencialN8n(tokens: TokensGoogle, permiso: Permiso) {
+/**
+ * Datos de una credencial de n8n (Sheets, Gmail o Drive). Las tres llevan el
+ * mismo token, con todos los permisos que dio la empresa.
+ */
+export function datosCredencialN8n(tokens: TokensGoogle) {
   return {
     clientId: CLIENT_ID,
     clientSecret: CLIENT_SECRET,
     oauthTokenData: tokens,
     customScopes: true,
-    enabledScopes: PERMISOS[permiso],
+    enabledScopes: tokens.scope,
   };
 }
 
-/** Le avisa a Google que dejamos de usar un token (por ejemplo, si la conexión no se pudo guardar). */
+/**
+ * Le avisa a Google que dejamos de usar un token. Ojo: anula todo el permiso
+ * que la empresa le dio a la app, también el de conexiones anteriores. Usarlo
+ * solo si la empresa no tenía otra conexión funcionando.
+ */
 export async function revocarToken(token: string) {
   try {
     await fetch("https://oauth2.googleapis.com/revoke", {

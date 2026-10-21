@@ -109,7 +109,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "La IA lee proveedor, monto, fecha y vencimiento",
       "Se cargan en tu planilla de gastos",
-      "El PDF se guarda en Drive, en una carpeta por mes",
+      "El PDF se guarda en tu Drive, en la carpeta «Facturas recibidas», por mes",
     ],
     herramientas: ["gmail", "ia", "sheets", "drive"],
     rubros: ["comercio", "gastronomia", "industria", "servicios"],
@@ -131,7 +131,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "emails",
         etiqueta: "Remitentes a revisar",
         ayuda:
-          "O escribí los mails de tus proveedores, separados por comas. Solo se leen los mails con PDF adjunto.",
+          "O escribí los mails de tus proveedores, separados por comas. Se leen solo los mails con PDF adjunto que lleguen desde que la actives.",
         placeholder: "facturacion@proveedor.com, admin@otroproveedor.com",
         requerido: false,
       },
@@ -139,7 +139,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "planillaGastos",
         tipo: "planilla",
         etiqueta: "Planilla de gastos",
-        ayuda: "Pegá el link de la planilla donde se van a cargar las facturas.",
+        ayuda:
+          "Pegá el link de la planilla donde se van a cargar las facturas. Si está vacía, le agregamos los títulos de las columnas. Los PDF se guardan en tu Drive, en la carpeta «Facturas recibidas».",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -147,22 +148,14 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
           columnas: [
             "Fecha de carga",
             "Proveedor",
-            "Número",
+            "CUIT",
+            "Comprobante",
             "Fecha",
             "Vencimiento",
             "Monto",
             "PDF",
           ],
         },
-      },
-      {
-        id: "carpetaDrive",
-        tipo: "carpeta",
-        etiqueta: "Carpeta de Drive",
-        ayuda:
-          "Pegá el link de la carpeta. Adentro vamos a crear una subcarpeta por mes, por ejemplo «2026-10».",
-        placeholder: "https://drive.google.com/drive/folders/…",
-        requerido: true,
       },
     ],
     alMenosUno: {
@@ -195,7 +188,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         },
         {
           titulo: "Guardar el PDF en Drive",
-          resultado: "Guardado en la carpeta Facturas / 2026-10.",
+          resultado: "Guardado en la carpeta Facturas recibidas / 2026-10.",
         },
       ],
     },

@@ -19,6 +19,13 @@ const formatoFecha = new Intl.DateTimeFormat("es-AR", {
 
 const relativo = new Intl.RelativeTimeFormat("es-AR", { numeric: "auto" });
 
+const lista = new Intl.ListFormat("es-AR", { type: "conjunction" });
+
+/** "Gmail, Google Sheets y Google Drive" */
+export function enumerar(textos: string[]) {
+  return lista.format(textos);
+}
+
 export function fechaHora(iso: string) {
   return formatoFechaHora.format(new Date(iso));
 }

@@ -1,26 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { contexto } from "@/lib/datos/contexto";
-import { guardarConexionGoogle } from "@/lib/google/conexion";
+import { guardarConexionGoogle, googleUsable, leerConexionGoogle } from "@/lib/google/conexion";
 import {
   COOKIE_ESTADO,
   RUTA_COOKIE_ESTADO,
   canjearCodigo,
-  permisosFaltantes,
   revocarToken,
-  urlConexiones,
+  urlVuelta,
 } from "@/lib/google/oauth";
+import { PERMISOS_BASE, permisosFaltantes, permisosPara, separarPermisos } from "@/lib/google/permisos";
 
 /**
  * Vuelta de la pantalla de permisos de Google (URI de redireccionamiento del
- * cliente OAuth). Canjea el código por tokens, comprueba que se hayan dado
- * todos los permisos y guarda la cuenta como credenciales de la empresa en n8n.
+ * cliente OAuth). Canjea el código por tokens, comprueba qué permisos se dieron
+ * y guarda la cuenta como credenciales de la empresa en n8n.
  */
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
-  const [estado = "", para = ""] = (request.cookies.get(COOKIE_ESTADO)?.value ?? "").split(".");
+  const [estado = "", paraCookie = ""] = (request.cookies.get(COOKIE_ESTADO)?.value ?? "").split(".");
+  const para = obtenerAutomatizacion(paraCookie)?.slug ?? "";
 
   function volver(resultado: "conectada" | "cancelado" | "permisos" | "error") {
-    const respuesta = NextResponse.redirect(urlConexiones(origin, resultado, para));
+    const respuesta = NextResponse.redirect(urlVuelta(origin, resultado, para));
     respuesta.cookies.delete({ name: COOKIE_ESTADO, path: RUTA_COOKIE_ESTADO });
     return respuesta;
   }
@@ -42,9 +44,14 @@ export async function GET(request: NextRequest) {
     return volver("error");
   }
 
-  // En la pantalla de Google se pueden destildar permisos: sin todos, no sirve.
-  if (permisosFaltantes(autorizacion.tokens.scope).length > 0) {
-    await revocarToken(autorizacion.tokens.refresh_token);
+  // Revocar anula todo el permiso de la empresa, también el de una conexión
+  // anterior que funciona: solo se hace si no había ninguna.
+  const habiaConexion = googleUsable(await leerConexionGoogle(ctx.empresaId));
+  const otorgados = separarPermisos(autorizacion.tokens.scope);
+
+  // En la pantalla de Google se pueden destildar permisos. Sin los básicos, no sirve.
+  if (permisosFaltantes(otorgados, PERMISOS_BASE).length > 0) {
+    if (!habiaConexion) await revocarToken(autorizacion.tokens.refresh_token);
     return volver("permisos");
   }
 
@@ -52,8 +59,11 @@ export async function GET(request: NextRequest) {
     await guardarConexionGoogle(ctx, autorizacion);
   } catch (e) {
     console.error("callback de Google (guardar)", e);
-    await revocarToken(autorizacion.tokens.refresh_token);
+    if (!habiaConexion) await revocarToken(autorizacion.tokens.refresh_token);
     return volver("error");
   }
+
+  // Con los básicos la conexión ya sirve; si faltan los de la automatización, se avisa.
+  if (permisosFaltantes(otorgados, permisosPara(para)).length > 0) return volver("permisos");
   return volver("conectada");
 }

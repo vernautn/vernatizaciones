@@ -11,6 +11,24 @@ const POR_PASO: Record<string, string> = {
   "Escribir el resumen con IA":
     "No pudimos escribir el resumen con IA. Vamos a volver a intentarlo en la próxima ejecución.",
   "Mandar el mail": "No pudimos mandar el mail. Revisá que tu cuenta de Google siga conectada.",
+
+  // Facturas recibidas a planilla (los errores de cada factura los arma la plantilla).
+  "Buscar facturas en Gmail":
+    "No pudimos revisar tus mails. Volvé a conectar tu cuenta de Google en Conexiones.",
+  "Leer la planilla de gastos":
+    "No pudimos abrir tu planilla de gastos. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.",
+  "Leer los encabezados":
+    "No pudimos leer tu planilla de gastos. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.",
+  "Buscar las carpetas en Drive":
+    "No pudimos abrir la carpeta de facturas en tu Google Drive. Volvé a conectar tu cuenta de Google en Conexiones.",
+  "Crear la carpeta Facturas":
+    "No pudimos crear la carpeta de facturas en tu Google Drive. Volvé a conectar tu cuenta de Google en Conexiones.",
+  "Crear la carpeta del mes":
+    "No pudimos crear la carpeta del mes en tu Google Drive. Volvé a conectar tu cuenta de Google en Conexiones.",
+  "Leer el mail":
+    "No pudimos abrir un mail con factura. Si sigue pasando, volvé a conectar tu cuenta de Google.",
+  "Bajar el PDF":
+    "No pudimos bajar el PDF de un mail con factura. Si sigue pasando, volvé a conectar tu cuenta de Google.",
 };
 
 export function detalleDeError(paso: string, error: string) {

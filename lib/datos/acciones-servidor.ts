@@ -13,7 +13,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
-import { googleUsable, leerConexionGoogle } from "@/lib/google/conexion";
+import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
 import { borrarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
@@ -40,8 +40,22 @@ function aTexto(config: ConfigAutomatizacion) {
   return Object.fromEntries(Object.entries(config ?? {}).map(([k, v]) => [k, String(v)]));
 }
 
-async function googleConectado(empresaId: string) {
-  return googleUsable(await leerConexionGoogle(empresaId));
+/**
+ * Si la automatización necesita Google y a la empresa le falta la conexión o
+ * algún permiso, el mensaje para mostrar. null si está todo.
+ */
+async function problemaConGoogle(empresaId: string, slug: string, reanudando = false) {
+  if (!obtenerAutomatizacion(slug)?.requiereGoogle) return null;
+  switch (faltaEnGoogle(await leerConexionGoogle(empresaId), slug)) {
+    case "conexion":
+      return reanudando
+        ? "Para reanudarla, primero conectá tu cuenta de Google."
+        : "Primero conectá tu cuenta de Google.";
+    case "permisos":
+      return "Esta automatización necesita permisos de Google que todavía no diste. Entrá a su configuración y tocá «Dar permisos».";
+    default:
+      return null;
+  }
 }
 
 /** Lo que el workflow de n8n necesita saber de la empresa. */
@@ -50,7 +64,10 @@ async function empresaParaMotor(empresaId: string) {
     nombreEmpresa(empresaId),
     leerConexionGoogle(empresaId),
   ]);
-  return { empresa, google: { sheets: google.credencialSheets, gmail: google.credencialGmail } };
+  return {
+    empresa,
+    google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
+  };
 }
 
 export async function activarAutomatizacion(
@@ -65,9 +82,8 @@ export async function activarAutomatizacion(
   const validada = validarConfig(auto, aTexto(config));
   if (!validada.ok) return { ok: false, error: "Revisá los datos del formulario." };
 
-  if (auto.requiereGoogle && !(await googleConectado(ctx.empresaId))) {
-    return { ok: false, error: "Primero conectá tu cuenta de Google." };
-  }
+  const problema = await problemaConGoogle(ctx.empresaId, auto.slug);
+  if (problema) return { ok: false, error: problema };
 
   const admin = supabaseAdmin();
   const { data: existente } = await admin
@@ -78,8 +94,9 @@ export async function activarAutomatizacion(
     .maybeSingle();
   if (existente) return YA_ACTIVA;
 
-  // El id se elige acá porque el workflow de n8n lo necesita antes de guardar la fila.
+  // El id y la fecha se eligen acá porque el workflow de n8n los necesita antes de guardar la fila.
   const id = randomUUID();
+  const creadaEl = new Date().toISOString();
   let workflowId: string | null = null;
   if (usaMotor(auto.slug)) {
     try {
@@ -89,6 +106,7 @@ export async function activarAutomatizacion(
         config: validada.config,
         estado: "activa",
         workflowId: null,
+        creadaEl,
         ...(await empresaParaMotor(ctx.empresaId)),
       });
     } catch (e) {
@@ -104,6 +122,7 @@ export async function activarAutomatizacion(
     config: validada.config,
     estado: "activa",
     n8n_workflow_id: workflowId,
+    creada_el: creadaEl,
     token_formulario: auto.slug === "seguimiento-clientes" ? randomBytes(16).toString("hex") : null,
   });
 
@@ -126,7 +145,7 @@ export async function actualizarConfigAutomatizacion(
 
   const { data: fila } = await admin
     .from("automatizaciones_activas")
-    .select("tipo, estado, n8n_workflow_id")
+    .select("tipo, estado, n8n_workflow_id, creada_el")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
     .maybeSingle();
@@ -139,6 +158,8 @@ export async function actualizarConfigAutomatizacion(
   // Si está en pausa y nunca llegó a n8n, el workflow se crea al reanudarla.
   let workflowId = fila.n8n_workflow_id;
   if (usaMotor(auto.slug) && (fila.estado === "activa" || workflowId)) {
+    const problema = await problemaConGoogle(ctx.empresaId, auto.slug);
+    if (problema) return { ok: false, error: problema };
     try {
       workflowId = await sincronizarWorkflow({
         id,
@@ -146,6 +167,7 @@ export async function actualizarConfigAutomatizacion(
         config: validada.config,
         estado: fila.estado === "activa" ? "activa" : "pausada",
         workflowId,
+        creadaEl: fila.creada_el,
         ...(await empresaParaMotor(ctx.empresaId)),
       });
     } catch (e) {
@@ -177,15 +199,16 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
 
   const { data: fila } = await admin
     .from("automatizaciones_activas")
-    .select("tipo, config, n8n_workflow_id")
+    .select("tipo, config, n8n_workflow_id, creada_el")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
     .maybeSingle();
   const auto = fila ? obtenerAutomatizacion(fila.tipo) : undefined;
   if (!fila || !auto) return NO_ENCONTRADA;
 
-  if (estado === "activa" && auto.requiereGoogle && !(await googleConectado(ctx.empresaId))) {
-    return { ok: false, error: "Para reanudarla, primero conectá tu cuenta de Google." };
+  if (estado === "activa") {
+    const problema = await problemaConGoogle(ctx.empresaId, auto.slug, true);
+    if (problema) return { ok: false, error: problema };
   }
 
   let workflowId = fila.n8n_workflow_id;
@@ -198,6 +221,7 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
           config: fila.config as ConfigAutomatizacion,
           estado,
           workflowId,
+          creadaEl: fila.creada_el,
           ...(await empresaParaMotor(ctx.empresaId)),
         });
       } else if (workflowId) {
@@ -293,7 +317,7 @@ export async function desconectarGoogle(): Promise<Resultado> {
   // conexión sigue figurando para poder reintentar.
   const conexion = await leerConexionGoogle(ctx.empresaId);
   try {
-    await borrarCredencialesGoogle([conexion.credencialSheets, conexion.credencialGmail]);
+    await borrarCredencialesGoogle([conexion.credencialSheets, conexion.credencialGmail, conexion.credencialDrive]);
   } catch (e) {
     console.error("desconectarGoogle (credenciales)", e);
     return ERROR_MOTOR;
@@ -307,6 +331,8 @@ export async function desconectarGoogle(): Promise<Resultado> {
       conectada_el: null,
       n8n_credencial_sheets: null,
       n8n_credencial_gmail: null,
+      n8n_credencial_drive: null,
+      permisos: "",
     })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "google");

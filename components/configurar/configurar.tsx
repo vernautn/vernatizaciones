@@ -10,7 +10,8 @@ import { Boton, BotonLink } from "@/components/ui/boton";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
-import { nombreArea, obtenerAutomatizacion } from "@/lib/catalogo";
+import { BotonDarPermisos, listaPermisos } from "@/components/conexiones/dar-permisos";
+import { nombreArea, nombreHerramienta, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig, valoresIniciales, type ErroresConfig } from "@/lib/catalogo/validacion";
 import {
   acciones,
@@ -20,6 +21,8 @@ import {
   useEstado,
   type SlugAutomatizacion,
 } from "@/lib/datos";
+import { enumerar } from "@/lib/formato";
+import { faltanParaAutomatizacion } from "@/lib/google/permisos";
 import { CampoConfigurable } from "./campo-config";
 
 // Next deja ocultas en la página las pantallas visitadas: el id incluye la automatización.
@@ -55,6 +58,14 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   useLayoutEffect(() => () => setGuardando(false), []);
 
   const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
+  // Permisos extra de Google que esta automatización pide al activarse (por ejemplo, leer mails).
+  const faltanPermisos =
+    auto.requiereGoogle && !faltaGoogle && !estado.modoDemo && capacidades.googleReal
+      ? faltanParaAutomatizacion(estado.google.permisos, slug)
+      : [];
+  const herramientasGoogle = auto.herramientas
+    .filter((h) => h === "gmail" || h === "sheets" || h === "drive")
+    .map((h) => nombreHerramienta[h]);
   const volver = editando ? "/activas" : "/automatizaciones";
 
   // Volvió con "atrás" después de activarla: ya no tiene sentido activarla de nuevo.
@@ -93,8 +104,23 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
             </BotonLink>
           }
         >
-          Esta automatización usa {auto.herramientas.includes("gmail") ? "Gmail y " : ""}Google
-          Sheets. Conectá tu cuenta una sola vez y después volvés acá.
+          Esta automatización usa {enumerar(herramientasGoogle)}. Conectá tu cuenta una sola vez
+          y después volvés acá.
+        </Mensaje>
+      </div>
+    );
+  }
+
+  if (faltanPermisos.length > 0 && !editando) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
+          Volver a automatizaciones
+        </BotonLink>
+        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <Mensaje tono="alerta" titulo="Antes de activarla, dale a Google estos permisos" acciones={<BotonDarPermisos slug={slug} />}>
+          Para esta automatización, Google te va a pedir permiso para {listaPermisos(faltanPermisos)}. Es
+          un solo paso y volvés acá.
         </Mensaje>
       </div>
     );
@@ -171,6 +197,12 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
             {cantidadErrores > 0 && (
               <Mensaje tono="error" role="alert" titulo="Revisá los campos marcados">
                 {cantidadErrores === 1 ? "Hay 1 campo para corregir." : `Hay ${cantidadErrores} campos para corregir.`}
+              </Mensaje>
+            )}
+
+            {editando && faltanPermisos.length > 0 && (
+              <Mensaje tono="alerta" titulo="Faltan permisos de Google" acciones={<BotonDarPermisos slug={slug} />}>
+                Para que funcione, Google te va a pedir permiso para {listaPermisos(faltanPermisos)}.
               </Mensaje>
             )}
 

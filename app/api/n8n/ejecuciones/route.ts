@@ -1,6 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { detalleDeError } from "@/lib/n8n/errores";
+import { secretoValido } from "@/lib/n8n/secreto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /*
@@ -10,12 +10,19 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   POST /api/n8n/ejecuciones
   Header: x-vz-secreto: <N8N_CALLBACK_SECRET>
   Body:   { "automatizacion_id": "<uuid>", "resultado": "ok" | "error",
-            "detalle": "texto breve", "n8n_ejecucion_id": "opcional" }
+            "detalle": "texto breve", "n8n_ejecucion_id": "opcional",
+            "mensaje_id": "opcional" }
 
   En lugar de automatizacion_id puede venir n8n_workflow_id: así avisa el
   workflow compartido de errores, que solo sabe qué workflow falló. Ese manda
   además "paso" (el nodo que falló) y "error", y el detalle para el Historial
   se arma acá (lib/n8n/errores.ts).
+
+  mensaje_id (Facturas): el mail de Gmail ya se procesó y no se vuelve a leer.
+
+  Las automatizaciones que revisan cada pocos minutos (Facturas) repetirían el
+  mismo error en cada vuelta: si el último registro es ese mismo error y es de
+  las últimas 24 horas, se le actualiza la fecha en lugar de sumar otro.
 */
 
 const Cuerpo = z
@@ -27,21 +34,16 @@ const Cuerpo = z
     paso: z.string().trim().max(200).optional(),
     error: z.string().max(5000).optional(),
     n8n_ejecucion_id: z.coerce.string().max(100).optional(),
+    mensaje_id: z.string().trim().max(100).optional(),
   })
   .refine((c) => c.automatizacion_id || c.n8n_workflow_id, {
     message: "Falta automatizacion_id o n8n_workflow_id",
   });
 
-function secretoValido(recibido: string | null) {
-  const esperado = process.env.N8N_CALLBACK_SECRET;
-  if (!esperado || !recibido) return false;
-  const a = Buffer.from(recibido);
-  const b = Buffer.from(esperado);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
+const UN_DIA = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
-  if (!secretoValido(request.headers.get("x-vz-secreto"))) {
+  if (!secretoValido(request)) {
     return Response.json({ ok: false, error: "No autorizado" }, { status: 401 });
   }
 
@@ -70,24 +72,59 @@ export async function POST(request: Request) {
   }
 
   const fecha = new Date().toISOString();
-  const { data: ejecucion, error } = await admin
-    .from("ejecuciones")
-    .insert({
-      automatizacion_id: automatizacion.id,
-      empresa_id: automatizacion.empresa_id,
-      fecha,
-      resultado: datos.data.resultado,
-      detalle:
-        datos.data.resultado === "error" && datos.data.paso
-          ? detalleDeError(datos.data.paso, datos.data.error ?? "")
-          : datos.data.detalle,
-      n8n_ejecucion_id: datos.data.n8n_ejecucion_id || null,
-    })
-    .select("id")
-    .single();
-  if (error) {
-    console.error("registrar ejecución", error);
-    return Response.json({ ok: false, error: "No se pudo guardar" }, { status: 500 });
+  const detalle =
+    datos.data.resultado === "error" && datos.data.paso
+      ? detalleDeError(datos.data.paso, datos.data.error ?? "")
+      : datos.data.detalle;
+  const n8nEjecucionId = datos.data.n8n_ejecucion_id || null;
+
+  if (datos.data.mensaje_id) {
+    const { error } = await admin
+      .from("facturas_vistas")
+      .upsert(
+        { automatizacion_id: automatizacion.id, mensaje_id: datos.data.mensaje_id },
+        { ignoreDuplicates: true },
+      );
+    if (error) console.error("marcar mail como visto", error);
+  }
+
+  let id: string | null = null;
+  if (datos.data.resultado === "error") {
+    const { data: ultima } = await admin
+      .from("ejecuciones")
+      .select("id, resultado, detalle, fecha")
+      .eq("automatizacion_id", automatizacion.id)
+      .order("fecha", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const repetido =
+      ultima?.resultado === "error" &&
+      ultima.detalle === detalle &&
+      Date.now() - Date.parse(ultima.fecha) < UN_DIA;
+    if (repetido) {
+      await admin.from("ejecuciones").update({ fecha, n8n_ejecucion_id: n8nEjecucionId }).eq("id", ultima.id);
+      id = ultima.id;
+    }
+  }
+
+  if (!id) {
+    const { data: ejecucion, error } = await admin
+      .from("ejecuciones")
+      .insert({
+        automatizacion_id: automatizacion.id,
+        empresa_id: automatizacion.empresa_id,
+        fecha,
+        resultado: datos.data.resultado,
+        detalle,
+        n8n_ejecucion_id: n8nEjecucionId,
+      })
+      .select("id")
+      .single();
+    if (error) {
+      console.error("registrar ejecución", error);
+      return Response.json({ ok: false, error: "No se pudo guardar" }, { status: 500 });
+    }
+    id = ejecucion.id;
   }
 
   await admin
@@ -95,5 +132,5 @@ export async function POST(request: Request) {
     .update({ ultima_ejecucion_el: fecha })
     .eq("id", automatizacion.id);
 
-  return Response.json({ ok: true, id: ejecucion.id }, { status: 201 });
+  return Response.json({ ok: true, id }, { status: 201 });
 }

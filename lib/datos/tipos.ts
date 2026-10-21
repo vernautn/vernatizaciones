@@ -69,6 +69,8 @@ export interface ConexionGoogle {
   conectada: boolean;
   email: string | null;
   conectadaEl: string | null;
+  /** Permisos (scopes) de Google que dio la empresa. Ver lib/google/permisos.ts. */
+  permisos: string[];
 }
 
 export interface EstadoApp {

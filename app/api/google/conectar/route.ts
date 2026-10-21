@@ -7,13 +7,15 @@ import {
   RUTA_COOKIE_ESTADO,
   googleConfigurado,
   urlAutorizacion,
-  urlConexiones,
+  urlVuelta,
 } from "@/lib/google/oauth";
+import { permisosPara } from "@/lib/google/permisos";
 import { motorConfigurado } from "@/lib/n8n/motor";
 
 /**
- * «Conectar cuenta de Google»: lleva a la pantalla de permisos de Google.
- * ?para=<automatización> vuelve a ofrecer seguir con esa activación.
+ * «Conectar cuenta de Google» y «Dar permisos»: lleva a la pantalla de
+ * permisos de Google. ?para=<automatización> pide además los permisos extra
+ * que necesita esa automatización y, al volver, sigue con su activación.
  */
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
@@ -22,11 +24,11 @@ export async function GET(request: NextRequest) {
   if (!(await contexto())) return NextResponse.redirect(new URL("/ingresar", origin));
   // Sin n8n no hay dónde guardar la cuenta.
   if (!googleConfigurado || !motorConfigurado) {
-    return NextResponse.redirect(urlConexiones(origin, "no-disponible", para));
+    return NextResponse.redirect(urlVuelta(origin, "no-disponible", para));
   }
 
   const estado = randomBytes(24).toString("hex");
-  const respuesta = NextResponse.redirect(urlAutorizacion(estado));
+  const respuesta = NextResponse.redirect(urlAutorizacion(estado, permisosPara(para)));
   respuesta.cookies.set(COOKIE_ESTADO, `${estado}.${para}`, {
     httpOnly: true,
     sameSite: "lax",

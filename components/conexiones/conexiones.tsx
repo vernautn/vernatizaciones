@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CircleCheck,
+  FolderOpen,
   Mail,
   MessageCircle,
   Camera,
@@ -22,19 +23,27 @@ import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import { acciones, capacidades, useEstado } from "@/lib/datos";
+import { faltanParaAutomatizacion } from "@/lib/google/permisos";
+import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
 import { fechaLarga } from "@/lib/formato";
 
-// Tiene que coincidir con lo que se le pide a Google (PERMISOS en lib/google/oauth.ts).
+// Tiene que coincidir con lo que se le pide a Google (lib/google/permisos.ts).
+const FACTURAS = "«Facturas recibidas a planilla»";
 const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   {
     Icono: Sheet,
     nombre: "Google Sheets",
-    uso: "Ver las planillas que configures en cada automatización. No las modifica.",
+    uso: `Ver las planillas que configures en cada automatización. Si activás ${FACTURAS}, también cargar filas en tu planilla de gastos.`,
   },
   {
     Icono: Mail,
     nombre: "Gmail",
-    uso: "Enviar mails en tu nombre, como el resumen diario. No lee tus mails.",
+    uso: `Enviar mails en tu nombre, como el resumen diario. Solo si activás ${FACTURAS}, también leer tus mails para encontrar las facturas.`,
+  },
+  {
+    Icono: FolderOpen,
+    nombre: "Google Drive",
+    uso: `Solo si activás ${FACTURAS}: guardar los PDF en una carpeta «Facturas recibidas» que creamos en tu Drive. No ve el resto de tus archivos.`,
   },
 ];
 
@@ -100,7 +109,7 @@ export function Conexiones() {
 
       <Suspense fallback={null}>
         <ResultadoGoogle />
-        <AvisoPara conectada={google.conectada} />
+        <AvisoPara conectada={google.conectada} permisos={google.permisos} demo={estado.modoDemo} />
       </Suspense>
 
       <Tarjeta className="space-y-6">
@@ -149,7 +158,7 @@ export function Conexiones() {
 
         <div className="border-t border-borde pt-5">
           <h3 className="text-sm font-semibold">Para qué la usamos</h3>
-          <ul className="mt-3 grid gap-4 md:grid-cols-2">
+          <ul className="mt-3 grid gap-4 md:grid-cols-3">
             {permisos.map(({ Icono, nombre, uso }) => (
               <li key={nombre} className="flex gap-3">
                 <Icono aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" strokeWidth={1.75} />
@@ -233,7 +242,7 @@ function ResultadoGoogle() {
       return (
         <Mensaje tono="alerta" titulo="Faltaron permisos">
           Para que las automatizaciones funcionen, en la pantalla de Google dejá tildados todos los
-          permisos (ver tus planillas y enviar mails en tu nombre). Volvé a conectar tu cuenta.
+          permisos que te pide. Volvé a intentarlo.
         </Mensaje>
       );
     case "error":
@@ -253,8 +262,8 @@ function ResultadoGoogle() {
   }
 }
 
-/** Aviso cuando se llega desde "Activar" sin Google conectado. */
-function AvisoPara({ conectada }: { conectada: boolean }) {
+/** Aviso cuando se llega desde "Activar" sin Google conectado (o sin los permisos que necesita). */
+function AvisoPara({ conectada, permisos, demo }: { conectada: boolean; permisos: string[]; demo: boolean }) {
   const params = useSearchParams();
   const auto = obtenerAutomatizacion(params.get("para") ?? "");
   if (!auto) return null;
@@ -262,6 +271,18 @@ function AvisoPara({ conectada }: { conectada: boolean }) {
     return (
       <Mensaje tono="alerta" titulo={`Para activar «${auto.titulo}», primero conectá tu cuenta de Google`}>
         Es un solo paso. Después seguís con la configuración.
+      </Mensaje>
+    );
+  }
+  const faltan = demo ? [] : faltanParaAutomatizacion(permisos, auto.slug);
+  if (faltan.length > 0) {
+    return (
+      <Mensaje
+        tono="alerta"
+        titulo={`«${auto.titulo}» necesita más permisos de Google`}
+        acciones={<BotonDarPermisos slug={auto.slug} />}
+      >
+        Google te va a pedir permiso para {listaPermisos(faltan)}.
       </Mensaje>
     );
   }

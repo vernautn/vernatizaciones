@@ -82,8 +82,10 @@ export type Database = {
           conectada_el: string | null;
           email: string | null;
           empresa_id: string;
+          n8n_credencial_drive: string | null;
           n8n_credencial_gmail: string | null;
           n8n_credencial_sheets: string | null;
+          permisos: string;
           proveedor: string;
         };
         Insert: {
@@ -91,8 +93,10 @@ export type Database = {
           conectada_el?: string | null;
           email?: string | null;
           empresa_id: string;
+          n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;
+          permisos?: string;
           proveedor: string;
         };
         Update: {
@@ -100,8 +104,10 @@ export type Database = {
           conectada_el?: string | null;
           email?: string | null;
           empresa_id?: string;
+          n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;
+          permisos?: string;
           proveedor?: string;
         };
         Relationships: [
@@ -110,6 +116,32 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      facturas_vistas: {
+        Row: {
+          automatizacion_id: string;
+          mensaje_id: string;
+          vista_el: string;
+        };
+        Insert: {
+          automatizacion_id: string;
+          mensaje_id: string;
+          vista_el?: string;
+        };
+        Update: {
+          automatizacion_id?: string;
+          mensaje_id?: string;
+          vista_el?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "facturas_vistas_automatizacion_id_fkey";
+            columns: ["automatizacion_id"];
+            isOneToOne: false;
+            referencedRelation: "automatizaciones_activas";
             referencedColumns: ["id"];
           },
         ];
