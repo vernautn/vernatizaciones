@@ -2,7 +2,7 @@
 
 Plataforma web para que una pyme elija automatizaciones de un catálogo, las pruebe con datos de ejemplo y las active, sin saber programar. Toda la interfaz está en español rioplatense.
 
-> **Estado actual: Versión 3 (etapa 3).** Login y datos en **Supabase** con RLS, motor **n8n** en Docker y conexión **real con Google**. El **Resumen diario** funciona de punta a punta: lee las planillas de la empresa, arma el resumen con IA (Gemini) y lo manda por Gmail. Las otras tres automatizaciones se pueden activar y configurar, pero todavía no se ejecutan (llegan en la etapa 4).
+> **Estado actual: Versión 3 + etapa 4 en curso.** Login y datos en **Supabase** con RLS, motor **n8n** en Docker y conexión **real con Google**. Funcionan de punta a punta el **Resumen diario** (planillas → resumen con IA → Gmail) y **Facturas recibidas a planilla** (Gmail → IA lee el PDF → Drive → planilla de gastos). Seguimiento de clientes nuevos y Recordatorio de cobros se pueden activar y configurar, pero todavía no se ejecutan.
 
 ## Requisitos
 
@@ -60,11 +60,13 @@ Los datos de n8n quedan en el volumen de Docker `vernatizaciones_n8n_data`: sobr
 
 ### Conexión con Google
 
-Cada empresa conecta su propia cuenta de Google desde **Conexiones**. La web hace el ida y vuelta con Google y guarda los permisos como credenciales de esa empresa en n8n (cifradas por n8n; en la base solo quedan sus ids). Se piden solo dos permisos: **ver planillas** y **enviar mails**.
+Cada empresa conecta su propia cuenta de Google desde **Conexiones**. La web hace el ida y vuelta con Google y guarda los permisos como credenciales de esa empresa en n8n (cifradas por n8n; en la base solo quedan sus ids). Al conectar se piden solo dos permisos: **ver planillas** y **enviar mails**. Las automatizaciones que necesitan más los piden recién al activarse, con un botón «Dar permisos» (ver `lib/google/permisos.ts`): Facturas pide **leer mails**, **editar planillas** y **guardar archivos que crea la app en Drive**.
+
+> **Leer mails es un permiso «restringido» de Google.** En modo Prueba funciona gratis, pero para clientes reales exige, además de la verificación, una auditoría de seguridad anual paga. La decisión de pagarla está pendiente; si no, la entrada de las facturas se puede cambiar (reenvío a una casilla propia o subirlas en la web) sin tocar el resto.
 
 Para que funcione hace falta un cliente OAuth en [Google Cloud](https://console.cloud.google.com):
 
-1. Creá un proyecto y habilitá **Google Sheets API** y **Gmail API** (APIs y servicios → Biblioteca).
+1. Creá un proyecto y habilitá **Google Sheets API**, **Gmail API** y **Google Drive API** (APIs y servicios → Biblioteca).
 2. En **Google Auth Platform**, configurá la app (público **Externo**) y agregá como **usuarios de prueba** las cuentas de Google con las que vas a probar.
 3. En **Clientes → Crear cliente**: tipo **Aplicación web**, con `http://localhost:3000/api/google/callback` como URI de redireccionamiento autorizado.
 4. Pegá el ID y el secreto en `.env.local` (`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`) y reiniciá `npm run dev`.
@@ -108,6 +110,21 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 
    El segundo comando usa `PRUEBA_A_*` y `PRUEBA_B_*` de `.env.local`, le crea una empresa a cada uno si no tienen, y prueba que ninguno pueda leer ni tocar lo del otro. Tiene que terminar con «Todo bien».
 
+## Cómo probar Facturas recibidas a planilla
+
+1. En Google Cloud tiene que estar habilitada la **Google Drive API** (además de Sheets y Gmail).
+2. Creá una planilla vacía para los gastos (los títulos los agrega la automatización) y copiá su link.
+3. **Automatizaciones → Facturas recibidas a planilla**. La primera vez pide **Dar permisos**: Google avisa que la app no está verificada (y que lee mails, que es restringido); **Continuar**, dejá tildado todo y volvés al formulario.
+4. En **Remitentes** poné el mail desde el que vas a mandar la factura, pegá el link de la planilla y **Activar**.
+5. Generá una factura de prueba y mandala adjunta en un mail desde ese remitente a la cuenta conectada:
+
+   ```bash
+   node scripts/factura-de-prueba.mjs factura-de-prueba.pdf
+   ```
+
+6. En menos de 10 minutos (o enseguida con `scripts/ejecutar-ahora.mjs`) aparece la fila en la planilla, el PDF en Drive en «Facturas recibidas / AAAA-MM» y «Factura de … cargada en tu planilla y guardada en Drive» en el Historial. Si la volvés a disparar, no la carga de nuevo.
+7. Con `node scripts/factura-de-prueba.mjs catalogo.pdf catalogo` podés probar un PDF que no es factura: queda «Salteamos … no parece una factura».
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -124,6 +141,7 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 | `node --env-file=.env.local scripts/probar-rls.mjs` | Verifica que cada empresa vea solo lo suyo. |
 | `node --env-file=.env.local scripts/ejecutar-ahora.mjs <id>` | Dispara una automatización activa sin esperar su horario (el id está en **Table Editor → automatizaciones_activas**). |
 | `node --env-file=.env.local scripts/link-acceso-prueba.mjs <mail>` | Link de un solo uso para entrar con un usuario de prueba (`…@example.com`) sin contraseña. |
+| `node scripts/factura-de-prueba.mjs [destino.pdf] [factura\|catalogo]` | Genera una factura B inventada con fecha de hoy (o un catálogo, que no es factura) para probar Facturas. |
 
 ## Cómo está armado
 
@@ -156,6 +174,7 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Catálogo**: vive en `lib/catalogo/automatizaciones.ts`. El formulario de configuración y la simulación de «Probar» se arman solos a partir de ahí.
 - **Motor (n8n)**: cada automatización activa de una empresa es un workflow de n8n armado desde `n8n/templates/<automatización>.json`, completando las marcas `%%dato%%` con su configuración. Al activar, pausar, reanudar o editar, la web crea, publica, despublica o actualiza ese workflow por la API de n8n (`lib/n8n/motor.ts`) y recién después guarda el cambio en la base. Cada ejecución avisa a `/api/n8n/ejecuciones`; si falla, avisa el workflow compartido «vernatizaciones · avisar errores». Las automatizaciones sin plantilla siguen guardándose solo en la base.
 - **Resumen diario**: lee las planillas con la API de Google Sheets, calcula los números del día, le pide el texto a Gemini (Google) y lo manda con Gmail desde la cuenta de la empresa. El código de sus nodos está en `n8n/fuentes/resumen-diario/`: se edita ahí, se prueba con `node n8n/fuentes/resumen-diario/probar.mjs` y se regenera la plantilla con `node n8n/fuentes/resumen-diario/generar.mjs`. Si un paso falla, el Historial muestra un mensaje pensado para la empresa (`lib/n8n/errores.ts`).
+- **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos (desde que se activó), descarta los ya procesados (`/api/n8n/facturas/nuevas` y la tabla `facturas_vistas`), y por cada PDF: Gemini lo lee, se guarda en Drive en «Facturas recibidas / AAAA-MM» y se carga una fila en la planilla de gastos siguiendo los títulos de sus columnas. Si una factura falla (PDF ilegible, no es factura, Drive o la planilla), se anota en el Historial y las demás siguen. Código en `n8n/fuentes/facturas-a-planilla/`, con las mismas `probar.mjs` y `generar.mjs`.
 
 ## Etapas
 
