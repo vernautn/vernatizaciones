@@ -1,7 +1,8 @@
 // Los datos que llegaron del formulario (la web ya los validó) y los dos mails
-// armados: el aviso al vendedor y la bienvenida al contacto.
-const { body = {} } = $input.first().json;
-const config = $('Datos de la configuración').first().json;
+// armados: el aviso al vendedor y la bienvenida al contacto. La entrada de este
+// nodo es la configuración: el contacto se lee del webhook.
+const { body = {} } = $('Nuevo contacto').first().json;
+const config = $input.first().json;
 
 const linea = (valor, maximo) => String(valor ?? '').replace(/\s+/g, ' ').trim().slice(0, maximo);
 const nombre = linea(body.nombre, 120);

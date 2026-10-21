@@ -9,7 +9,7 @@ if (r.enviados + r.fallidos + r.impagas === 0) {
   detalle = `${revisadas}: hoy no había que recordar nada.`;
 } else {
   detalle = `${revisadas}. ${plural(r.enviados, 'recordatorio enviado', 'recordatorios enviados')}`;
-  if (r.impagas > 0) detalle += ` y ${plural(r.impagas, 'aviso de factura impaga', 'avisos de factura impaga')}`;
+  if (r.impagas > 0) detalle += ` y te avisamos de ${plural(r.impagas, 'factura impaga', 'facturas impagas')}`;
   detalle += '.';
 }
 if (r.fallidos > 0) {

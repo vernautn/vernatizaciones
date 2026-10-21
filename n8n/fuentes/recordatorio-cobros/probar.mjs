@@ -121,7 +121,7 @@ prueba("detalle para el Historial", () => {
     correr("armar-detalle.js", { nodos: { "Qué recordar": items(planX), "Anotar y avisar": items(resultado) } })[0].json;
   assert.deepEqual(detalle({ revisadas: 3, sinMail: 0 }, { enviados: 2, fallidos: 0, impagas: 1 }), {
     resultado: "ok",
-    detalle: "3 facturas sin pagar revisadas. 2 recordatorios enviados y 1 aviso de factura impaga.",
+    detalle: "3 facturas sin pagar revisadas. 2 recordatorios enviados y te avisamos de 1 factura impaga.",
   });
   assert.deepEqual(detalle({ revisadas: 1, sinMail: 0 }, { enviados: 0, fallidos: 0, impagas: 0 }), {
     resultado: "ok",

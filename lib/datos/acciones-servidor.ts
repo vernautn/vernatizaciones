@@ -17,8 +17,9 @@ import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
 import { borrarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
+import { empresaParaMotor } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { contexto, nombreEmpresa } from "./contexto";
+import { contexto } from "./contexto";
 import type { ConfigAutomatizacion, Resultado } from "./tipos";
 
 const SIN_SESION = { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." } as const;
@@ -56,18 +57,6 @@ async function problemaConGoogle(empresaId: string, slug: string, reanudando = f
     default:
       return null;
   }
-}
-
-/** Lo que el workflow de n8n necesita saber de la empresa. */
-async function empresaParaMotor(empresaId: string) {
-  const [empresa, google] = await Promise.all([
-    nombreEmpresa(empresaId),
-    leerConexionGoogle(empresaId),
-  ]);
-  return {
-    empresa,
-    google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
-  };
 }
 
 export async function activarAutomatizacion(

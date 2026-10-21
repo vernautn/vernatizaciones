@@ -1,0 +1,67 @@
+import "server-only";
+import { nombreEmpresa } from "@/lib/datos/contexto";
+import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
+import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { sincronizarWorkflow, usaMotor } from "./motor";
+
+/** Lo que el workflow de n8n necesita saber de la empresa. */
+export async function empresaParaMotor(empresaId: string) {
+  const [empresa, google] = await Promise.all([nombreEmpresa(empresaId), leerConexionGoogle(empresaId)]);
+  return {
+    empresa,
+    google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
+  };
+}
+
+export interface ResultadoSincronizacion {
+  id: string;
+  tipo: string;
+  resultado: "actualizado" | "salteado" | "error";
+  motivo?: string;
+}
+
+/**
+ * Vuelve a armar desde su plantilla el workflow de cada automatización que
+ * ya está en n8n (o que está activa). Hace falta cada vez que cambia una
+ * plantilla: si no, los workflows existentes siguen con la versión vieja.
+ */
+export async function sincronizarTodo(): Promise<ResultadoSincronizacion[]> {
+  const { data: filas, error } = await supabaseAdmin()
+    .from("automatizaciones_activas")
+    .select("id, empresa_id, tipo, config, estado, n8n_workflow_id, creada_el");
+  if (error) throw error;
+
+  const resultados: ResultadoSincronizacion[] = [];
+  for (const fila of filas ?? []) {
+    const base = { id: fila.id, tipo: fila.tipo };
+    if (!usaMotor(fila.tipo) || (fila.estado !== "activa" && !fila.n8n_workflow_id)) {
+      resultados.push({ ...base, resultado: "salteado", motivo: "no está en n8n" });
+      continue;
+    }
+    const falta = faltaEnGoogle(await leerConexionGoogle(fila.empresa_id), fila.tipo);
+    if (falta) {
+      resultados.push({ ...base, resultado: "salteado", motivo: `falta ${falta === "conexion" ? "la conexión" : "permisos"} de Google` });
+      continue;
+    }
+    try {
+      const workflowId = await sincronizarWorkflow({
+        id: fila.id,
+        tipo: fila.tipo as SlugAutomatizacion,
+        config: fila.config as ConfigAutomatizacion,
+        estado: fila.estado === "activa" ? "activa" : "pausada",
+        workflowId: fila.n8n_workflow_id,
+        creadaEl: fila.creada_el,
+        ...(await empresaParaMotor(fila.empresa_id)),
+      });
+      if (workflowId !== fila.n8n_workflow_id) {
+        await supabaseAdmin().from("automatizaciones_activas").update({ n8n_workflow_id: workflowId }).eq("id", fila.id);
+      }
+      resultados.push({ ...base, resultado: "actualizado" });
+    } catch (e) {
+      console.error("sincronizarTodo", fila.id, e);
+      resultados.push({ ...base, resultado: "error", motivo: e instanceof Error ? e.message.slice(0, 300) : String(e) });
+    }
+  }
+  return resultados;
+}

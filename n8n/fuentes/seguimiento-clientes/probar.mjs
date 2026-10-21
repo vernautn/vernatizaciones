@@ -14,14 +14,17 @@ const config = {
   texto: "Hola {nombre}:\n\nGracias por contactarte con {empresa}.\n\n¡Saludos!",
   empresa: "Ferretería Norte",
 };
-const nodosConfig = { "Datos de la configuración": items(config) };
-const webhook = (body) => items({ headers: {}, params: {}, query: {}, body });
+// Como en el workflow: la entrada es la configuración y el contacto viene del webhook.
+const contactoDe = (body) => ({
+  entrada: items(config),
+  nodos: { "Nuevo contacto": items({ headers: {}, params: {}, query: {}, body }) },
+});
 
 prueba("contacto: arma el aviso al vendedor y la bienvenida", () => {
-  const [{ json }] = correr("datos-contacto.js", {
-    entrada: webhook({ nombre: "  Lucía   Fernández ", email: "lucia@ejemplo.com", telefono: "11 5555-0142", mensaje: "Hola,\nquiero un presupuesto." }),
-    nodos: nodosConfig,
-  });
+  const [{ json }] = correr(
+    "datos-contacto.js",
+    contactoDe({ nombre: "  Lucía   Fernández ", email: "lucia@ejemplo.com", telefono: "11 5555-0142", mensaje: "Hola,\nquiero un presupuesto." }),
+  );
   assert.equal(json.nombre, "Lucía Fernández");
   assert.equal(json.asuntoBienvenida, "¡Gracias por escribirnos, Lucía Fernández!");
   assert.equal(json.bienvenida, "Hola Lucía Fernández:\n\nGracias por contactarte con Ferretería Norte.\n\n¡Saludos!");
@@ -30,13 +33,13 @@ prueba("contacto: arma el aviso al vendedor y la bienvenida", () => {
   assert.match(json.fecha, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 });
 prueba("contacto: sin teléfono ni mensaje", () => {
-  const [{ json }] = correr("datos-contacto.js", { entrada: webhook({ nombre: "Juan", email: "juan@x.com" }), nodos: nodosConfig });
+  const [{ json }] = correr("datos-contacto.js", contactoDe({ nombre: "Juan", email: "juan@x.com" }));
   assert.match(json.aviso, /Teléfono: \(no lo dejó\)\nMensaje:\n\(sin mensaje\)/);
   assert.equal(json.telefono, "");
 });
 prueba("contacto: sin mail válido (o disparado sin datos) avisa", () => {
-  assert.throws(() => correr("datos-contacto.js", { entrada: webhook({ nombre: "Juan", email: "no-es-un-mail" }), nodos: nodosConfig }), /^Error: vz: /);
-  assert.throws(() => correr("datos-contacto.js", { entrada: items({ headers: {}, body: {} }), nodos: nodosConfig }), /^Error: vz: /);
+  assert.throws(() => correr("datos-contacto.js", contactoDe({ nombre: "Juan", email: "no-es-un-mail" })), /^Error: vz: /);
+  assert.throws(() => correr("datos-contacto.js", contactoDe({})), /^Error: vz: /);
 });
 
 const hojas = { sheets: [{ properties: { sheetId: 0, title: "Ventas" } }, { properties: { sheetId: 9, title: "Clientes 2026" } }] };
