@@ -3,6 +3,7 @@ import type { AutomatizacionCatalogo } from "@/lib/catalogo";
 import { idDeCarpeta, idDePlanilla, separarEmails } from "@/lib/catalogo/validacion";
 import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
 import avisarErrores from "@/n8n/templates/avisar-errores.json";
+import facturasAPlanilla from "@/n8n/templates/facturas-a-planilla.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
 import type { WorkflowN8n } from "./cliente";
 
@@ -21,6 +22,7 @@ import type { WorkflowN8n } from "./cliente";
 /** Plantillas disponibles, por el nombre de archivo que figura en el catálogo. */
 const porArchivo: Record<string, WorkflowN8n> = {
   "resumen-diario.json": resumenDiario,
+  "facturas-a-planilla.json": facturasAPlanilla,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;
