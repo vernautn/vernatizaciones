@@ -30,6 +30,7 @@ Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel 
 | `N8N_CALLBACK_SECRET` | Cualquier texto largo al azar (el comando está en `.env.example`). |
 | `N8N_URL` | `http://localhost:5678` (ver «Motor de automatizaciones» abajo). |
 | `N8N_API_KEY` | En n8n: **Settings → n8n API → Create an API key**. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | El cliente OAuth de Google Cloud (ver «Conexión con Google» abajo). |
 
 **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
 
@@ -55,6 +56,19 @@ La primera vez baja la imagen (tarda unos minutos). Después:
 2. En n8n, **Settings → n8n API → Create an API key**, y pegala en `.env.local` como `N8N_API_KEY`.
 
 Los datos de n8n quedan en el volumen de Docker `vernatizaciones_n8n_data`: sobreviven a `npm run n8n:parar` y a reiniciar la computadora.
+
+### Conexión con Google
+
+Cada empresa conecta su propia cuenta de Google desde **Conexiones**. La web hace el ida y vuelta con Google y guarda los permisos como credenciales de esa empresa en n8n (cifradas por n8n; en la base solo quedan sus ids). Se piden solo dos permisos: **ver planillas** y **enviar mails**.
+
+Para que funcione hace falta un cliente OAuth en [Google Cloud](https://console.cloud.google.com):
+
+1. Creá un proyecto y habilitá **Google Sheets API** y **Gmail API** (APIs y servicios → Biblioteca).
+2. En **Google Auth Platform**, configurá la app (público **Externo**) y agregá como **usuarios de prueba** las cuentas de Google con las que vas a probar.
+3. En **Clientes → Crear cliente**: tipo **Aplicación web**, con `http://localhost:3000/api/google/callback` como URI de redireccionamiento autorizado.
+4. Pegá el ID y el secreto en `.env.local` (`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`) y reiniciá `npm run dev`.
+
+Mientras la app de Google esté en modo **Prueba**, Google vence el permiso a los 7 días: hay que volver a conectar. Para clientes reales hay que publicarla y pasar la verificación de Google.
 
 ### Base de datos
 
@@ -118,12 +132,14 @@ app/                       pantallas (App Router)
     inicio/ automatizaciones/ activas/ conexiones/ historial/
   auth/confirmar/          destino del link del mail de confirmación
   api/n8n/ejecuciones/     n8n registra acá cada ejecución (con secreto compartido)
+  api/google/              ida y vuelta con la pantalla de permisos de Google
 components/                componentes de la interfaz (ui/ son los genéricos)
 lib/
   catalogo/                definición de cada automatización: textos, pasos, campos y ejemplo de prueba
   datos/                   capa de datos: tipos, demo (localStorage), Supabase y acciones del servidor
   supabase/                clientes de Supabase (navegador, servidor, admin) y sesión
-  n8n/                     cliente de la API de n8n, plantillas y sincronización de workflows
+  n8n/                     cliente de la API de n8n, plantillas, workflows y credenciales
+  google/                  OAuth de Google y conexión de cada empresa
 proxy.ts                   refresca la sesión y protege las pantallas internas
 supabase/migrations/       esquema de la base (SQL)
 n8n/                       docker-compose del motor y templates/ (un workflow de n8n por automatización)

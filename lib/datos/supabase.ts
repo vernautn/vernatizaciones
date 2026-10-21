@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import * as servidor from "./acciones-servidor";
+import { capacidades } from "./capacidades";
 import type {
   Acciones,
   AutomatizacionActiva,
@@ -116,7 +117,7 @@ async function recargar() {
       .limit(200),
     supabase
       .from("conexiones")
-      .select("conectada, email, conectada_el")
+      .select("conectada, email, conectada_el, n8n_credencial_sheets, n8n_credencial_gmail")
       .eq("proveedor", "google")
       .maybeSingle(),
     supabase.from("avisos").select("slug"),
@@ -156,7 +157,11 @@ async function recargar() {
     ),
     google: conexion.data
       ? {
-          conectada: conexion.data.conectada,
+          // Con Google real, una conexión simulada (sin credenciales en n8n) no cuenta.
+          conectada:
+            conexion.data.conectada &&
+            (!capacidades.googleReal ||
+              Boolean(conexion.data.n8n_credencial_sheets && conexion.data.n8n_credencial_gmail)),
           email: conexion.data.email,
           conectadaEl: conexion.data.conectada_el,
         }

@@ -13,12 +13,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
+import { googleUsable, leerConexionGoogle } from "@/lib/google/conexion";
+import { googleConfigurado } from "@/lib/google/oauth";
+import { borrarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { supabaseServidor } from "@/lib/supabase/servidor";
+import { contexto, nombreEmpresa } from "./contexto";
 import type { ConfigAutomatizacion, Resultado } from "./tipos";
-
-type Contexto = { usuarioId: string; email: string; empresaId: string };
 
 const SIN_SESION = { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." } as const;
 const ERROR_GENERAL = {
@@ -35,46 +36,21 @@ const ERROR_MOTOR = {
   error: "No pudimos comunicarnos con el motor de automatizaciones. Probá de nuevo en un rato.",
 } as const;
 
-async function contexto(): Promise<Contexto | null> {
-  const supabase = await supabaseServidor();
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
-  if (!claims?.sub) return null;
-  const { data: perfil } = await supabase
-    .from("perfiles")
-    .select("empresa_id")
-    .eq("id", claims.sub)
-    .maybeSingle();
-  if (!perfil) return null;
-  return {
-    usuarioId: claims.sub,
-    email: typeof claims.email === "string" ? claims.email : "",
-    empresaId: perfil.empresa_id,
-  };
-}
-
 function aTexto(config: ConfigAutomatizacion) {
   return Object.fromEntries(Object.entries(config ?? {}).map(([k, v]) => [k, String(v)]));
 }
 
 async function googleConectado(empresaId: string) {
-  const { data } = await supabaseAdmin()
-    .from("conexiones")
-    .select("conectada")
-    .eq("empresa_id", empresaId)
-    .eq("proveedor", "google")
-    .maybeSingle();
-  return Boolean(data?.conectada);
+  return googleUsable(await leerConexionGoogle(empresaId));
 }
 
-/** Para que en n8n se sepa de qué empresa es cada workflow. */
-async function nombreEmpresa(empresaId: string) {
-  const { data } = await supabaseAdmin()
-    .from("empresas")
-    .select("nombre")
-    .eq("id", empresaId)
-    .maybeSingle();
-  return data?.nombre ?? "Empresa";
+/** Lo que el workflow de n8n necesita saber de la empresa. */
+async function empresaParaMotor(empresaId: string) {
+  const [empresa, google] = await Promise.all([
+    nombreEmpresa(empresaId),
+    leerConexionGoogle(empresaId),
+  ]);
+  return { empresa, google: { sheets: google.credencialSheets, gmail: google.credencialGmail } };
 }
 
 export async function activarAutomatizacion(
@@ -113,7 +89,7 @@ export async function activarAutomatizacion(
         config: validada.config,
         estado: "activa",
         workflowId: null,
-        empresa: await nombreEmpresa(ctx.empresaId),
+        ...(await empresaParaMotor(ctx.empresaId)),
       });
     } catch (e) {
       console.error("activarAutomatizacion (n8n)", e);
@@ -170,7 +146,7 @@ export async function actualizarConfigAutomatizacion(
         config: validada.config,
         estado: fila.estado === "activa" ? "activa" : "pausada",
         workflowId,
-        empresa: await nombreEmpresa(ctx.empresaId),
+        ...(await empresaParaMotor(ctx.empresaId)),
       });
     } catch (e) {
       console.error("actualizarConfigAutomatizacion (n8n)", e);
@@ -222,7 +198,7 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
           config: fila.config as ConfigAutomatizacion,
           estado,
           workflowId,
-          empresa: await nombreEmpresa(ctx.empresaId),
+          ...(await empresaParaMotor(ctx.empresaId)),
         });
       } else if (workflowId) {
         await despublicar(workflowId);
@@ -254,12 +230,15 @@ export async function reanudarAutomatizacion(id: string) {
 }
 
 /**
- * Etapa 2: la conexión con Google todavía es simulada (se guarda el estado).
- * En la etapa 3 apunta a la cuenta de Google conectada en n8n.
+ * Conexión simulada (etapa 2), solo cuando no hay OAuth de Google configurado.
+ * La real pasa por /api/google/conectar y /api/google/callback.
  */
 export async function conectarGoogle(): Promise<Resultado> {
   const ctx = await contexto();
   if (!ctx) return SIN_SESION;
+  if (googleConfigurado) {
+    return { ok: false, error: "Para conectar tu cuenta, usá el botón «Conectar cuenta de Google»." };
+  }
   const { error } = await supabaseAdmin()
     .from("conexiones")
     .upsert({
@@ -280,16 +259,6 @@ export async function desconectarGoogle(): Promise<Resultado> {
   const ctx = await contexto();
   if (!ctx) return SIN_SESION;
   const admin = supabaseAdmin();
-
-  const { error } = await admin
-    .from("conexiones")
-    .update({ conectada: false, email: null, conectada_el: null })
-    .eq("empresa_id", ctx.empresaId)
-    .eq("proveedor", "google");
-  if (error) {
-    console.error("desconectarGoogle", error);
-    return ERROR_GENERAL;
-  }
 
   // Sin Google no pueden funcionar: las que estaban andando quedan en pausa.
   const queUsanGoogle = automatizaciones
@@ -317,6 +286,32 @@ export async function desconectarGoogle(): Promise<Resultado> {
     .in("tipo", queUsanGoogle);
   if (errorPausa) {
     console.error("desconectarGoogle (pausar)", errorPausa);
+    return ERROR_GENERAL;
+  }
+
+  // Los tokens viven en las credenciales de n8n: si no se pueden borrar, la
+  // conexión sigue figurando para poder reintentar.
+  const conexion = await leerConexionGoogle(ctx.empresaId);
+  try {
+    await borrarCredencialesGoogle([conexion.credencialSheets, conexion.credencialGmail]);
+  } catch (e) {
+    console.error("desconectarGoogle (credenciales)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await admin
+    .from("conexiones")
+    .update({
+      conectada: false,
+      email: null,
+      conectada_el: null,
+      n8n_credencial_sheets: null,
+      n8n_credencial_gmail: null,
+    })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "google");
+  if (error) {
+    console.error("desconectarGoogle", error);
     return ERROR_GENERAL;
   }
   return { ok: true };

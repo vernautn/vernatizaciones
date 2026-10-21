@@ -82,6 +82,8 @@ export type Database = {
           conectada_el: string | null;
           email: string | null;
           empresa_id: string;
+          n8n_credencial_gmail: string | null;
+          n8n_credencial_sheets: string | null;
           proveedor: string;
         };
         Insert: {
@@ -89,6 +91,8 @@ export type Database = {
           conectada_el?: string | null;
           email?: string | null;
           empresa_id: string;
+          n8n_credencial_gmail?: string | null;
+          n8n_credencial_sheets?: string | null;
           proveedor: string;
         };
         Update: {
@@ -96,6 +100,8 @@ export type Database = {
           conectada_el?: string | null;
           email?: string | null;
           empresa_id?: string;
+          n8n_credencial_gmail?: string | null;
+          n8n_credencial_sheets?: string | null;
           proveedor?: string;
         };
         Relationships: [

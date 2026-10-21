@@ -76,6 +76,8 @@ export interface DatosWorkflow {
   /** Id del workflow en n8n, si ya existe. */
   workflowId: string | null;
   empresa: string;
+  /** Ids de las credenciales de Google de la empresa en n8n (null si no conectó). */
+  google: { sheets: string | null; gmail: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -83,9 +85,16 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   const plantilla = auto && plantillaDe(auto);
   if (!auto || !plantilla) throw new Error(`No hay plantilla de n8n para «${datos.tipo}»`);
 
+  // Las credenciales se agregan solo si existen: una plantilla que las usa
+  // sin Google conectado falla con «Faltan datos» en vez de quedar rota.
+  const credenciales: Valores = {};
+  if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
+  if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
+
   const workflow = rellenar(plantilla, {
     ...valoresDelMotor(),
     ...valoresDeConfig(auto, datos.config),
+    ...credenciales,
     "automatizacion.id": datos.id,
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });

@@ -28,8 +28,15 @@ export class ErrorMotor extends Error {
   }
 }
 
+/** Credencial de n8n. data son los secretos: la API nunca los devuelve. */
+export interface CredencialN8n {
+  name: string;
+  type: string;
+  data: Record<string, unknown>;
+}
+
 async function pedir<T>(
-  metodo: "GET" | "POST" | "PUT" | "DELETE",
+  metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   ruta: string,
   cuerpo?: unknown,
   consulta?: Record<string, string>,
@@ -80,4 +87,14 @@ export const n8n = {
   publicar: (id: string) => pedir<unknown>("POST", `/workflows/${enRuta(id)}/publish`, {}),
   despublicar: (id: string) => pedir<unknown>("POST", `/workflows/${enRuta(id)}/unpublish`),
   borrar: (id: string) => pedir<unknown>("DELETE", `/workflows/${enRuta(id)}`),
+
+  crearCredencial: (credencial: CredencialN8n) =>
+    pedir<{ id: string }>("POST", "/credentials", credencial),
+  /** Reemplaza todos los datos de la credencial (no los mezcla con los anteriores). */
+  actualizarCredencial: (id: string, credencial: CredencialN8n) =>
+    pedir<{ id: string }>("PATCH", `/credentials/${enRuta(id)}`, {
+      ...credencial,
+      isPartialData: false,
+    }),
+  borrarCredencial: (id: string) => pedir<unknown>("DELETE", `/credentials/${enRuta(id)}`),
 };

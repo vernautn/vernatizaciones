@@ -1,11 +1,10 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CircleCheck,
-  FolderOpen,
   Mail,
   MessageCircle,
   Camera,
@@ -25,21 +24,17 @@ import { obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import { acciones, capacidades, useEstado } from "@/lib/datos";
 import { fechaLarga } from "@/lib/formato";
 
+// Tiene que coincidir con lo que se le pide a Google (PERMISOS en lib/google/oauth.ts).
 const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
-  {
-    Icono: Mail,
-    nombre: "Gmail",
-    uso: "Leer solo los mails que elijas (por ejemplo, los de facturas) y enviar mails en tu nombre.",
-  },
   {
     Icono: Sheet,
     nombre: "Google Sheets",
-    uso: "Leer y escribir en las planillas que configures en cada automatización.",
+    uso: "Ver las planillas que configures en cada automatización. No las modifica.",
   },
   {
-    Icono: FolderOpen,
-    nombre: "Google Drive",
-    uso: "Guardar archivos, como los PDF de facturas, en la carpeta que elijas.",
+    Icono: Mail,
+    nombre: "Gmail",
+    uso: "Enviar mails en tu nombre, como el resumen diario. No lee tus mails.",
   },
 ];
 
@@ -57,12 +52,30 @@ export function Conexiones() {
   const [desconectando, setDesconectando] = useState(false);
   const { google } = estado;
 
+  // Si se vuelve con «Atrás» desde Google, el navegador puede restaurar la
+  // página tal cual quedó, con el botón en «Conectando…».
+  useEffect(() => {
+    const alVolver = (e: PageTransitionEvent) => {
+      if (e.persisted) setConectando(false);
+    };
+    window.addEventListener("pageshow", alVolver);
+    return () => window.removeEventListener("pageshow", alVolver);
+  }, []);
+
   const dependientes = estado.activas.filter(
     (a) => a.estado === "activa" && obtenerAutomatizacion(a.tipo)?.requiereGoogle,
   );
 
   async function conectar() {
     setConectando(true);
+    if (capacidades.googleReal && !estado.modoDemo) {
+      // Ida y vuelta por la pantalla de permisos de Google (ver app/api/google).
+      // Es un route handler que redirige afuera: hace falta navegación completa.
+      const para = new URLSearchParams(window.location.search).get("para");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/api/google/conectar${para ? `?para=${encodeURIComponent(para)}` : ""}`);
+      return;
+    }
     const r = await acciones.conectarGoogle();
     setConectando(false);
     if (r.ok) notificar("Listo, tu cuenta de Google quedó conectada.");
@@ -86,6 +99,7 @@ export function Conexiones() {
       />
 
       <Suspense fallback={null}>
+        <ResultadoGoogle />
         <AvisoPara conectada={google.conectada} />
       </Suspense>
 
@@ -112,7 +126,7 @@ export function Conexiones() {
                   {google.conectadaEl && <> desde el {fechaLarga(google.conectadaEl)}</>}.
                 </>
               ) : (
-                "Gmail, Google Sheets y Google Drive. La necesitan todas las automatizaciones disponibles."
+                "Gmail y Google Sheets. La necesitan todas las automatizaciones disponibles."
               )}
             </p>
           </div>
@@ -135,7 +149,7 @@ export function Conexiones() {
 
         <div className="border-t border-borde pt-5">
           <h3 className="text-sm font-semibold">Para qué la usamos</h3>
-          <ul className="mt-3 grid gap-4 md:grid-cols-3">
+          <ul className="mt-3 grid gap-4 md:grid-cols-2">
             {permisos.map(({ Icono, nombre, uso }) => (
               <li key={nombre} className="flex gap-3">
                 <Icono aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" strokeWidth={1.75} />
@@ -148,7 +162,7 @@ export function Conexiones() {
           </ul>
         </div>
 
-        {!capacidades.googleReal && (
+        {(!capacidades.googleReal || estado.modoDemo) && (
           <p className="rounded-control bg-fondo px-3 py-2 text-sm text-texto-2">
             Por ahora la conexión es simulada: no se abre la ventana de Google ni se accede a
             ninguna cuenta. La conexión real llega junto con el motor de automatizaciones.
@@ -195,6 +209,48 @@ export function Conexiones() {
       </DialogoConfirmar>
     </div>
   );
+}
+
+/** Cómo salió la vuelta de la pantalla de permisos de Google (?google=…). */
+function ResultadoGoogle() {
+  const params = useSearchParams();
+  switch (params.get("google")) {
+    case "conectada":
+      // Si se vino desde «Activar», el aviso de abajo ya ofrece seguir.
+      if (params.get("para")) return null;
+      return (
+        <Mensaje tono="exito" titulo="Listo, tu cuenta de Google quedó conectada" role="status">
+          Ya la pueden usar tus automatizaciones.
+        </Mensaje>
+      );
+    case "cancelado":
+      return (
+        <Mensaje tono="alerta" titulo="No se conectó tu cuenta de Google">
+          Cancelaste el permiso en la pantalla de Google. Cuando quieras, volvé a intentarlo.
+        </Mensaje>
+      );
+    case "permisos":
+      return (
+        <Mensaje tono="alerta" titulo="Faltaron permisos">
+          Para que las automatizaciones funcionen, en la pantalla de Google dejá tildados todos los
+          permisos (ver tus planillas y enviar mails en tu nombre). Volvé a conectar tu cuenta.
+        </Mensaje>
+      );
+    case "error":
+      return (
+        <Mensaje tono="error" titulo="No pudimos conectar tu cuenta de Google">
+          Probá de nuevo en un rato. Si sigue pasando, avisanos.
+        </Mensaje>
+      );
+    case "no-disponible":
+      return (
+        <Mensaje tono="alerta" titulo="La conexión con Google todavía no está disponible">
+          Falta terminar de configurarla en el servidor.
+        </Mensaje>
+      );
+    default:
+      return null;
+  }
 }
 
 /** Aviso cuando se llega desde "Activar" sin Google conectado. */
