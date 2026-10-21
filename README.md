@@ -105,6 +105,8 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 | `npm run n8n:logs` | Muestra el registro de n8n en vivo. |
 | `node --env-file=.env.local scripts/crear-usuario-prueba.mjs <mail> <clave>` | Crea un usuario ya confirmado, sin mandar mail. |
 | `node --env-file=.env.local scripts/probar-rls.mjs` | Verifica que cada empresa vea solo lo suyo. |
+| `node --env-file=.env.local scripts/ejecutar-ahora.mjs <id>` | Dispara una automatización activa sin esperar su horario (el id está en **Table Editor → automatizaciones_activas**). |
+| `node --env-file=.env.local scripts/link-acceso-prueba.mjs <mail>` | Link de un solo uso para entrar con un usuario de prueba (`…@example.com`) sin contraseña. |
 
 ## Cómo está armado
 
@@ -121,9 +123,10 @@ lib/
   catalogo/                definición de cada automatización: textos, pasos, campos y ejemplo de prueba
   datos/                   capa de datos: tipos, demo (localStorage), Supabase y acciones del servidor
   supabase/                clientes de Supabase (navegador, servidor, admin) y sesión
+  n8n/                     cliente de la API de n8n, plantillas y sincronización de workflows
 proxy.ts                   refresca la sesión y protege las pantallas internas
 supabase/migrations/       esquema de la base (SQL)
-n8n/                       docker-compose del motor (y, más adelante, las plantillas de cada automatización)
+n8n/                       docker-compose del motor y templates/ (un workflow de n8n por automatización)
 scripts/                   usuarios de prueba y chequeo de RLS
 public/planillas-modelo/   CSV con las columnas que espera cada automatización
 ```
@@ -131,6 +134,7 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Seguridad de los datos**: las pantallas **leen** con la sesión del usuario y RLS (cada empresa ve solo lo suyo). Los **cambios sensibles** (activar, pausar, editar, conexiones) pasan por acciones del servidor (`lib/datos/acciones-servidor.ts`) que verifican al usuario y escriben con la clave secreta, siempre filtrando por su empresa. Desde el navegador no se puede escribir en esas tablas.
 - **Colores, tipografías y radios**: están todos en `app/globals.css` (bloque `@theme`). Para cambiar el color principal, cambiá solo `--color-marca`.
 - **Catálogo**: vive en `lib/catalogo/automatizaciones.ts`. El formulario de configuración y la simulación de «Probar» se arman solos a partir de ahí.
+- **Motor (n8n)**: cada automatización activa de una empresa es un workflow de n8n armado desde `n8n/templates/<automatización>.json`, completando las marcas `%%dato%%` con su configuración. Al activar, pausar, reanudar o editar, la web crea, publica, despublica o actualiza ese workflow por la API de n8n (`lib/n8n/motor.ts`) y recién después guarda el cambio en la base. Cada ejecución avisa a `/api/n8n/ejecuciones`; si falla, avisa el workflow compartido «vernatizaciones · avisar errores». Las automatizaciones sin plantilla siguen guardándose solo en la base.
 
 ## Etapas
 
