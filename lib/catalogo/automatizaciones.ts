@@ -201,7 +201,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     icono: "campana",
     titulo: "Recordatorio de cobros",
     beneficio: "Cobrá a tiempo sin tener que perseguir a nadie.",
-    cuando: "Todos los días, se revisa tu planilla de facturas pendientes",
+    cuando: "Todos los días a las 9, se revisa tu planilla de facturas pendientes",
     entonces: [
       "Le llega un recordatorio al cliente antes del vencimiento",
       "Y otro si ya venció y sigue sin pagar",
@@ -218,7 +218,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "planilla",
         etiqueta: "Planilla de facturas pendientes",
         ayuda:
-          "La planilla con las facturas que emitiste. Las que marques como «Pagada» dejan de recibir recordatorios.",
+          "La planilla con las facturas que emitiste. Las que marques como «Pagada» dejan de recibir recordatorios. En la columna «Último recordatorio» anotamos qué mandamos y cuándo (si no la tiene, la agregamos).",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -258,11 +258,20 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "textoRecordatorio",
         tipo: "textoLargo",
-        etiqueta: "Texto del recordatorio",
+        etiqueta: "Texto del recordatorio (antes del vencimiento)",
         requerido: true,
         variables: ["cliente", "numero", "monto", "vencimiento"],
         porDefecto:
           "Hola {cliente}:\n\nTe recordamos que la factura {numero} por {monto} vence el {vencimiento}. Si ya la pagaste, ignorá este mensaje.\n\n¡Gracias!",
+      },
+      {
+        id: "textoVencida",
+        tipo: "textoLargo",
+        etiqueta: "Texto del recordatorio (factura vencida)",
+        requerido: true,
+        variables: ["cliente", "numero", "monto", "vencimiento"],
+        porDefecto:
+          "Hola {cliente}:\n\nTe escribimos porque la factura {numero} por {monto} venció el {vencimiento} y todavía figura sin pagar. Si ya la pagaste, avisanos así la marcamos.\n\n¡Gracias!",
       },
       {
         id: "emailDuenio",

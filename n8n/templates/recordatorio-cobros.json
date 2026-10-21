@@ -1,0 +1,713 @@
+{
+  "name": "Recordatorio de cobros",
+  "nodes": [
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000001",
+      "name": "Todos los días a las 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000001",
+              "name": "planilla",
+              "value": "%%config.planillaFacturas.id%%",
+              "type": "string"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000002",
+              "name": "gid",
+              "value": "%%config.planillaFacturas.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000003",
+              "name": "diasAntes",
+              "value": "%%config.diasAntes%%",
+              "type": "number"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000004",
+              "name": "diasDespues",
+              "value": "%%config.diasDespues%%",
+              "type": "number"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000005",
+              "name": "texto",
+              "value": "%%config.textoRecordatorio%%",
+              "type": "string"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000006",
+              "name": "textoVencida",
+              "value": "%%config.textoVencida%%",
+              "type": "string"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000007",
+              "name": "emailDuenio",
+              "value": "%%config.emailDuenio%%",
+              "type": "string"
+            },
+            {
+              "id": "1f7c3a96-8e2d-4b5a-9c3e-000000000008",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000004",
+      "name": "Leer la planilla de facturas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties(sheetId,title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000005",
+      "name": "Elegir la pestaña",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La pestaña con las facturas: la del link (#gid=…), una que se llame\n// «Facturas», «Cobros» o «Pendientes», o la primera.\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\n\nconst hojas = ($input.first().json.sheets ?? []).map((hoja) => hoja.properties ?? {});\nconst gid = String($('Datos de la configuración').first().json.gid ?? '');\nconst hoja =\n  (gid && hojas.find((h) => String(h.sheetId) === gid)) ||\n  hojas.find((h) => /factura|cobro|pendiente/.test(normalizar(h.title))) ||\n  hojas[0];\nif (!hoja) throw new Error('vz: La planilla de facturas pendientes no tiene ninguna pestaña.');\n\n// En la notación A1 el nombre va entre comillas simples (y las de adentro, duplicadas).\nreturn [{ json: { hoja: `'${String(hoja.title).replace(/'/g, \"''\")}'` } }];"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000006",
+      "name": "Leer las facturas pendientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1:Z2000') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueRenderOption",
+              "value": "UNFORMATTED_VALUE"
+            },
+            {
+              "name": "dateTimeRenderOption",
+              "value": "SERIAL_NUMBER"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000007",
+      "name": "Qué recordar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Qué hay que recordar hoy. Por cada factura sin pagar:\n// - si vence dentro de los próximos «días antes»: recordatorio al cliente;\n// - si venció hace «días después» o más: recordatorio de vencida al cliente y\n//   aviso a la empresa.\n// Cada uno se manda una sola vez: queda anotado en «Último recordatorio».\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst config = $('Datos de la configuración').first().json;\nconst { hoja } = $('Elegir la pestaña').first().json;\nconst filas = $input.first().json.values ?? [];\n\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (valor) => String(valor ?? '').trim();\nconst fallar = (mensaje) => {\n  throw new Error('vz: ' + mensaje);\n};\n\n// --- Columnas, por el título (sin mayúsculas ni tildes) ---\nconst ALIAS = {\n  numero: ['numero', 'nro', 'n°', 'factura', 'comprobante', 'numero de factura'],\n  cliente: ['cliente', 'razon social', 'nombre'],\n  mail: ['mail del cliente', 'mail', 'email', 'e-mail', 'correo', 'mail cliente'],\n  monto: ['monto', 'importe', 'total', 'saldo'],\n  vencimiento: ['vencimiento', 'vence', 'fecha de vencimiento'],\n  estado: ['estado', 'pagada', 'cobrada'],\n  ultimo: ['ultimo recordatorio', 'recordatorio', 'ultimo aviso'],\n};\nconst encabezados = (filas[0] ?? []).map(normalizar);\nconst columna = {};\nfor (const [clave, alias] of Object.entries(ALIAS)) {\n  const i = encabezados.findIndex((titulo) => alias.includes(titulo));\n  if (i >= 0) columna[clave] = i;\n}\nif (columna.vencimiento === undefined) {\n  fallar('En tu planilla de facturas pendientes falta la columna «Vencimiento». Fijate en la planilla modelo qué columnas lleva.');\n}\n// Si no tiene la columna «Último recordatorio», se agrega después de la última.\nconst nuevaColumna = columna.ultimo === undefined;\nconst indiceUltimo = nuevaColumna ? encabezados.length : columna.ultimo;\nconst letra = (indice) => {\n  let resultado = '';\n  for (let n = indice + 1; n > 0; n = Math.floor((n - 1) / 26)) resultado = String.fromCharCode(65 + ((n - 1) % 26)) + resultado;\n  return resultado;\n};\n\n// --- Fechas: de Sheets llegan como número de serie (días desde el 30/12/1899) o como texto ---\nconst aISO = (fecha) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(fecha);\nconst hoy = aISO(new Date());\nfunction fechaISO(valor) {\n  if (typeof valor === 'number' && valor > 20000 && valor < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(valor) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(valor);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})$/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\nconst montoTexto = (valor) =>\n  typeof valor === 'number'\n    ? '$ ' + valor.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(valor) ? 0 : 2, maximumFractionDigits: 2 })\n    : texto(valor);\n\nconst PAGADA = new Set(['pagada', 'pagado', 'paga', 'pago', 'cobrada', 'cobrado', 'saldada', 'saldado', 'cancelada', 'cancelado', 'anulada', 'anulado', 'si', 'ok']);\nconst diasAntes = Number(config.diasAntes) || 0;\nconst diasDespues = Math.max(1, Number(config.diasDespues) || 1);\nconst completar = (plantilla, datos) =>\n  String(plantilla ?? '')\n    .replace(/\\{cliente\\}/g, datos.cliente)\n    .replace(/\\{numero\\}/g, datos.numero)\n    .replace(/\\{monto\\}/g, datos.monto)\n    .replace(/\\{vencimiento\\}/g, datos.vencimiento);\n\nlet revisadas = 0;\nlet sinMail = 0;\nconst recordatorios = [];\nconst impagas = [];\nconst anotar = [];\n\nfilas.slice(1).forEach((fila, i) => {\n  const celda = (clave) => (columna[clave] === undefined ? '' : fila[columna[clave]]);\n  if (!fila.some((valor) => texto(valor) !== '')) return;\n  if (PAGADA.has(normalizar(celda('estado')))) return;\n  const vencimiento = fechaISO(celda('vencimiento'));\n  if (!vencimiento) return;\n  revisadas++;\n\n  // Cualquier anotación cuenta como recordatorio previo; «vencida», como el segundo.\n  const ultimo = normalizar(fila[indiceUltimo]);\n  const faltan = diasEntre(hoy, vencimiento);\n  let tipo = null;\n  if (!/vencid/.test(ultimo) && faltan <= -diasDespues) tipo = 'vencida';\n  else if (!ultimo && faltan >= 0 && faltan <= diasAntes) tipo = 'antes';\n  if (!tipo) return;\n\n  const datos = {\n    cliente: texto(celda('cliente')) || 'cliente',\n    numero: texto(celda('numero')),\n    monto: montoTexto(celda('monto')),\n    vencimiento: fechaTexto(vencimiento),\n  };\n  const mail = texto(celda('mail'));\n  const conMail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(mail);\n  const marca = `${hoy} · ${tipo === 'antes' ? 'antes del vencimiento' : 'vencida'}`;\n  const celdaUltimo = `${hoja}!${letra(indiceUltimo)}${i + 2}`;\n  const factura = datos.numero ? `la factura ${datos.numero}` : 'tu factura';\n\n  if (tipo === 'vencida') impagas.push({ ...datos, diasVencida: -faltan, conMail });\n  if (conMail) {\n    recordatorios.push({\n      tipo,\n      para: mail,\n      asunto: tipo === 'antes' ? `Recordatorio: ${factura} vence el ${datos.vencimiento}` : `Aviso: ${factura} está vencida`,\n      texto: completar(tipo === 'antes' ? config.texto : config.textoVencida, datos),\n      celda: celdaUltimo,\n      marca,\n      ...datos,\n    });\n  } else {\n    sinMail++;\n    // Sin mail no se le puede escribir al cliente; la vencida se avisa a la empresa una sola vez.\n    if (tipo === 'vencida') anotar.push({ range: celdaUltimo, values: [[`${marca} (sin mail del cliente)`]] });\n  }\n});\n\nreturn [\n  {\n    json: {\n      revisadas,\n      sinMail,\n      recordatorios,\n      impagas,\n      anotar,\n      encabezadoUltimo: nuevaColumna ? { range: `${hoja}!${letra(indiceUltimo)}1`, values: [['Último recordatorio']] } : null,\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000008",
+      "name": "¿Hay recordatorios para mandar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5e2b874-3d9a-4f1c-8e6b-000000000008",
+              "leftValue": "={{ $json.recordatorios.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000009",
+      "name": "Un mail por recordatorio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Un item por recordatorio, para mandarlos de a uno.\nreturn $input.first().json.recordatorios.map((recordatorio) => ({ json: recordatorio }));"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000010",
+      "name": "Mandar los recordatorios",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000011",
+      "name": "Resultado de los envíos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Cuáles salieron y cuáles no (el nodo de Gmail sigue aunque uno falle).\nconst enviados = [];\nconst fallidos = [];\n$input.all().forEach((item, i) => {\n  const recordatorio = $('Un mail por recordatorio').itemMatching(i).json;\n  (item.json.error ? fallidos : enviados).push(recordatorio);\n});\nreturn [{ json: { enviados, fallidos } }];"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000012",
+      "name": "Anotar y avisar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Qué anotar en «Último recordatorio» (solo lo que salió, así lo que falló se\n// reintenta mañana) y el aviso a la empresa de las facturas vencidas.\nconst plan = $('Qué recordar').first().json;\nconst envios = $('Resultado de los envíos').isExecuted\n  ? $('Resultado de los envíos').first().json\n  : { enviados: [], fallidos: [] };\n\nconst data = [\n  ...(plan.encabezadoUltimo ? [plan.encabezadoUltimo] : []),\n  ...envios.enviados.map((r) => ({ range: r.celda, values: [[r.marca]] })),\n  ...plan.anotar,\n];\n\nconst lineas = plan.impagas.map(\n  (f) =>\n    `• ${f.cliente}${f.numero ? ` — factura ${f.numero}` : ''} — ${f.monto} — venció el ${f.vencimiento} ` +\n    `(hace ${f.diasVencida} ${f.diasVencida === 1 ? 'día' : 'días'})` +\n    (f.conMail ? '' : ' — no tiene mail en la planilla: no le pudimos escribir'),\n);\nconst avisoTexto = [\n  plan.impagas.length === 1 ? 'Esta factura venció y sigue sin pagar:' : 'Estas facturas vencieron y siguen sin pagar:',\n  '',\n  ...lineas,\n  '',\n  'A los clientes con mail en la planilla ya les mandamos un recordatorio. Cuando las cobres, marcalas como «Pagada» en la planilla.',\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      hayQueAnotar: data.length > 0,\n      cuerpo: { valueInputOption: 'RAW', data },\n      impagas: plan.impagas.length,\n      avisoAsunto: plan.impagas.length === 1 ? 'Una factura vencida sigue sin pagar' : `${plan.impagas.length} facturas vencidas siguen sin pagar`,\n      avisoTexto,\n      enviados: envios.enviados.length,\n      fallidos: envios.fallidos.length,\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000013",
+      "name": "¿Hay que anotar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5e2b874-3d9a-4f1c-8e6b-000000000013",
+              "leftValue": "={{ $json.hayQueAnotar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000014",
+      "name": "Anotar los recordatorios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values:batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000015",
+      "name": "¿Hay facturas impagas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3120,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5e2b874-3d9a-4f1c-8e6b-000000000015",
+              "leftValue": "={{ $('Anotar y avisar').first().json.impagas > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000016",
+      "name": "Avisarte de las impagas",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.emailDuenio }}",
+        "subject": "={{ $('Anotar y avisar').first().json.avisoAsunto }}",
+        "emailType": "text",
+        "message": "={{ $('Anotar y avisar').first().json.avisoTexto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000017",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial.\nconst plan = $('Qué recordar').first().json;\nconst r = $('Anotar y avisar').first().json;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\nconst revisadas = plural(plan.revisadas, 'factura sin pagar revisada', 'facturas sin pagar revisadas');\nlet detalle;\nif (r.enviados + r.fallidos + r.impagas === 0) {\n  detalle = `${revisadas}: hoy no había que recordar nada.`;\n} else {\n  detalle = `${revisadas}. ${plural(r.enviados, 'recordatorio enviado', 'recordatorios enviados')}`;\n  if (r.impagas > 0) detalle += ` y ${plural(r.impagas, 'aviso de factura impaga', 'avisos de factura impaga')}`;\n  detalle += '.';\n}\nif (r.fallidos > 0) {\n  detalle += ` No pudimos mandar ${plural(r.fallidos, 'recordatorio', 'recordatorios')}: mañana lo volvemos a intentar.`;\n}\nif (plan.sinMail > 0) {\n  detalle += ` ${plural(plan.sinMail, 'factura no tiene', 'facturas no tienen')} el mail del cliente en la planilla.`;\n}\n\nreturn [{ json: { resultado: r.fallidos > 0 ? 'error' : 'ok', detalle } }];"
+      }
+    },
+    {
+      "id": "6a1d9e35-2c7b-4e8f-a4b1-000000000018",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todos los días a las 9": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla de facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla de facturas": {
+      "main": [
+        [
+          {
+            "node": "Elegir la pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer las facturas pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer las facturas pendientes": {
+      "main": [
+        [
+          {
+            "node": "Qué recordar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué recordar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay recordatorios para mandar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay recordatorios para mandar?": {
+      "main": [
+        [
+          {
+            "node": "Un mail por recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anotar y avisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un mail por recordatorio": {
+      "main": [
+        [
+          {
+            "node": "Mandar los recordatorios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar los recordatorios": {
+      "main": [
+        [
+          {
+            "node": "Resultado de los envíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de los envíos": {
+      "main": [
+        [
+          {
+            "node": "Anotar y avisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar y avisar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que anotar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que anotar?": {
+      "main": [
+        [
+          {
+            "node": "Anotar los recordatorios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Hay facturas impagas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar los recordatorios": {
+      "main": [
+        [
+          {
+            "node": "¿Hay facturas impagas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay facturas impagas?": {
+      "main": [
+        [
+          {
+            "node": "Avisarte de las impagas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisarte de las impagas": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}
