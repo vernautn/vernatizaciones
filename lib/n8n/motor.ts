@@ -1,0 +1,156 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { obtenerAutomatizacion } from "@/lib/catalogo";
+import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
+import { ErrorMotor, N8N_URL, n8n, type WorkflowN8n } from "./cliente";
+import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores } from "./plantillas";
+
+/*
+  Lo que las acciones del servidor usan para manejar los workflows de n8n.
+  Cada automatización activa de una empresa es un workflow armado desde su
+  plantilla. Las que todavía no tienen plantilla siguen guardándose solo en
+  la base, como en la etapa 2.
+*/
+
+export { ErrorMotor };
+
+const SECRETO = process.env.N8N_CALLBACK_SECRET ?? "";
+
+/** Endpoint de ejecuciones visto desde n8n (en Docker, esta PC es host.docker.internal). */
+const URL_CALLBACK =
+  process.env.N8N_CALLBACK_URL || "http://host.docker.internal:3000/api/n8n/ejecuciones";
+
+export const motorConfigurado = Boolean(N8N_URL && process.env.N8N_API_KEY && SECRETO);
+
+/** Si esta automatización la ejecuta n8n (o solo se guarda en la base). */
+export function usaMotor(tipo: string) {
+  const auto = obtenerAutomatizacion(tipo);
+  return Boolean(motorConfigurado && auto && plantillaDe(auto));
+}
+
+/**
+ * Ruta del webhook «Ejecutar ahora». Lleva una firma con el secreto, así nadie
+ * puede adivinarla sin guardar nada extra en la base.
+ */
+export function rutaEjecutarAhora(automatizacionId: string) {
+  const firma = createHmac("sha256", SECRETO).update(automatizacionId).digest("hex").slice(0, 32);
+  return `vz/${automatizacionId}/${firma}`;
+}
+
+function valoresDelMotor(): Valores {
+  return { "motor.callbackUrl": URL_CALLBACK, "motor.callbackSecreto": SECRETO };
+}
+
+/*
+  Un solo workflow, compartido, avisa al Historial cuando falla cualquier
+  ejecución (n8n lo llama solo: es el «Error workflow» de cada automatización).
+  Se crea la primera vez que hace falta y se actualiza una vez por proceso, por
+  si cambió la dirección o el secreto. Tiene que estar publicado: si no, n8n
+  no lo ejecuta ("is not active and cannot be executed").
+*/
+let idErrores: Promise<string> | null = null;
+
+function workflowDeErrores() {
+  idErrores ??= (async () => {
+    const cuerpo = rellenar(plantillaErrores, valoresDelMotor());
+    const { data } = await n8n.buscarWorkflows(cuerpo.name);
+    const existente = data.find((w) => w.name === cuerpo.name);
+    const id = existente
+      ? (await n8n.actualizarWorkflow(existente.id, cuerpo, true)).id
+      : (await n8n.crearWorkflow(cuerpo)).id;
+    await n8n.publicar(id);
+    return id;
+  })().catch((e) => {
+    idErrores = null;
+    throw e;
+  });
+  return idErrores;
+}
+
+export interface DatosWorkflow {
+  /** Id de la fila en automatizaciones_activas. */
+  id: string;
+  tipo: SlugAutomatizacion;
+  config: ConfigAutomatizacion;
+  estado: "activa" | "pausada";
+  /** Id del workflow en n8n, si ya existe. */
+  workflowId: string | null;
+  empresa: string;
+}
+
+async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
+  const auto = obtenerAutomatizacion(datos.tipo);
+  const plantilla = auto && plantillaDe(auto);
+  if (!auto || !plantilla) throw new Error(`No hay plantilla de n8n para «${datos.tipo}»`);
+
+  const workflow = rellenar(plantilla, {
+    ...valoresDelMotor(),
+    ...valoresDeConfig(auto, datos.config),
+    "automatizacion.id": datos.id,
+    "motor.webhookRuta": rutaEjecutarAhora(datos.id),
+  });
+  return {
+    ...workflow,
+    name: `${auto.titulo} · ${datos.empresa} · ${datos.id.slice(0, 8)}`,
+    settings: { ...workflow.settings, errorWorkflow: await workflowDeErrores() },
+  };
+}
+
+/**
+ * Deja el workflow en n8n igual a la configuración y al estado de la base:
+ * lo crea si no existe (o si lo borraron en n8n), lo actualiza y lo publica o
+ * despublica. Devuelve su id.
+ */
+export async function sincronizarWorkflow(datos: DatosWorkflow): Promise<string> {
+  const workflow = await armarWorkflow(datos);
+  const activa = datos.estado === "activa";
+
+  let workflowId = datos.workflowId;
+  if (workflowId) {
+    try {
+      await n8n.actualizarWorkflow(workflowId, workflow, activa);
+    } catch (e) {
+      if (!(e instanceof ErrorMotor && e.estado === 404)) throw e;
+      workflowId = null;
+    }
+  }
+  workflowId ??= (await n8n.crearWorkflow(workflow)).id;
+
+  if (activa) await n8n.publicar(workflowId);
+  else await despublicar(workflowId);
+  return workflowId;
+}
+
+/** Apaga el workflow. Si ya no existe en n8n, no hay nada que apagar. */
+export async function despublicar(workflowId: string) {
+  try {
+    await n8n.despublicar(workflowId);
+  } catch (e) {
+    if (!(e instanceof ErrorMotor && e.estado === 404)) throw e;
+  }
+}
+
+/** Para deshacer una activación que no se pudo guardar en la base. */
+export async function borrarWorkflow(workflowId: string) {
+  try {
+    await n8n.borrar(workflowId);
+  } catch (e) {
+    console.error("borrarWorkflow", e);
+  }
+}
+
+/** Dispara una ejecución ya mismo, sin esperar al horario. */
+export async function ejecutarAhora(automatizacionId: string) {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (e) {
+    throw new ErrorMotor(`n8n no responde en ${N8N_URL}`, undefined, { cause: e });
+  }
+  if (!respuesta.ok) {
+    throw new ErrorMotor(`n8n respondió ${respuesta.status} al ejecutar ahora`, respuesta.status);
+  }
+}

@@ -3,13 +3,17 @@
 /*
   Acciones que cambian datos sensibles. Corren en el servidor: verifican al
   usuario con su sesión, buscan su empresa y recién ahí escriben con la clave
-  secreta (filtrando siempre por esa empresa). En la etapa 3, acá se suman las
-  llamadas a n8n para crear, activar y desactivar los workflows.
+  secreta (filtrando siempre por esa empresa).
+
+  Las automatizaciones que ya tienen plantilla de n8n (lib/n8n) se crean,
+  publican y despublican en n8n antes de guardar el cambio en la base: si n8n
+  falla, la base no cambia y el usuario ve el error.
 */
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
+import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import type { ConfigAutomatizacion, Resultado } from "./tipos";
@@ -22,6 +26,14 @@ const ERROR_GENERAL = {
   error: "No pudimos guardar los cambios. Probá de nuevo en un rato.",
 } as const;
 const NO_ENCONTRADA = { ok: false, error: "No encontramos esa automatización." } as const;
+const YA_ACTIVA = {
+  ok: false,
+  error: "Esta automatización ya está activa. Podés editar su configuración desde Activas.",
+} as const;
+const ERROR_MOTOR = {
+  ok: false,
+  error: "No pudimos comunicarnos con el motor de automatizaciones. Probá de nuevo en un rato.",
+} as const;
 
 async function contexto(): Promise<Contexto | null> {
   const supabase = await supabaseServidor();
@@ -55,6 +67,16 @@ async function googleConectado(empresaId: string) {
   return Boolean(data?.conectada);
 }
 
+/** Para que en n8n se sepa de qué empresa es cada workflow. */
+async function nombreEmpresa(empresaId: string) {
+  const { data } = await supabaseAdmin()
+    .from("empresas")
+    .select("nombre")
+    .eq("id", empresaId)
+    .maybeSingle();
+  return data?.nombre ?? "Empresa";
+}
+
 export async function activarAutomatizacion(
   tipo: string,
   config: ConfigAutomatizacion,
@@ -71,29 +93,51 @@ export async function activarAutomatizacion(
     return { ok: false, error: "Primero conectá tu cuenta de Google." };
   }
 
-  const { data, error } = await supabaseAdmin()
+  const admin = supabaseAdmin();
+  const { data: existente } = await admin
     .from("automatizaciones_activas")
-    .insert({
-      empresa_id: ctx.empresaId,
-      tipo: auto.slug,
-      config: validada.config,
-      estado: "activa",
-      token_formulario: auto.slug === "seguimiento-clientes" ? randomBytes(16).toString("hex") : null,
-    })
     .select("id")
-    .single();
+    .eq("empresa_id", ctx.empresaId)
+    .eq("tipo", auto.slug)
+    .maybeSingle();
+  if (existente) return YA_ACTIVA;
+
+  // El id se elige acá porque el workflow de n8n lo necesita antes de guardar la fila.
+  const id = randomUUID();
+  let workflowId: string | null = null;
+  if (usaMotor(auto.slug)) {
+    try {
+      workflowId = await sincronizarWorkflow({
+        id,
+        tipo: auto.slug,
+        config: validada.config,
+        estado: "activa",
+        workflowId: null,
+        empresa: await nombreEmpresa(ctx.empresaId),
+      });
+    } catch (e) {
+      console.error("activarAutomatizacion (n8n)", e);
+      return ERROR_MOTOR;
+    }
+  }
+
+  const { error } = await admin.from("automatizaciones_activas").insert({
+    id,
+    empresa_id: ctx.empresaId,
+    tipo: auto.slug,
+    config: validada.config,
+    estado: "activa",
+    n8n_workflow_id: workflowId,
+    token_formulario: auto.slug === "seguimiento-clientes" ? randomBytes(16).toString("hex") : null,
+  });
 
   if (error) {
-    if (error.code === "23505") {
-      return {
-        ok: false,
-        error: "Esta automatización ya está activa. Podés editar su configuración desde Activas.",
-      };
-    }
+    if (workflowId) await borrarWorkflow(workflowId);
+    if (error.code === "23505") return YA_ACTIVA;
     console.error("activarAutomatizacion", error);
     return ERROR_GENERAL;
   }
-  return { ok: true, id: data.id };
+  return { ok: true, id };
 }
 
 export async function actualizarConfigAutomatizacion(
@@ -106,19 +150,41 @@ export async function actualizarConfigAutomatizacion(
 
   const { data: fila } = await admin
     .from("automatizaciones_activas")
-    .select("tipo")
+    .select("tipo, estado, n8n_workflow_id")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
     .maybeSingle();
   const auto = fila ? obtenerAutomatizacion(fila.tipo) : undefined;
-  if (!auto) return NO_ENCONTRADA;
+  if (!fila || !auto) return NO_ENCONTRADA;
 
   const validada = validarConfig(auto, aTexto(config));
   if (!validada.ok) return { ok: false, error: "Revisá los datos del formulario." };
 
+  // Si está en pausa y nunca llegó a n8n, el workflow se crea al reanudarla.
+  let workflowId = fila.n8n_workflow_id;
+  if (usaMotor(auto.slug) && (fila.estado === "activa" || workflowId)) {
+    try {
+      workflowId = await sincronizarWorkflow({
+        id,
+        tipo: auto.slug,
+        config: validada.config,
+        estado: fila.estado === "activa" ? "activa" : "pausada",
+        workflowId,
+        empresa: await nombreEmpresa(ctx.empresaId),
+      });
+    } catch (e) {
+      console.error("actualizarConfigAutomatizacion (n8n)", e);
+      return ERROR_MOTOR;
+    }
+  }
+
   const { error } = await admin
     .from("automatizaciones_activas")
-    .update({ config: validada.config, actualizada_el: new Date().toISOString() })
+    .update({
+      config: validada.config,
+      n8n_workflow_id: workflowId,
+      actualizada_el: new Date().toISOString(),
+    })
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId);
   if (error) {
@@ -135,23 +201,41 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
 
   const { data: fila } = await admin
     .from("automatizaciones_activas")
-    .select("tipo")
+    .select("tipo, config, n8n_workflow_id")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
     .maybeSingle();
-  if (!fila) return NO_ENCONTRADA;
+  const auto = fila ? obtenerAutomatizacion(fila.tipo) : undefined;
+  if (!fila || !auto) return NO_ENCONTRADA;
 
-  if (
-    estado === "activa" &&
-    obtenerAutomatizacion(fila.tipo)?.requiereGoogle &&
-    !(await googleConectado(ctx.empresaId))
-  ) {
+  if (estado === "activa" && auto.requiereGoogle && !(await googleConectado(ctx.empresaId))) {
     return { ok: false, error: "Para reanudarla, primero conectá tu cuenta de Google." };
+  }
+
+  let workflowId = fila.n8n_workflow_id;
+  if (usaMotor(auto.slug)) {
+    try {
+      if (estado === "activa") {
+        workflowId = await sincronizarWorkflow({
+          id,
+          tipo: auto.slug,
+          config: fila.config as ConfigAutomatizacion,
+          estado,
+          workflowId,
+          empresa: await nombreEmpresa(ctx.empresaId),
+        });
+      } else if (workflowId) {
+        await despublicar(workflowId);
+      }
+    } catch (e) {
+      console.error("cambiarEstado (n8n)", e);
+      return ERROR_MOTOR;
+    }
   }
 
   const { error } = await admin
     .from("automatizaciones_activas")
-    .update({ estado, actualizada_el: new Date().toISOString() })
+    .update({ estado, n8n_workflow_id: workflowId, actualizada_el: new Date().toISOString() })
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId);
   if (error) {
@@ -211,6 +295,20 @@ export async function desconectarGoogle(): Promise<Resultado> {
   const queUsanGoogle = automatizaciones
     .filter((a) => a.requiereGoogle)
     .map((a) => a.slug);
+
+  const { data: enN8n } = await admin
+    .from("automatizaciones_activas")
+    .select("n8n_workflow_id")
+    .eq("empresa_id", ctx.empresaId)
+    .eq("estado", "activa")
+    .in("tipo", queUsanGoogle)
+    .not("n8n_workflow_id", "is", null);
+  for (const { n8n_workflow_id } of enN8n ?? []) {
+    // Si n8n no contesta, igual se pausan en la base: sin Google, cada
+    // ejecución que se escape va a fallar y quedar como error en el Historial.
+    await despublicar(n8n_workflow_id!).catch((e) => console.error("desconectarGoogle (n8n)", e));
+  }
+
   const { error: errorPausa } = await admin
     .from("automatizaciones_activas")
     .update({ estado: "pausada", actualizada_el: new Date().toISOString() })

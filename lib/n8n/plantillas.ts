@@ -1,0 +1,107 @@
+import "server-only";
+import type { AutomatizacionCatalogo } from "@/lib/catalogo";
+import { idDeCarpeta, idDePlanilla, separarEmails } from "@/lib/catalogo/validacion";
+import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
+import avisarErrores from "@/n8n/templates/avisar-errores.json";
+import resumenDiario from "@/n8n/templates/resumen-diario.json";
+import type { WorkflowN8n } from "./cliente";
+
+/*
+  Las plantillas son workflows exportados de n8n con marcas %%dato%% en los
+  valores. Se completan recorriendo el JSON (nunca pegando texto en el JSON
+  crudo), así un dato con comillas no puede romperlo.
+
+  Reglas para escribir plantillas:
+  - Las marcas van en valores comunes, nunca en expresiones (textos que
+    empiezan con "=") ni en el código de un nodo Code: ahí un dato de la
+    empresa podría ejecutarse.
+  - Si el valor entero es una marca y el dato es un número, queda número.
+*/
+
+/** Plantillas disponibles, por el nombre de archivo que figura en el catálogo. */
+const porArchivo: Record<string, WorkflowN8n> = {
+  "resumen-diario.json": resumenDiario,
+};
+
+export const plantillaErrores: WorkflowN8n = avisarErrores;
+
+export function plantillaDe(auto: AutomatizacionCatalogo): WorkflowN8n | undefined {
+  return porArchivo[auto.plantillaN8n];
+}
+
+export type Valores = Record<string, string | number>;
+
+const MARCA = /%%([\w.]+)%%/g;
+const SOLO_MARCA = /^%%([\w.]+)%%$/;
+
+/**
+ * Datos de la configuración de la empresa, con nombres como
+ * config.hora, config.hora.numero, config.planillaVentas.id o
+ * config.destinatarios.lista.
+ */
+export function valoresDeConfig(auto: AutomatizacionCatalogo, config: ConfigAutomatizacion): Valores {
+  const valores: Valores = {};
+  for (const campo of auto.campos) {
+    const valor = config[campo.id] ?? "";
+    const clave = `config.${campo.id}`;
+    valores[clave] = valor;
+    const texto = String(valor);
+    switch (campo.tipo) {
+      case "planilla":
+        valores[`${clave}.id`] = idDePlanilla(texto) ?? "";
+        break;
+      case "carpeta":
+        valores[`${clave}.id`] = idDeCarpeta(texto) ?? "";
+        break;
+      case "hora":
+        valores[`${clave}.numero`] = Number(texto.slice(0, 2));
+        break;
+      case "emails":
+        valores[`${clave}.lista`] = separarEmails(texto).join(",");
+        break;
+    }
+  }
+  return valores;
+}
+
+/** Completa las marcas de una plantilla. Falla si falta algún dato. */
+export function rellenar(plantilla: WorkflowN8n, valores: Valores): WorkflowN8n {
+  const faltan = new Set<string>();
+
+  function completar(texto: string): string | number {
+    if (!texto.includes("%%")) return texto;
+    if (texto.startsWith("=")) {
+      throw new Error(`Plantilla inválida: hay una marca dentro de una expresión (${texto.slice(0, 80)})`);
+    }
+    const sola = texto.match(SOLO_MARCA);
+    if (sola) {
+      const valor = valores[sola[1]];
+      if (valor === undefined) faltan.add(sola[1]);
+      else if (typeof valor === "number") return valor;
+    }
+    const resultado = texto.replace(MARCA, (marca, clave: string) => {
+      const valor = valores[clave];
+      if (valor === undefined) {
+        faltan.add(clave);
+        return marca;
+      }
+      return String(valor);
+    });
+    // n8n toma como expresión cualquier texto que empiece con "=".
+    if (resultado.startsWith("=")) throw new Error("Un dato de la configuración empieza con «=».");
+    return resultado;
+  }
+
+  function recorrer(valor: unknown): unknown {
+    if (typeof valor === "string") return completar(valor);
+    if (Array.isArray(valor)) return valor.map(recorrer);
+    if (valor && typeof valor === "object") {
+      return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, recorrer(v)]));
+    }
+    return valor;
+  }
+
+  const resultado = recorrer(plantilla) as WorkflowN8n;
+  if (faltan.size) throw new Error(`Faltan datos para la plantilla: ${[...faltan].join(", ")}`);
+  return resultado;
+}

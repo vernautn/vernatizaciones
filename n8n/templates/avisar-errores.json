@@ -1,0 +1,50 @@
+{
+  "name": "vernatizaciones · avisar errores",
+  "nodes": [
+    {
+      "id": "0e7b9a51-3c2d-4f6e-8a1b-5c4d3e2f1a01",
+      "name": "Cuando falla una automatización",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "0e7b9a51-3c2d-4f6e-8a1b-5c4d3e2f1a02",
+      "name": "Registrar el error en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-vz-secreto", "value": "%%motor.callbackSecreto%%" }]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "n8n_workflow_id", "value": "={{ $json.workflow.id }}" },
+            { "name": "resultado", "value": "error" },
+            {
+              "name": "detalle",
+              "value": "={{ 'No se pudo completar el paso «' + ($json.execution.lastNodeExecuted || 'sin nombre') + '».' }}"
+            },
+            { "name": "n8n_ejecucion_id", "value": "={{ String($json.execution.id ?? '') }}" }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Cuando falla una automatización": {
+      "main": [[{ "node": "Registrar el error en el historial", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

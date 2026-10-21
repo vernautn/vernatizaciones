@@ -1,0 +1,81 @@
+{
+  "name": "Resumen diario del negocio",
+  "nodes": [
+    {
+      "id": "6f1d3c2a-5b7e-4c1a-9d2e-0a1b2c3d4e01",
+      "name": "Todos los días a la hora elegida",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [{ "triggerAtHour": "%%config.hora.numero%%" }]
+        }
+      }
+    },
+    {
+      "id": "6f1d3c2a-5b7e-4c1a-9d2e-0a1b2c3d4e02",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 200],
+      "webhookId": "%%automatizacion.id%%",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "6f1d3c2a-5b7e-4c1a-9d2e-0a1b2c3d4e03",
+      "name": "Armar el resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [260, 100],
+      "parameters": {
+        "jsCode": "// Provisorio (etapa 3, primer paso): todavía no lee las planillas ni manda el mail.\nconst hora = new Date().toLocaleTimeString('es-AR', {\n  hour: '2-digit',\n  minute: '2-digit',\n  hourCycle: 'h23',\n  timeZone: 'America/Argentina/Buenos_Aires',\n});\nreturn [\n  {\n    json: {\n      detalle: `Prueba del motor: se ejecutó a las ${hora}. Todavía no lee las planillas ni manda el mail.`,\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "6f1d3c2a-5b7e-4c1a-9d2e-0a1b2c3d4e04",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 100],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-vz-secreto", "value": "%%motor.callbackSecreto%%" }]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "automatizacion_id", "value": "%%automatizacion.id%%" },
+            { "name": "resultado", "value": "ok" },
+            { "name": "detalle", "value": "={{ $json.detalle }}" },
+            { "name": "n8n_ejecucion_id", "value": "={{ $execution.id }}" }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Todos los días a la hora elegida": {
+      "main": [[{ "node": "Armar el resumen", "type": "main", "index": 0 }]]
+    },
+    "Ejecutar ahora": {
+      "main": [[{ "node": "Armar el resumen", "type": "main", "index": 0 }]]
+    },
+    "Armar el resumen": {
+      "main": [[{ "node": "Registrar en el historial", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}
