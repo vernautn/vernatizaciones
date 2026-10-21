@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   }
 
   const admin = supabaseAdmin();
-  const consulta = admin.from("automatizaciones_activas").select("id, empresa_id");
+  const consulta = admin.from("automatizaciones_activas").select("id, empresa_id, tipo");
   const { data: automatizacion } = await (datos.data.automatizacion_id
     ? consulta.eq("id", datos.data.automatizacion_id)
     : consulta.eq("n8n_workflow_id", datos.data.n8n_workflow_id!)
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   const fecha = new Date().toISOString();
   const detalle =
     datos.data.resultado === "error" && datos.data.paso
-      ? detalleDeError(datos.data.paso, datos.data.error ?? "")
+      ? detalleDeError(automatizacion.tipo, datos.data.paso, datos.data.error ?? "")
       : datos.data.detalle;
   const n8nEjecucionId = datos.data.n8n_ejecucion_id || null;
 

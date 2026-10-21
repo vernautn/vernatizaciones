@@ -11,12 +11,14 @@ function urlFormulario(token: string) {
   return `${base}/api/formularios/${token}`;
 }
 
+// «sitio_web» es una trampa para robots: queda oculto y vacío (ver app/api/formularios).
 function snippet(url: string) {
   return `<form action="${url}" method="POST">
-  <label>Nombre <input name="nombre" required></label>
+  <label>Nombre <input name="nombre" required maxlength="120"></label>
   <label>Email <input name="email" type="email" required></label>
-  <label>Teléfono <input name="telefono" type="tel"></label>
-  <label>Mensaje <textarea name="mensaje"></textarea></label>
+  <label>Teléfono <input name="telefono" type="tel" maxlength="40"></label>
+  <label>Mensaje <textarea name="mensaje" maxlength="3000"></textarea></label>
+  <input name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
   <button type="submit">Enviar</button>
 </form>`;
 }
@@ -56,7 +58,8 @@ export function FormularioWeb({ token, pendiente }: { token: string; pendiente: 
           campos tienen que llamarse <code className="rounded bg-fondo px-1">nombre</code>,{" "}
           <code className="rounded bg-fondo px-1">email</code>,{" "}
           <code className="rounded bg-fondo px-1">telefono</code> y{" "}
-          <code className="rounded bg-fondo px-1">mensaje</code>.
+          <code className="rounded bg-fondo px-1">mensaje</code> (nombre y email son obligatorios). Al
+          enviarlo, la persona ve una página de «¡Gracias por escribir!».
         </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <code className="block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-control border border-borde bg-fondo px-3 py-2.5 text-xs">

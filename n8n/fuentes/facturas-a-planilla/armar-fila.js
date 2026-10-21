@@ -38,12 +38,16 @@ const valores = {
   asunto: contexto.asunto,
 };
 const columna = (titulo) => Object.keys(ALIAS).find((clave) => ALIAS[clave].includes(normalizar(titulo)));
+// Se carga «como si lo escribiera el usuario» (para que fechas y montos sean
+// fechas y números): un texto del PDF que empiece con =, +, - o @ se tomaría
+// como fórmula. El apóstrofo adelante lo deja como texto.
+const comoTexto = (valor) => (typeof valor === 'string' && /^[=+\-@]/.test(valor) ? `'${valor}` : valor);
 
 const vacia = contexto.encabezados.length === 0;
 // Si los títulos no se parecen a ninguno conocido, se carga en el orden de la planilla modelo.
 const reconocidos = contexto.encabezados.filter((t) => columna(t)).length;
 const titulos = vacia || reconocidos < 2 ? MODELO : contexto.encabezados;
-const fila = titulos.map((titulo) => valores[columna(titulo)] ?? '');
+const fila = titulos.map((titulo) => comoTexto(valores[columna(titulo)] ?? ''));
 
 return {
   json: {

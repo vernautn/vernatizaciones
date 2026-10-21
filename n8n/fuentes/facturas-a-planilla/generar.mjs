@@ -8,77 +8,23 @@
 // carpetas en Drive → por cada PDF: Gemini lo lee → se guarda en Drive → se
 // carga la fila → se anota en el Historial. Lo que falla en una factura no
 // frena a las demás: se anota como error y el mail queda procesado.
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  a, alWeb, armador, config, consulta, cred, cuerpoJson, deAUno, enCadena, google, reintentar, revisar, salidas,
+} from "../comun.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const codigo = (archivo) => readFileSync(join(aqui, archivo), "utf8").trim();
 const destino = process.argv[2] ?? join(aqui, "..", "..", "templates", "facturas-a-planilla.json");
 
 // Gemini (API generateContent). Cambiar de modelo es cambiar esta línea.
 const MODELO_IA = "gemini-3.1-flash-lite";
 
-let n = 0;
-let y = 0;
-const nodo = (name, type, typeVersion, x, parameters, extra = {}) => ({
-  id: `7c4e2a91-3b5d-4f6e-8a1c-${String(++n).padStart(12, "0")}`,
-  name,
-  type,
-  typeVersion,
-  position: [x, extra.y ?? y],
-  parameters,
-  ...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== "y")),
-});
-const codigoNodo = (name, x, archivo, porItem = false, extra = {}) =>
-  nodo(name, "n8n-nodes-base.code", 2, x, { ...(porItem ? { mode: "runOnceForEachItem" } : {}), jsCode: codigo(archivo) }, extra);
-const si = (name, x, condicion, extra = {}) =>
-  nodo(name, "n8n-nodes-base.if", 2.2, x, {
-    conditions: {
-      options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 },
-      conditions: [
-        {
-          id: `3f1d8b62-9c4a-4e7d-b5a0-${String(n + 1).padStart(12, "0")}`,
-          leftValue: condicion,
-          rightValue: "",
-          operator: { type: "boolean", operation: "true", singleValue: true },
-        },
-      ],
-      combinator: "and",
-    },
-    options: {},
-  }, extra);
-
-const reintentar = { retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 };
-const deAUno = (ms) => ({ batching: { batch: { batchSize: 1, batchInterval: ms } } });
-const config = (campo) => `$('Datos de la configuración').first().json.${campo}`;
-const cred = {
-  gmail: { gmailOAuth2: { id: "%%google.credencialGmail%%", name: "Gmail" } },
-  sheets: { googleSheetsOAuth2Api: { id: "%%google.credencialSheets%%", name: "Google Sheets" } },
-  drive: { googleDriveOAuth2Api: { id: "%%google.credencialDrive%%", name: "Google Drive" } },
-  ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
-};
-const google = (tipo, metodo, url, extra = {}) => ({
-  method: metodo,
-  url,
-  authentication: "predefinedCredentialType",
-  nodeCredentialType: { gmail: "gmailOAuth2", sheets: "googleSheetsOAuth2Api", drive: "googleDriveOAuth2Api" }[tipo],
-  ...extra,
-  options: extra.options ?? {},
-});
-const consulta = (pares) => ({
-  sendQuery: true,
-  queryParameters: { parameters: Object.entries(pares).map(([name, value]) => ({ name, value })) },
-});
-const cuerpoJson = (expresion) => ({ sendBody: true, specifyBody: "json", jsonBody: expresion });
-const alWeb = (url, campos) => ({
-  method: "POST",
-  url,
-  sendHeaders: true,
-  headerParameters: { parameters: [{ name: "x-vz-secreto", value: "%%motor.callbackSecreto%%" }] },
-  sendBody: true,
-  bodyParameters: { parameters: Object.entries(campos).map(([name, value]) => ({ name, value })) },
-  options: {},
+const { nodo, fila, codigoNodo, si, datos } = armador(aqui, {
+  prefijoNodos: "7c4e2a91-3b5d-4f6e-8a1c",
+  prefijoCondiciones: "3f1d8b62-9c4a-4e7d-b5a0",
+  prefijoAsignaciones: "9b2f6d14-7e3a-4c8b-a1d5",
 });
 
 // --- Disparadores y configuración ---
@@ -92,26 +38,16 @@ const nodos = [
     responseMode: "onReceived",
     options: {},
   }, { y: 200, webhookId: "%%automatizacion.id%%" }),
-  nodo("Datos de la configuración", "n8n-nodes-base.set", 3.4, 240, {
-    assignments: {
-      assignments: [
-        ["automatizacionId", "%%automatizacion.id%%", "string"],
-        ["desde", "%%automatizacion.desde%%", "number"],
-        ["etiqueta", "%%config.etiquetaGmail%%", "string"],
-        ["remitentes", "%%config.remitentes.lista%%", "string"],
-        ["planilla", "%%config.planillaGastos.id%%", "string"],
-        ["gid", "%%config.planillaGastos.gid%%", "string"],
-      ].map(([name, value, type], i) => ({
-        id: `9b2f6d14-7e3a-4c8b-a1d5-${String(i + 1).padStart(12, "0")}`,
-        name,
-        value,
-        type,
-      })),
-    },
-    options: {},
-  }, { y: 100 }),
+  datos(240, [
+    ["automatizacionId", "%%automatizacion.id%%", "string"],
+    ["desde", "%%automatizacion.desde%%", "number"],
+    ["etiqueta", "%%config.etiquetaGmail%%", "string"],
+    ["remitentes", "%%config.remitentes.lista%%", "string"],
+    ["planilla", "%%config.planillaGastos.id%%", "string"],
+    ["gid", "%%config.planillaGastos.gid%%", "string"],
+  ], { y: 100 }),
 ];
-y = 100;
+fila(100);
 
 // --- Buscar mails nuevos ---
 nodos.push(
@@ -128,7 +64,7 @@ nodos.push(
 );
 
 // --- Una vez por vuelta: la planilla y las carpetas ---
-y = 400;
+fila(400);
 nodos.push(
   nodo("Leer la planilla de gastos", "n8n-nodes-base.httpRequest", 4.2, 0,
     google("sheets", "GET", `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("planilla")} }}`, {
@@ -166,7 +102,7 @@ nodos.push(
 );
 
 // --- Por cada mail y cada PDF ---
-y = 700;
+fila(700);
 nodos.push(
   nodo("Leer el mail", "n8n-nodes-base.httpRequest", 4.2, 0,
     google("gmail", "GET", "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $json.mensajeId }}", {
@@ -223,18 +159,15 @@ nodos.push(
 );
 
 // --- Conexiones ---
-const a = (...destinos) => destinos.map((node) => ({ node, type: "main", index: 0 }));
-const salidas = (...ramas) => ({ main: ramas });
 const connections = {
   "Cada 10 minutos": salidas(a("Datos de la configuración")),
   "Ejecutar ahora": salidas(a("Datos de la configuración")),
 };
-const cadena = [
+enCadena(connections, [
   "Datos de la configuración", "Armar la búsqueda", "Buscar facturas en Gmail", "Mails encontrados",
   "Filtrar las ya cargadas", "¿Hay facturas nuevas?", "Leer la planilla de gastos", "Elegir la pestaña",
   "Leer los encabezados", "Buscar las carpetas en Drive", "Carpetas", "¿Falta la carpeta Facturas?",
-];
-cadena.slice(0, -1).forEach((nombre, i) => (connections[nombre] = salidas(a(cadena[i + 1]))));
+]);
 Object.assign(connections, {
   // IF: salida 0 = sí, salida 1 = no.
   "¿Falta la carpeta Facturas?": salidas(a("Crear la carpeta Facturas"), a("Carpeta Facturas lista")),
@@ -259,14 +192,7 @@ Object.assign(connections, {
   "Armar el aviso": salidas(a("Registrar en el historial")),
 });
 
-// Ninguna expresión puede llevar una marca %%…%% (ver lib/n8n/plantillas.ts).
-for (const x of nodos) {
-  const texto = JSON.stringify(x.parameters);
-  if (/"=[^"]*%%/.test(texto)) throw new Error(`Marca dentro de una expresión en «${x.name}»`);
-}
-for (const nombre of Object.keys(connections)) {
-  if (!nodos.some((x) => x.name === nombre)) throw new Error(`Conexión desde un nodo que no existe: ${nombre}`);
-}
+revisar(nodos, connections);
 
 const plantilla = {
   name: "Facturas recibidas a planilla",

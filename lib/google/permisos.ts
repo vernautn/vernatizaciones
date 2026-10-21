@@ -27,6 +27,10 @@ export const PERMISOS_BASE: Alcance[] = [ALCANCES.verPlanillas, ALCANCES.enviarM
 /** Los que agrega cada automatización (se piden al activarla). */
 const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "facturas-a-planilla": [ALCANCES.leerMails, ALCANCES.editarPlanillas, ALCANCES.archivosDeLaApp],
+  // Guarda cada contacto en la planilla de clientes.
+  "seguimiento-clientes": [ALCANCES.editarPlanillas],
+  // Anota en la planilla cuándo mandó cada recordatorio, para no repetirlo.
+  "recordatorio-cobros": [ALCANCES.editarPlanillas],
 };
 
 /** Un permiso más amplio también cubre al más chico. */
@@ -37,7 +41,7 @@ const CUBIERTO_POR: Partial<Record<Alcance, Alcance>> = {
 /** Cómo se lo explicamos a la empresa. */
 export const DESCRIPCION: Record<Alcance, string> = {
   [ALCANCES.verPlanillas]: "ver tus planillas",
-  [ALCANCES.editarPlanillas]: "cargar filas en tu planilla de gastos",
+  [ALCANCES.editarPlanillas]: "cargar datos en las planillas que configures",
   [ALCANCES.enviarMails]: "enviar mails en tu nombre",
   [ALCANCES.leerMails]: "leer los mails de tus proveedores para encontrar las facturas",
   [ALCANCES.archivosDeLaApp]: "guardar los PDF en una carpeta que creamos en tu Drive",

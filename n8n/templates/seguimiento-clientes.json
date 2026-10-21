@@ -1,0 +1,515 @@
+{
+  "name": "Seguimiento de clientes nuevos",
+  "nodes": [
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000001",
+      "name": "Nuevo contacto",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000002",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000001",
+              "name": "planilla",
+              "value": "%%config.planillaClientes.id%%",
+              "type": "string"
+            },
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000002",
+              "name": "gid",
+              "value": "%%config.planillaClientes.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000003",
+              "name": "emailVendedor",
+              "value": "%%config.emailVendedor%%",
+              "type": "string"
+            },
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000004",
+              "name": "asunto",
+              "value": "%%config.asuntoBienvenida%%",
+              "type": "string"
+            },
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000005",
+              "name": "texto",
+              "value": "%%config.textoBienvenida%%",
+              "type": "string"
+            },
+            {
+              "id": "2e9a7c43-5b1d-4f8e-b6c2-000000000006",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000003",
+      "name": "Datos del contacto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Los datos que llegaron del formulario (la web ya los validó) y los dos mails\n// armados: el aviso al vendedor y la bienvenida al contacto.\nconst { body = {} } = $input.first().json;\nconst config = $('Datos de la configuración').first().json;\n\nconst linea = (valor, maximo) => String(valor ?? '').replace(/\\s+/g, ' ').trim().slice(0, maximo);\nconst nombre = linea(body.nombre, 120);\nconst email = linea(body.email, 200);\nconst telefono = linea(body.telefono, 40);\nconst mensaje = String(body.mensaje ?? '').trim().slice(0, 3000);\nif (!nombre || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {\n  throw new Error('vz: Llegó un contacto sin nombre o sin un mail válido, y no se pudo guardar.');\n}\n\nconst empresa = String(config.empresa ?? '');\nconst completar = (texto) => String(texto ?? '').replace(/\\{nombre\\}/g, nombre).replace(/\\{empresa\\}/g, empresa);\nconst fecha = new Intl.DateTimeFormat('sv-SE', {\n  timeZone: 'America/Argentina/Buenos_Aires',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n}).format(new Date());\n\nconst aviso = [\n  'Llegó un cliente nuevo desde el formulario de tu web:',\n  '',\n  `Nombre: ${nombre}`,\n  `Mail: ${email}`,\n  `Teléfono: ${telefono || '(no lo dejó)'}`,\n  'Mensaje:',\n  mensaje || '(sin mensaje)',\n  '',\n  'Respondé este mail para escribirle directamente.',\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      nombre,\n      email,\n      telefono,\n      mensaje,\n      fecha,\n      asuntoAviso: `Cliente nuevo: ${nombre}`,\n      aviso,\n      asuntoBienvenida: completar(config.asunto),\n      bienvenida: completar(config.texto),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000004",
+      "name": "Avisar al vendedor",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.emailVendedor }}",
+        "subject": "={{ $json.asuntoAviso }}",
+        "emailType": "text",
+        "message": "={{ $json.aviso }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.email }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000005",
+      "name": "Leer la planilla de clientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties(sheetId,title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000006",
+      "name": "Elegir la pestaña",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La pestaña donde se guardan los contactos: la del link (#gid=…), una que se\n// llame «Clientes» o la primera.\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\n\nconst hojas = ($input.first().json.sheets ?? []).map((hoja) => hoja.properties ?? {});\nconst gid = String($('Datos de la configuración').first().json.gid ?? '');\nconst hoja =\n  (gid && hojas.find((h) => String(h.sheetId) === gid)) ||\n  hojas.find((h) => normalizar(h.title).includes('cliente')) ||\n  hojas[0];\nif (!hoja) throw new Error('vz: La planilla de clientes no tiene ninguna pestaña.');\n\n// En la notación A1 el nombre va entre comillas simples (y las de adentro, duplicadas).\nreturn [{ json: { hoja: `'${String(hoja.title).replace(/'/g, \"''\")}'` } }];"
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000007",
+      "name": "Leer los encabezados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!1:1') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000008",
+      "name": "Armar la fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La fila para la planilla de clientes, siguiendo los títulos de sus columnas.\n// Si la planilla está vacía, primero los títulos. Se carga como texto tal cual\n// (RAW): así, lo que alguien escriba en el formulario nunca se toma como fórmula.\nconst MODELO = ['Fecha', 'Nombre', 'Email', 'Teléfono', 'Mensaje'];\nconst ALIAS = {\n  fecha: ['fecha', 'fecha y hora', 'cuando', 'dia'],\n  nombre: ['nombre', 'nombre y apellido', 'cliente', 'contacto'],\n  email: ['email', 'mail', 'correo', 'e-mail'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  mensaje: ['mensaje', 'consulta', 'comentario', 'comentarios'],\n};\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst columna = (titulo) => Object.keys(ALIAS).find((clave) => ALIAS[clave].includes(normalizar(titulo)));\n\nconst contacto = $('Datos del contacto').first().json;\nconst { hoja } = $('Elegir la pestaña').first().json;\nconst encabezados = $input.first().json.values?.[0] ?? [];\n\nconst vacia = encabezados.length === 0;\n// Si los títulos no se parecen a ninguno conocido, se carga en el orden de la planilla modelo.\nconst titulos = vacia || encabezados.filter((t) => columna(t)).length < 2 ? MODELO : encabezados;\nconst fila = titulos.map((titulo) => contacto[columna(titulo)] ?? '');\n\nreturn [{ json: { hoja, cuerpo: { values: vacia ? [MODELO, fila] : [fila] } } }];"
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000009",
+      "name": "Guardar en la planilla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1') + ':append' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000010",
+      "name": "La planilla falló",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// No se pudo leer o escribir la planilla de clientes. Se sigue igual: el\n// vendedor ya tiene el contacto y la persona igual recibe la bienvenida.\nreturn [{ json: { planillaFallo: true, paso: $prevNode.name } }];"
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000011",
+      "name": "Mandar la bienvenida",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2160,
+        100
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos del contacto').first().json.email }}",
+        "subject": "={{ $('Datos del contacto').first().json.asuntoBienvenida }}",
+        "emailType": "text",
+        "message": "={{ $('Datos del contacto').first().json.bienvenida }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000012",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial.\nconst { nombre, email } = $('Datos del contacto').first().json;\nconst planillaFallo = $('La planilla falló').isExecuted;\n\nreturn [\n  {\n    json: {\n      resultado: planillaFallo ? 'error' : 'ok',\n      detalle: planillaFallo\n        ? `Cliente nuevo: ${nombre} (${email}). Le avisamos al vendedor y le mandamos la bienvenida, pero no pudimos guardarlo en tu planilla de clientes: revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.`\n        : `Cliente nuevo: ${nombre} (${email}). Guardado en la planilla, bienvenida enviada y vendedor avisado.`,\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "4b8e1f27-6c3d-4a9b-9e2f-000000000013",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Nuevo contacto": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Datos del contacto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del contacto": {
+      "main": [
+        [
+          {
+            "node": "Avisar al vendedor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al vendedor": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla de clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla de clientes": {
+      "main": [
+        [
+          {
+            "node": "Elegir la pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "La planilla falló",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer los encabezados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer los encabezados": {
+      "main": [
+        [
+          {
+            "node": "Armar la fila",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "La planilla falló",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar la fila": {
+      "main": [
+        [
+          {
+            "node": "Guardar en la planilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en la planilla": {
+      "main": [
+        [
+          {
+            "node": "Mandar la bienvenida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "La planilla falló",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "La planilla falló": {
+      "main": [
+        [
+          {
+            "node": "Mandar la bienvenida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar la bienvenida": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

@@ -6,11 +6,11 @@ export const capacidades = {
    * Automatizaciones que n8n ya ejecuta (tienen plantilla en n8n/templates,
    * ver lib/n8n/plantillas.ts). Las demás se guardan y esperan su etapa.
    */
-  motor: ["resumen-diario", "facturas-a-planilla"] as readonly SlugAutomatizacion[],
+  motor: ["resumen-diario", "facturas-a-planilla", "seguimiento-clientes"] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
-  /** El link del formulario web recibe datos (etapa 4). */
-  formularioWeb: false,
+  /** El link del formulario web recibe datos (app/api/formularios). */
+  formularioWeb: true,
 } as const;
 
 /** Si esta automatización ya se ejecuta de verdad. */

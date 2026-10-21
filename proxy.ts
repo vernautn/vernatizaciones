@@ -10,7 +10,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo menos archivos estáticos, imágenes, el callback de n8n y las planillas modelo.
-    "/((?!_next/static|_next/image|favicon.ico|api/n8n|planillas-modelo|.*\\.(?:svg|png|jpg|jpeg|gif|webp|csv)$).*)",
+    // Todo menos archivos estáticos, imágenes, los endpoints de n8n y de los
+    // formularios web (no usan sesión) y las planillas modelo.
+    "/((?!_next/static|_next/image|favicon.ico|api/n8n|api/formularios|planillas-modelo|.*\\.(?:svg|png|jpg|jpeg|gif|webp|csv)$).*)",
   ],
 };

@@ -5,6 +5,7 @@ import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
 import avisarErrores from "@/n8n/templates/avisar-errores.json";
 import facturasAPlanilla from "@/n8n/templates/facturas-a-planilla.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
+import seguimientoClientes from "@/n8n/templates/seguimiento-clientes.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -23,6 +24,7 @@ import type { WorkflowN8n } from "./cliente";
 const porArchivo: Record<string, WorkflowN8n> = {
   "resumen-diario.json": resumenDiario,
   "facturas-a-planilla.json": facturasAPlanilla,
+  "seguimiento-clientes.json": seguimientoClientes,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

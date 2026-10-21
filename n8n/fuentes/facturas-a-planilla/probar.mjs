@@ -215,6 +215,14 @@ prueba("fila: sigue el orden de las columnas de la planilla", () => {
   });
   assert.deepEqual(json.cuerpo.values, [[184250, "Los Andes: SRL/Norte", "", "Factura B 0003-00012345", "2026-10-29", "https://drive.google.com/file/d/F1/view"]]);
 });
+prueba("fila: un texto que parece fórmula queda como texto", () => {
+  const [{ json }] = correr("armar-fila.js", {
+    porItem: true,
+    entrada: items({ id: "F1" }),
+    nodos: { "Datos de la factura": items({ ...datosFactura, encabezados: ["Proveedor", "Monto"], factura: { ...factura, proveedor: "=HYPERLINK(\"x\")", monto: -10 } }) },
+  });
+  assert.deepEqual(json.cuerpo.values, [["'=HYPERLINK(\"x\")", -10]]);
+});
 prueba("fila: títulos desconocidos usan el orden de la planilla modelo", () => {
   const [{ json }] = correr("armar-fila.js", {
     porItem: true,

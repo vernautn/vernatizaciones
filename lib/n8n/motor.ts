@@ -112,6 +112,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     ...credenciales,
     "automatizacion.id": datos.id,
     "automatizacion.desde": Math.floor(Date.parse(datos.creadaEl) / 1000),
+    "empresa.nombre": datos.empresa,
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
   return {
@@ -180,15 +181,20 @@ export async function borrarWorkflow(workflowId: string) {
 }
 
 /**
- * Dispara una ejecución ya mismo, sin esperar al horario. Justo después de
- * publicar, el webhook tarda un momento en quedar registrado (responde 404).
+ * Dispara una ejecución ya mismo, sin esperar al horario (o con datos, como
+ * un contacto del formulario web). Justo después de publicar, el webhook
+ * tarda un momento en quedar registrado (responde 404).
  */
-export async function ejecutarAhora(automatizacionId: string) {
+export async function ejecutarAhora(automatizacionId: string, datos?: Record<string, string>) {
   const url = `${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`;
   for (let intento = 1; ; intento++) {
     let respuesta: Response;
     try {
-      respuesta = await fetch(url, { method: "POST", signal: AbortSignal.timeout(15_000) });
+      respuesta = await fetch(url, {
+        method: "POST",
+        ...(datos ? { headers: { "content-type": "application/json" }, body: JSON.stringify(datos) } : {}),
+        signal: AbortSignal.timeout(15_000),
+      });
     } catch (e) {
       throw new ErrorMotor(`n8n no responde en ${N8N_URL}`, undefined, { cause: e });
     }
