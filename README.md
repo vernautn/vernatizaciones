@@ -2,7 +2,7 @@
 
 Plataforma web para que una pyme elija automatizaciones de un catálogo, las pruebe con datos de ejemplo y las active, sin saber programar. Toda la interfaz está en español rioplatense.
 
-> **Estado actual: Versión 3 + etapa 4 en curso.** Login y datos en **Supabase** con RLS, motor **n8n** en Docker y conexión **real con Google**. Funcionan de punta a punta el **Resumen diario** (planillas → resumen con IA → Gmail) y **Facturas recibidas a planilla** (Gmail → IA lee el PDF → Drive → planilla de gastos). Seguimiento de clientes nuevos y Recordatorio de cobros se pueden activar y configurar, pero todavía no se ejecutan.
+> **Estado actual: Versión 4 (etapa 4).** Login y datos en **Supabase** con RLS, motor **n8n** en Docker y conexión **real con Google**. Las cuatro automatizaciones funcionan de punta a punta: **Resumen diario** (planillas → resumen con IA → Gmail), **Facturas recibidas a planilla** (Gmail → IA lee el PDF → Drive → planilla de gastos), **Seguimiento de clientes nuevos** (formulario de la web → aviso al vendedor → planilla → bienvenida) y **Recordatorio de cobros** (planilla de facturas → recordatorios a los clientes → aviso de impagas). Para clientes reales falta publicar la app de Google (verificación, y para Facturas la auditoría paga de Gmail) y subirla a un servidor.
 
 ## Requisitos
 
@@ -125,6 +125,25 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 6. En menos de 10 minutos (o enseguida con `scripts/ejecutar-ahora.mjs`) aparece la fila en la planilla, el PDF en Drive en «Facturas recibidas / AAAA-MM» y «Factura de … cargada en tu planilla y guardada en Drive» en el Historial. Si la volvés a disparar, no la carga de nuevo.
 7. Con `node scripts/factura-de-prueba.mjs catalogo.pdf catalogo` podés probar un PDF que no es factura: queda «Salteamos … no parece una factura».
 
+## Cómo probar Seguimiento de clientes nuevos
+
+1. Creá una planilla vacía para los clientes y copiá su link.
+2. **Automatizaciones → Seguimiento de clientes nuevos → Activar**: el link, el mail del vendedor y los textos de la bienvenida (con `{nombre}` y `{empresa}`). Pide permiso para editar planillas si la empresa todavía no lo dio.
+3. En **Activas → Formulario para tu web** están el link y el código del formulario. Para probarlo sin una web, mandá un contacto como lo haría el formulario (el token es el del link):
+
+   ```bash
+   curl -X POST http://localhost:3000/api/formularios/TOKEN -d "nombre=Lucía Fernández" -d "email=tu-mail@gmail.com" -d "telefono=11 5555-0142" -d "mensaje=Quiero un presupuesto"
+   ```
+
+4. Le llega al vendedor «Cliente nuevo: …» (respondiéndolo, le escribe al contacto), al contacto la bienvenida con el nombre de la empresa como remitente, aparece la fila en la planilla (con los títulos si estaba vacía) y el Historial lo anota. Un formulario HTML vuelve a la página «¡Gracias por escribir!».
+
+## Cómo probar Recordatorio de cobros
+
+1. Armá una planilla de facturas pendientes con las columnas de la planilla modelo (`Número | Cliente | Mail del cliente | Monto | Vencimiento | Estado`). Para probar, usá tu mail como mail de los clientes y fechas como `=TODAY()+2` (por vencer) o `=TODAY()-7` (vencida).
+2. **Automatizaciones → Recordatorio de cobros → Activar**: el link, los días antes y después del vencimiento, los dos textos y tu mail.
+3. Corre todos los días a las 9; para no esperar, `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`.
+4. Llega un recordatorio por cada factura que vence dentro de los «días antes» y uno por cada vencida hace «días después» o más; a vos, un aviso con las vencidas. En la columna «Último recordatorio» (si no estaba, se agrega) queda qué se mandó y cuándo: si la volvés a disparar, no repite. Las marcadas «Pagada» se saltean.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -142,6 +161,7 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 | `node --env-file=.env.local scripts/ejecutar-ahora.mjs <id>` | Dispara una automatización activa sin esperar su horario (el id está en **Table Editor → automatizaciones_activas**). |
 | `node --env-file=.env.local scripts/link-acceso-prueba.mjs <mail>` | Link de un solo uso para entrar con un usuario de prueba (`…@example.com`) sin contraseña. |
 | `node scripts/factura-de-prueba.mjs [destino.pdf] [factura\|catalogo]` | Genera una factura B inventada con fecha de hoy (o un catálogo, que no es factura) para probar Facturas. |
+| `node --env-file=.env.local scripts/sincronizar-workflows.mjs` | Vuelve a armar todos los workflows de n8n desde las plantillas actuales (con la web levantada). Correrlo después de cambiar una plantilla. |
 
 ## Cómo está armado
 
@@ -154,6 +174,9 @@ app/                       pantallas (App Router)
   auth/confirmar/          destino del link del mail de confirmación
   api/n8n/ejecuciones/     n8n registra acá cada ejecución (con secreto compartido)
   api/google/              ida y vuelta con la pantalla de permisos de Google
+  api/formularios/         recibe el formulario de la web de cada empresa (público, por token)
+  api/n8n/                 endpoints para n8n: ejecuciones, facturas nuevas y sincronizar
+  formulario-enviado/      el «¡Gracias por escribir!» que ve quien completa el formulario
 components/                componentes de la interfaz (ui/ son los genéricos)
 lib/
   catalogo/                definición de cada automatización: textos, pasos, campos y ejemplo de prueba
@@ -175,12 +198,15 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Motor (n8n)**: cada automatización activa de una empresa es un workflow de n8n armado desde `n8n/templates/<automatización>.json`, completando las marcas `%%dato%%` con su configuración. Al activar, pausar, reanudar o editar, la web crea, publica, despublica o actualiza ese workflow por la API de n8n (`lib/n8n/motor.ts`) y recién después guarda el cambio en la base. Cada ejecución avisa a `/api/n8n/ejecuciones`; si falla, avisa el workflow compartido «vernatizaciones · avisar errores». Las automatizaciones sin plantilla siguen guardándose solo en la base.
 - **Resumen diario**: lee las planillas con la API de Google Sheets, calcula los números del día, le pide el texto a Gemini (Google) y lo manda con Gmail desde la cuenta de la empresa. El código de sus nodos está en `n8n/fuentes/resumen-diario/`: se edita ahí, se prueba con `node n8n/fuentes/resumen-diario/probar.mjs` y se regenera la plantilla con `node n8n/fuentes/resumen-diario/generar.mjs`. Si un paso falla, el Historial muestra un mensaje pensado para la empresa (`lib/n8n/errores.ts`).
 - **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos (desde que se activó), descarta los ya procesados (`/api/n8n/facturas/nuevas` y la tabla `facturas_vistas`), y por cada PDF: Gemini lo lee, se guarda en Drive en «Facturas recibidas / AAAA-MM» y se carga una fila en la planilla de gastos siguiendo los títulos de sus columnas. Si una factura falla (PDF ilegible, no es factura, Drive o la planilla), se anota en el Historial y las demás siguen. Código en `n8n/fuentes/facturas-a-planilla/`, con las mismas `probar.mjs` y `generar.mjs`.
+- **Seguimiento de clientes nuevos**: el formulario de la web de la empresa manda a `/api/formularios/<token>`, que valida (con un campo trampa para robots) y llama al webhook de su workflow. Primero se avisa al vendedor (así el contacto nunca se pierde), después se guarda en la planilla como texto tal cual (nunca como fórmula) y se manda la bienvenida.
+- **Recordatorio de cobros**: todos los días a las 9 lee la planilla de facturas pendientes, manda los recordatorios (antes y después del vencimiento), anota cada uno en «Último recordatorio» para no repetirlo y avisa a la empresa de las vencidas.
+- **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`.
 
 ## Etapas
 
 1. **Versión 1**: toda la web con datos simulados. ✔
 2. **Versión 2**: Supabase con login, empresa, activas, configuración e historial guardados de verdad, con RLS. ✔
 3. **Versión 3**: n8n con Docker, conexión real con Google y el Resumen diario de punta a punta (planillas → IA → Gmail). ✔
-4. Las otras tres automatizaciones reales.
+4. **Versión 4**: las otras tres automatizaciones reales: Facturas recibidas a planilla, Seguimiento de clientes nuevos y Recordatorio de cobros. ✔
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md).

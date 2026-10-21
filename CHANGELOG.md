@@ -1,5 +1,18 @@
 # Cambios
 
+## Versión 4 — 2026-10-21 — PC escritorio
+
+Etapa 4: las otras tres automatizaciones, reales y probadas de punta a punta.
+
+- **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos; Gemini lee cada factura (proveedor, CUIT, comprobante, fecha, vencimiento del pago y monto; las notas de crédito restan), el PDF se guarda en Drive en «Facturas recibidas / AAAA-MM» y la fila se carga en la planilla de gastos siguiendo sus columnas. No carga dos veces el mismo mail, saltea los PDF que no son facturas y, si una falla, lo anota y sigue con las demás.
+- **Seguimiento de clientes nuevos**: el formulario de la web de cada empresa (link o código listo para pegar, con trampa para robots) avisa al vendedor, guarda el contacto en la planilla de clientes y le manda la bienvenida. Quien lo completa ve «¡Gracias por escribir!».
+- **Recordatorio de cobros**: todos los días a las 9 revisa la planilla de facturas pendientes y le manda a cada cliente un recordatorio antes del vencimiento y otro si ya venció; avisa a la empresa de las vencidas. Cada recordatorio queda anotado en «Último recordatorio» para no repetirlo. Nuevo texto para las facturas vencidas.
+- **Permisos de Google por automatización**: al conectar se piden solo los básicos; Facturas (leer mails, editar planillas y guardar archivos de la app en Drive), Seguimiento y Recordatorio (editar planillas) los piden al activarse con un botón «Dar permisos». Drive solo ve las carpetas que crea la app.
+- Los textos que vienen de terceros (formulario, PDF) nunca quedan como fórmula en las planillas.
+- El Historial no repite el mismo error de una automatización dentro de las 24 horas, y los mensajes de error se traducen según la automatización.
+- `scripts/sincronizar-workflows.mjs` actualiza todos los workflows de n8n cuando cambia una plantilla; `scripts/factura-de-prueba.mjs` genera una factura (o un catálogo) de prueba.
+- Las plantillas se arman con ayudas compartidas (`n8n/fuentes/comun.mjs`) y el código de sus nodos tiene pruebas con datos simulados (36 en total en las automatizaciones nuevas).
+
 ## Versión 3 — 2026-10-20 — PC escritorio
 
 Etapa 3: el motor (n8n) y la primera automatización real, el Resumen diario.
