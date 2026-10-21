@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { detalleDeError } from "@/lib/n8n/errores";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /*
@@ -12,7 +13,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
             "detalle": "texto breve", "n8n_ejecucion_id": "opcional" }
 
   En lugar de automatizacion_id puede venir n8n_workflow_id: así avisa el
-  workflow compartido de errores, que solo sabe qué workflow falló.
+  workflow compartido de errores, que solo sabe qué workflow falló. Ese manda
+  además "paso" (el nodo que falló) y "error", y el detalle para el Historial
+  se arma acá (lib/n8n/errores.ts).
 */
 
 const Cuerpo = z
@@ -21,6 +24,8 @@ const Cuerpo = z
     n8n_workflow_id: z.string().trim().min(1).max(100).optional(),
     resultado: z.enum(["ok", "error"]),
     detalle: z.string().trim().max(2000).default(""),
+    paso: z.string().trim().max(200).optional(),
+    error: z.string().max(5000).optional(),
     n8n_ejecucion_id: z.coerce.string().max(100).optional(),
   })
   .refine((c) => c.automatizacion_id || c.n8n_workflow_id, {
@@ -72,7 +77,10 @@ export async function POST(request: Request) {
       empresa_id: automatizacion.empresa_id,
       fecha,
       resultado: datos.data.resultado,
-      detalle: datos.data.detalle,
+      detalle:
+        datos.data.resultado === "error" && datos.data.paso
+          ? detalleDeError(datos.data.paso, datos.data.error ?? "")
+          : datos.data.detalle,
       n8n_ejecucion_id: datos.data.n8n_ejecucion_id || null,
     })
     .select("id")

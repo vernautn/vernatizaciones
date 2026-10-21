@@ -88,6 +88,10 @@ export const n8n = {
   despublicar: (id: string) => pedir<unknown>("POST", `/workflows/${enRuta(id)}/unpublish`),
   borrar: (id: string) => pedir<unknown>("DELETE", `/workflows/${enRuta(id)}`),
 
+  listarCredenciales: () =>
+    pedir<{ data: { id: string; name: string; type: string }[] }>("GET", "/credentials", undefined, {
+      limit: "250",
+    }),
   crearCredencial: (credencial: CredencialN8n) =>
     pedir<{ id: string }>("POST", "/credentials", credencial),
   /** Reemplaza todos los datos de la credencial (no los mezcla con los anteriores). */

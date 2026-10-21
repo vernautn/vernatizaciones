@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { ErrorMotor, N8N_URL, n8n, type WorkflowN8n } from "./cliente";
+import { credencialAnthropic } from "./credenciales";
 import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores } from "./plantillas";
 
 /*
@@ -15,6 +16,8 @@ import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores 
 export { ErrorMotor };
 
 const SECRETO = process.env.N8N_CALLBACK_SECRET ?? "";
+/** Clave de la API de Anthropic para los pasos con IA (se guarda como credencial de n8n). */
+const CLAVE_ANTHROPIC = process.env.ANTHROPIC_API_KEY ?? "";
 
 /** Endpoint de ejecuciones visto desde n8n (en Docker, esta PC es host.docker.internal). */
 const URL_CALLBACK =
@@ -90,6 +93,9 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   const credenciales: Valores = {};
   if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
+  if (CLAVE_ANTHROPIC && JSON.stringify(plantilla).includes("%%motor.credencialAnthropic%%")) {
+    credenciales["motor.credencialAnthropic"] = await credencialAnthropic(CLAVE_ANTHROPIC);
+  }
 
   const workflow = rellenar(plantilla, {
     ...valoresDelMotor(),
@@ -139,27 +145,47 @@ export async function despublicar(workflowId: string) {
   }
 }
 
-/** Para deshacer una activación que no se pudo guardar en la base. */
+const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
+
+/**
+ * Para deshacer una activación que no se pudo guardar en la base. n8n no deja
+ * borrar un workflow publicado, y despublicar termina un momento después
+ * (mientras tanto, borrar responde 409).
+ */
 export async function borrarWorkflow(workflowId: string) {
   try {
-    await n8n.borrar(workflowId);
+    await despublicar(workflowId);
+    for (let intento = 1; ; intento++) {
+      try {
+        await n8n.borrar(workflowId);
+        return;
+      } catch (e) {
+        if (!(e instanceof ErrorMotor && e.estado === 409) || intento === 10) throw e;
+        await esperar(500);
+      }
+    }
   } catch (e) {
     console.error("borrarWorkflow", e);
   }
 }
 
-/** Dispara una ejecución ya mismo, sin esperar al horario. */
+/**
+ * Dispara una ejecución ya mismo, sin esperar al horario. Justo después de
+ * publicar, el webhook tarda un momento en quedar registrado (responde 404).
+ */
 export async function ejecutarAhora(automatizacionId: string) {
-  let respuesta: Response;
-  try {
-    respuesta = await fetch(`${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`, {
-      method: "POST",
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch (e) {
-    throw new ErrorMotor(`n8n no responde en ${N8N_URL}`, undefined, { cause: e });
-  }
-  if (!respuesta.ok) {
-    throw new ErrorMotor(`n8n respondió ${respuesta.status} al ejecutar ahora`, respuesta.status);
+  const url = `${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`;
+  for (let intento = 1; ; intento++) {
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(url, { method: "POST", signal: AbortSignal.timeout(15_000) });
+    } catch (e) {
+      throw new ErrorMotor(`n8n no responde en ${N8N_URL}`, undefined, { cause: e });
+    }
+    if (respuesta.ok) return;
+    if (respuesta.status !== 404 || intento === 10) {
+      throw new ErrorMotor(`n8n respondió ${respuesta.status} al ejecutar ahora`, respuesta.status);
+    }
+    await esperar(500);
   }
 }

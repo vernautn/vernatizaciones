@@ -46,6 +46,38 @@ export async function guardarCredencialesGoogle(opciones: {
   return ids;
 }
 
+/*
+  Credencial compartida con la clave de Anthropic, para la IA de las
+  plantillas. Solo se puede usar contra api.anthropic.com. Se crea la primera
+  vez que hace falta y se actualiza una vez por proceso, por si cambió la clave.
+*/
+const NOMBRE_ANTHROPIC = "vernatizaciones · Anthropic";
+let idAnthropic: Promise<string> | null = null;
+
+export function credencialAnthropic(clave: string) {
+  idAnthropic ??= (async () => {
+    const { data } = await n8n.listarCredenciales();
+    const existente = data.find((c) => c.name === NOMBRE_ANTHROPIC && c.type === "httpHeaderAuth");
+    return guardar(
+      {
+        name: NOMBRE_ANTHROPIC,
+        type: "httpHeaderAuth",
+        data: {
+          name: "x-api-key",
+          value: clave,
+          allowedHttpRequestDomains: "domains",
+          allowedDomains: "api.anthropic.com",
+        },
+      },
+      existente?.id ?? null,
+    );
+  })().catch((e) => {
+    idAnthropic = null;
+    throw e;
+  });
+  return idAnthropic;
+}
+
 /** Borra las credenciales (al desconectar). Si ya no existen en n8n, no pasa nada. */
 export async function borrarCredencialesGoogle(ids: (string | null)[]) {
   for (const id of ids) {

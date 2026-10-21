@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cuerpos de nodos Code de n8n: usan $input/$ y un return suelto.
+    "n8n/fuentes/**/*.js",
   ]),
 ]);
 

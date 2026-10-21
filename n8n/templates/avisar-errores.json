@@ -27,10 +27,8 @@
           "parameters": [
             { "name": "n8n_workflow_id", "value": "={{ $json.workflow.id }}" },
             { "name": "resultado", "value": "error" },
-            {
-              "name": "detalle",
-              "value": "={{ 'No se pudo completar el paso «' + ($json.execution.lastNodeExecuted || 'sin nombre') + '».' }}"
-            },
+            { "name": "paso", "value": "={{ $json.execution.lastNodeExecuted || 'sin nombre' }}" },
+            { "name": "error", "value": "={{ String($json.execution.error?.message ?? '').slice(0, 4000) }}" },
             { "name": "n8n_ejecucion_id", "value": "={{ String($json.execution.id ?? '') }}" }
           ]
         },

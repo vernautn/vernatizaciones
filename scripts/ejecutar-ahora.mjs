@@ -11,7 +11,14 @@ if (!id || !N8N_URL || !N8N_CALLBACK_SECRET) {
 }
 
 const firma = createHmac("sha256", N8N_CALLBACK_SECRET).update(id).digest("hex").slice(0, 32);
-const r = await fetch(`${N8N_URL.replace(/\/+$/, "")}/webhook/vz/${id}/${firma}`, { method: "POST" });
+const url = `${N8N_URL.replace(/\/+$/, "")}/webhook/vz/${id}/${firma}`;
+// Justo después de activarla, el webhook tarda un momento en registrarse (404).
+let r;
+for (let intento = 0; intento < 10; intento++) {
+  r = await fetch(url, { method: "POST" });
+  if (r.status !== 404) break;
+  await new Promise((listo) => setTimeout(listo, 500));
+}
 if (r.ok) {
   console.log("Listo: se disparó. En unos segundos aparece en el Historial.");
 } else {

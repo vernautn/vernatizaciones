@@ -34,10 +34,15 @@ export type Valores = Record<string, string | number>;
 const MARCA = /%%([\w.]+)%%/g;
 const SOLO_MARCA = /^%%([\w.]+)%%$/;
 
+/** La pestaña a la que apunta un link de Google Sheets (#gid=123), o "" si no dice. */
+function gidDePlanilla(url: string) {
+  return url.match(/[#?&]gid=(\d+)/)?.[1] ?? "";
+}
+
 /**
  * Datos de la configuración de la empresa, con nombres como
- * config.hora, config.hora.numero, config.planillaVentas.id o
- * config.destinatarios.lista.
+ * config.hora, config.hora.numero, config.planillaVentas.id,
+ * config.planillaVentas.gid o config.destinatarios.lista.
  */
 export function valoresDeConfig(auto: AutomatizacionCatalogo, config: ConfigAutomatizacion): Valores {
   const valores: Valores = {};
@@ -49,6 +54,7 @@ export function valoresDeConfig(auto: AutomatizacionCatalogo, config: ConfigAuto
     switch (campo.tipo) {
       case "planilla":
         valores[`${clave}.id`] = idDePlanilla(texto) ?? "";
+        valores[`${clave}.gid`] = gidDePlanilla(texto);
         break;
       case "carpeta":
         valores[`${clave}.id`] = idDeCarpeta(texto) ?? "";
