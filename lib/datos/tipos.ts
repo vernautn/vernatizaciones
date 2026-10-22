@@ -16,12 +16,11 @@ export type SlugAutomatizacion =
   | "seguimiento-clientes"
   | "facturas-a-planilla"
   | "recordatorio-cobros"
-  | "resumen-diario";
-
-export type SlugProximamente =
-  | "respuestas-ia-mensajes"
+  | "resumen-diario"
   | "pago-mercadopago-venta"
   | "alerta-stock-bajo";
+
+export type SlugProximamente = "respuestas-ia-mensajes";
 
 export type ValorConfig = string | number;
 export type ConfigAutomatizacion = Record<string, ValorConfig>;
@@ -73,6 +72,13 @@ export interface ConexionGoogle {
   permisos: string[];
 }
 
+export interface ConexionMercadoPago {
+  conectada: boolean;
+  /** Mail o nombre de usuario de la cuenta de Mercado Pago. */
+  cuenta: string | null;
+  conectadaEl: string | null;
+}
+
 export interface EstadoApp {
   /** false mientras se leen los datos (por ejemplo, en el render del servidor). */
   cargado: boolean;
@@ -83,6 +89,7 @@ export interface EstadoApp {
   activas: AutomatizacionActiva[];
   ejecuciones: Ejecucion[];
   google: ConexionGoogle;
+  mercadoPago: ConexionMercadoPago;
   /** Automatizaciones de "Próximamente" en las que la empresa pidió aviso. */
   avisos: SlugProximamente[];
 }
@@ -107,5 +114,8 @@ export interface Acciones {
   reanudar(id: string): Promise<Resultado>;
   conectarGoogle(): Promise<Resultado>;
   desconectarGoogle(): Promise<Resultado>;
+  /** Solo en la demo: la conexión real pasa por /api/mercadopago/conectar. */
+  conectarMercadoPago(): Promise<Resultado>;
+  desconectarMercadoPago(): Promise<Resultado>;
   avisarme(slug: SlugProximamente): Promise<Resultado>;
 }

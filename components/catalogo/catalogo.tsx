@@ -18,7 +18,7 @@ import {
   type Area,
   type AutomatizacionCatalogo,
 } from "@/lib/catalogo";
-import { acciones, activaDe, useEstado, type SlugProximamente } from "@/lib/datos";
+import { acciones, activaDe, cuentasFaltantes, useEstado, type SlugProximamente } from "@/lib/datos";
 import { cn } from "@/lib/cn";
 import { PanelProbar } from "./panel-probar";
 import { TarjetaAutomatizacion, TarjetaProximamente } from "./tarjeta-automatizacion";
@@ -50,7 +50,7 @@ export function Catalogo() {
   const total = disponiblesFiltradas.length + futurasFiltradas.length;
 
   function irAActivar(auto: AutomatizacionCatalogo) {
-    if (auto.requiereGoogle && !estado.google.conectada && !activaDe(estado, auto.slug)) {
+    if (cuentasFaltantes(estado, auto).length > 0 && !activaDe(estado, auto.slug)) {
       router.push(`/conexiones?para=${auto.slug}`);
       return;
     }

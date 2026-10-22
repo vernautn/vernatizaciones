@@ -2,9 +2,10 @@ import "server-only";
 import { ErrorMotor, n8n, type CredencialN8n } from "./cliente";
 
 /*
-  Credenciales de Google de cada empresa en n8n: una para Google Sheets, otra
+  Credenciales de cada empresa en n8n. De Google, una para Google Sheets, otra
   para Gmail y otra para Drive (cada nodo de n8n pide su tipo), las tres con
-  los mismos tokens. n8n las guarda cifradas y renueva el token cuando vence.
+  los mismos tokens; de Mercado Pago, una OAuth2 genérica. n8n las guarda
+  cifradas y renueva el token cuando vence.
 */
 
 const TIPOS = { sheets: "googleSheetsOAuth2Api", gmail: "gmailOAuth2", drive: "googleDriveOAuth2Api" } as const;
@@ -46,6 +47,22 @@ export async function guardarCredencialesGoogle(opciones: {
   return ids;
 }
 
+export async function guardarCredencialMercadoPago(opciones: {
+  empresa: string;
+  empresaId: string;
+  datos: Record<string, unknown>;
+  previa: string | null;
+}) {
+  return guardar(
+    {
+      name: `Mercado Pago · ${opciones.empresa} · ${opciones.empresaId.slice(0, 8)}`,
+      type: "oAuth2Api",
+      data: opciones.datos,
+    },
+    opciones.previa,
+  );
+}
+
 /*
   Credencial compartida con la clave de la API de Gemini, para los pasos con
   IA de las plantillas. Solo se puede usar contra la API de Gemini. Se crea la
@@ -80,7 +97,7 @@ export function credencialIA(clave: string) {
 }
 
 /** Borra las credenciales (al desconectar). Si ya no existen en n8n, no pasa nada. */
-export async function borrarCredencialesGoogle(ids: (string | null)[]) {
+export async function borrarCredenciales(ids: (string | null)[]) {
   for (const id of ids) {
     if (!id) continue;
     try {

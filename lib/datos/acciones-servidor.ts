@@ -15,7 +15,9 @@ import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
-import { borrarCredencialesGoogle } from "@/lib/n8n/credenciales";
+import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
+import { mercadoPagoConfigurado } from "@/lib/mercadopago/oauth";
+import { borrarCredenciales } from "@/lib/n8n/credenciales";
 import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
 import { empresaParaMotor } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -42,11 +44,17 @@ function aTexto(config: ConfigAutomatizacion) {
 }
 
 /**
- * Si la automatización necesita Google y a la empresa le falta la conexión o
- * algún permiso, el mensaje para mostrar. null si está todo.
+ * Si a la empresa le falta una cuenta que la automatización necesita (Google,
+ * con sus permisos, o Mercado Pago), el mensaje para mostrar. null si está todo.
  */
-async function problemaConGoogle(empresaId: string, slug: string, reanudando = false) {
-  if (!obtenerAutomatizacion(slug)?.requiereGoogle) return null;
+async function problemaConCuentas(empresaId: string, slug: string, reanudando = false) {
+  const auto = obtenerAutomatizacion(slug);
+  if (auto?.requiereMercadoPago && !mercadoPagoUsable(await leerConexionMercadoPago(empresaId))) {
+    return reanudando
+      ? "Para reanudarla, primero conectá tu cuenta de Mercado Pago."
+      : "Primero conectá tu cuenta de Mercado Pago.";
+  }
+  if (!auto?.requiereGoogle) return null;
   switch (faltaEnGoogle(await leerConexionGoogle(empresaId), slug)) {
     case "conexion":
       return reanudando
@@ -71,7 +79,7 @@ export async function activarAutomatizacion(
   const validada = validarConfig(auto, aTexto(config));
   if (!validada.ok) return { ok: false, error: "Revisá los datos del formulario." };
 
-  const problema = await problemaConGoogle(ctx.empresaId, auto.slug);
+  const problema = await problemaConCuentas(ctx.empresaId, auto.slug);
   if (problema) return { ok: false, error: problema };
 
   const admin = supabaseAdmin();
@@ -147,7 +155,7 @@ export async function actualizarConfigAutomatizacion(
   // Si está en pausa y nunca llegó a n8n, el workflow se crea al reanudarla.
   let workflowId = fila.n8n_workflow_id;
   if (usaMotor(auto.slug) && (fila.estado === "activa" || workflowId)) {
-    const problema = await problemaConGoogle(ctx.empresaId, auto.slug);
+    const problema = await problemaConCuentas(ctx.empresaId, auto.slug);
     if (problema) return { ok: false, error: problema };
     try {
       workflowId = await sincronizarWorkflow({
@@ -196,7 +204,7 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
   if (!fila || !auto) return NO_ENCONTRADA;
 
   if (estado === "activa") {
-    const problema = await problemaConGoogle(ctx.empresaId, auto.slug, true);
+    const problema = await problemaConCuentas(ctx.empresaId, auto.slug, true);
     if (problema) return { ok: false, error: problema };
   }
 
@@ -268,45 +276,49 @@ export async function conectarGoogle(): Promise<Resultado> {
   return { ok: true };
 }
 
+/**
+ * Al desconectar una cuenta, las automatizaciones que la usan no pueden
+ * funcionar: las que estaban andando quedan en pausa. Devuelve si salió bien.
+ */
+async function pausarLasQueUsan(empresaId: string, usa: (a: (typeof automatizaciones)[number]) => boolean) {
+  const admin = supabaseAdmin();
+  const tipos = automatizaciones.filter(usa).map((a) => a.slug);
+
+  const { data: enN8n } = await admin
+    .from("automatizaciones_activas")
+    .select("n8n_workflow_id")
+    .eq("empresa_id", empresaId)
+    .eq("estado", "activa")
+    .in("tipo", tipos)
+    .not("n8n_workflow_id", "is", null);
+  for (const { n8n_workflow_id } of enN8n ?? []) {
+    // Si n8n no contesta, igual se pausan en la base: sin la cuenta, cada
+    // ejecución que se escape va a fallar y quedar como error en el Historial.
+    await despublicar(n8n_workflow_id!).catch((e) => console.error("pausarLasQueUsan (n8n)", e));
+  }
+
+  const { error } = await admin
+    .from("automatizaciones_activas")
+    .update({ estado: "pausada", actualizada_el: new Date().toISOString() })
+    .eq("empresa_id", empresaId)
+    .eq("estado", "activa")
+    .in("tipo", tipos);
+  if (error) console.error("pausarLasQueUsan", error);
+  return !error;
+}
+
 export async function desconectarGoogle(): Promise<Resultado> {
   const ctx = await contexto();
   if (!ctx) return SIN_SESION;
   const admin = supabaseAdmin();
 
-  // Sin Google no pueden funcionar: las que estaban andando quedan en pausa.
-  const queUsanGoogle = automatizaciones
-    .filter((a) => a.requiereGoogle)
-    .map((a) => a.slug);
-
-  const { data: enN8n } = await admin
-    .from("automatizaciones_activas")
-    .select("n8n_workflow_id")
-    .eq("empresa_id", ctx.empresaId)
-    .eq("estado", "activa")
-    .in("tipo", queUsanGoogle)
-    .not("n8n_workflow_id", "is", null);
-  for (const { n8n_workflow_id } of enN8n ?? []) {
-    // Si n8n no contesta, igual se pausan en la base: sin Google, cada
-    // ejecución que se escape va a fallar y quedar como error en el Historial.
-    await despublicar(n8n_workflow_id!).catch((e) => console.error("desconectarGoogle (n8n)", e));
-  }
-
-  const { error: errorPausa } = await admin
-    .from("automatizaciones_activas")
-    .update({ estado: "pausada", actualizada_el: new Date().toISOString() })
-    .eq("empresa_id", ctx.empresaId)
-    .eq("estado", "activa")
-    .in("tipo", queUsanGoogle);
-  if (errorPausa) {
-    console.error("desconectarGoogle (pausar)", errorPausa);
-    return ERROR_GENERAL;
-  }
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => a.requiereGoogle))) return ERROR_GENERAL;
 
   // Los tokens viven en las credenciales de n8n: si no se pueden borrar, la
   // conexión sigue figurando para poder reintentar.
   const conexion = await leerConexionGoogle(ctx.empresaId);
   try {
-    await borrarCredencialesGoogle([conexion.credencialSheets, conexion.credencialGmail, conexion.credencialDrive]);
+    await borrarCredenciales([conexion.credencialSheets, conexion.credencialGmail, conexion.credencialDrive]);
   } catch (e) {
     console.error("desconectarGoogle (credenciales)", e);
     return ERROR_MOTOR;
@@ -327,6 +339,58 @@ export async function desconectarGoogle(): Promise<Resultado> {
     .eq("proveedor", "google");
   if (error) {
     console.error("desconectarGoogle", error);
+    return ERROR_GENERAL;
+  }
+  return { ok: true };
+}
+
+/**
+ * Conexión simulada, solo cuando no hay OAuth de Mercado Pago configurado.
+ * La real pasa por /api/mercadopago/conectar y /api/mercadopago/callback.
+ */
+export async function conectarMercadoPago(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  if (mercadoPagoConfigurado) {
+    return { ok: false, error: "Para conectar tu cuenta, usá el botón «Conectar Mercado Pago»." };
+  }
+  const { error } = await supabaseAdmin().from("conexiones").upsert({
+    empresa_id: ctx.empresaId,
+    proveedor: "mercadopago",
+    conectada: true,
+    email: ctx.email,
+    conectada_el: new Date().toISOString(),
+  });
+  if (error) {
+    console.error("conectarMercadoPago", error);
+    return ERROR_GENERAL;
+  }
+  return { ok: true };
+}
+
+export async function desconectarMercadoPago(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => Boolean(a.requiereMercadoPago)))) return ERROR_GENERAL;
+
+  // El token vive en la credencial de n8n: si no se puede borrar, la conexión
+  // sigue figurando para poder reintentar.
+  const conexion = await leerConexionMercadoPago(ctx.empresaId);
+  try {
+    await borrarCredenciales([conexion.credencial]);
+  } catch (e) {
+    console.error("desconectarMercadoPago (credencial)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("conexiones")
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "mercadopago");
+  if (error) {
+    console.error("desconectarMercadoPago", error);
     return ERROR_GENERAL;
   }
   return { ok: true };

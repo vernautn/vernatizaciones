@@ -25,13 +25,40 @@ import { nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import {
   acciones,
   capacidades,
+  cuentasFaltantes,
+  nombreCuenta,
   seEjecuta,
   useEstado,
   type AutomatizacionActiva,
+  type Cuenta,
   type EstadoApp,
 } from "@/lib/datos";
 import { fechaLarga, haceCuanto } from "@/lib/formato";
 import { FormularioWeb } from "./formulario-web";
+
+/** Cuando una cuenta que usan las automatizaciones de la empresa está desconectada. */
+function AvisoDesconectada({ cuenta, estado }: { cuenta: Cuenta; estado: EstadoApp }) {
+  const afectadas = estado.activas.filter((a) => {
+    const auto = obtenerAutomatizacion(a.tipo);
+    return auto && cuentasFaltantes(estado, auto).includes(cuenta);
+  });
+  if (afectadas.length === 0) return null;
+  return (
+    <Mensaje
+      tono="alerta"
+      titulo={`Tu cuenta de ${nombreCuenta[cuenta]} está desconectada`}
+      acciones={
+        <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
+          Conectar
+        </BotonLink>
+      }
+    >
+      {afectadas.length === 1
+        ? `«${tituloDe(afectadas[0].tipo)}» quedó en pausa porque necesita ${nombreCuenta[cuenta]} para funcionar.`
+        : `Las automatizaciones que necesitan ${nombreCuenta[cuenta]} quedaron en pausa.`}
+    </Mensaje>
+  );
+}
 
 export function ListaActivas() {
   const estado = useEstado();
@@ -54,19 +81,9 @@ export function ListaActivas() {
         <MensajeNueva />
       </Suspense>
 
-      {!estado.google.conectada && estado.activas.length > 0 && (
-        <Mensaje
-          tono="alerta"
-          titulo="Tu cuenta de Google está desconectada"
-          acciones={
-            <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
-              Conectar
-            </BotonLink>
-          }
-        >
-          Tus automatizaciones quedaron en pausa porque necesitan Google para funcionar.
-        </Mensaje>
-      )}
+      {(["google", "mercadoPago"] as const).map((cuenta) => (
+        <AvisoDesconectada key={cuenta} cuenta={cuenta} estado={estado} />
+      ))}
 
       {estado.activas.length === 0 ? (
         <EstadoVacio
@@ -128,7 +145,7 @@ function ItemActiva({
   if (!auto) return null;
 
   const ultima = estado.ejecuciones.find((e) => e.automatizacionId === activa.id);
-  const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
+  const faltaCuenta = cuentasFaltantes(estado, auto)[0];
   const titulo = tituloDe(activa.tipo);
 
   async function alternar() {
@@ -206,9 +223,9 @@ function ItemActiva({
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
-          {faltaGoogle && activa.estado !== "activa" ? (
+          {faltaCuenta && activa.estado !== "activa" ? (
             <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
-              Conectar Google
+              Conectar {nombreCuenta[faltaCuenta]}
             </BotonLink>
           ) : (
             <Boton

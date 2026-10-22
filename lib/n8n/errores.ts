@@ -51,6 +51,24 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "Mandamos los recordatorios pero no pudimos anotarlos en tu planilla, así que mañana se podrían repetir. Revisá que la cuenta de Google conectada pueda editarla.",
     "Avisarte de las impagas": `No pudimos mandarte el aviso de facturas impagas. ${VOLVER_A_CONECTAR}`,
   },
+
+  // Si falla la planilla o el comprobante de un pago, lo anota la plantilla.
+  "pago-mercadopago-venta": {
+    "Buscar los pagos":
+      "No pudimos ver los pagos de tu cuenta de Mercado Pago. Lo volvemos a intentar en 5 minutos; si sigue pasando, volvé a conectar tu cuenta de Mercado Pago en Conexiones.",
+    "Leer la planilla de ventas":
+      "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 5 minutos.",
+    "Leer los encabezados":
+      "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 5 minutos.",
+  },
+
+  "alerta-stock-bajo": {
+    "Leer la planilla de stock":
+      "No pudimos abrir tu planilla de stock. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer el stock":
+      "No pudimos leer tu planilla de stock. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Mandar el aviso": `Había productos para reponer pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
+  },
 };
 
 export function detalleDeError(tipo: string, paso: string, error: string) {

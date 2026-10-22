@@ -83,6 +83,11 @@ const { error: errorConexion } = await b.cliente
   .eq("empresa_id", b.empresaId);
 chequear("B no puede marcar Google como conectado salteando al servidor", Boolean(errorConexion));
 
+const { error: errorMercadoPago } = await b.cliente
+  .from("conexiones")
+  .insert({ empresa_id: b.empresaId, proveedor: "mercadopago", conectada: true, n8n_credencial: "inventada" });
+chequear("B no puede conectar Mercado Pago salteando al servidor", Boolean(errorMercadoPago));
+
 const { error: errorSegunda } = await b.cliente.rpc("crear_empresa", {
   p_nombre: "Otra",
   p_rubro: "otro",

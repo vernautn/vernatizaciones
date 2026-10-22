@@ -3,7 +3,9 @@
   - Con Supabase configurado (.env.local): datos reales (./supabase).
   - Sin configurar: datos simulados en el navegador (./demo), como en la etapa 1.
 */
+import type { AutomatizacionCatalogo } from "@/lib/catalogo/tipos";
 import { supabaseConfigurado } from "@/lib/supabase/config";
+import { enumerar } from "@/lib/formato";
 import * as demo from "./demo";
 import * as real from "./supabase";
 import type { EstadoApp, SlugAutomatizacion } from "./tipos";
@@ -22,4 +24,21 @@ export function activaDe(estado: EstadoApp, tipo: SlugAutomatizacion) {
 
 export function cantidadActivas(estado: EstadoApp) {
   return estado.activas.filter((a) => a.estado === "activa").length;
+}
+
+export type Cuenta = "mercadoPago" | "google";
+
+export const nombreCuenta: Record<Cuenta, string> = { mercadoPago: "Mercado Pago", google: "Google" };
+
+/** Las cuentas que la empresa todavía tiene que conectar para usar esta automatización. */
+export function cuentasFaltantes(estado: EstadoApp, auto: AutomatizacionCatalogo): Cuenta[] {
+  const faltan: Cuenta[] = [];
+  if (auto.requiereMercadoPago && !estado.mercadoPago.conectada) faltan.push("mercadoPago");
+  if (auto.requiereGoogle && !estado.google.conectada) faltan.push("google");
+  return faltan;
+}
+
+/** «tu cuenta de Mercado Pago y tu cuenta de Google» */
+export function cuentasEnTexto(cuentas: Cuenta[]) {
+  return enumerar(cuentas.map((c) => `tu cuenta de ${nombreCuenta[c]}`));
 }

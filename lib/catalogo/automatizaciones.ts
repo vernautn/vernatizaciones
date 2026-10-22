@@ -347,7 +347,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         requerido: true,
         modelo: {
           archivo: "ventas.csv",
-          columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Medio de pago"],
+          columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Medio de pago", "N° de operación"],
         },
       },
       {
@@ -417,6 +417,144 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Resumen del día enviado a 2 destinatarios.",
   },
+  {
+    slug: "pago-mercadopago-venta",
+    area: "ventas",
+    icono: "billetera",
+    titulo: "Pago de Mercado Pago → venta registrada",
+    beneficio: "Cada cobro queda anotado como venta, sin cargarlo a mano.",
+    cuando: "Entra un pago en tu cuenta de Mercado Pago",
+    entonces: [
+      "Se registra la venta en tu planilla",
+      "Le llega el comprobante al cliente (si Mercado Pago nos pasa su mail)",
+    ],
+    herramientas: ["mercadopago", "sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "pago-mercadopago-venta.json",
+    campos: [
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda:
+          "Donde se anota cada venta. Si usás el Resumen diario, poné la misma planilla: así el resumen también cuenta lo que cobrás por Mercado Pago.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "ventas.csv",
+          columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Medio de pago", "N° de operación"],
+        },
+      },
+      {
+        id: "textoComprobante",
+        tipo: "textoLargo",
+        etiqueta: "Comprobante para el cliente",
+        ayuda:
+          "Se lo mandamos por mail cuando paga, si Mercado Pago nos pasa su mail. Si lo dejás vacío, no se manda.",
+        requerido: false,
+        variables: ["cliente", "monto", "fecha", "operacion", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nRecibimos tu pago de {monto} del {fecha} (operación de Mercado Pago {operacion}). ¡Gracias por tu compra!\n\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Entró un pago por Mercado Pago",
+        descripcion: "Un cliente te pagó un pedido con Mercado Pago.",
+        datos: [
+          { etiqueta: "Monto", valor: "$ 24.300" },
+          { etiqueta: "Medio", valor: "Dinero en cuenta" },
+          { etiqueta: "Cliente", valor: "Martín Gómez" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Detectar el pago nuevo",
+          resultado: "Pago aprobado de $ 24.300, operación 1234567890.",
+        },
+        {
+          titulo: "Registrar la venta en tu planilla",
+          resultado: "Se agregó la venta en la planilla «Ventas».",
+        },
+        {
+          titulo: "Mandarle el comprobante al cliente",
+          resultado: "Comprobante enviado a martin.gomez@ejemplo.com.",
+        },
+      ],
+    },
+    detalleDemo: "Venta de Martín Gómez por $ 24.300 registrada (Mercado Pago, operación 1234567890). Comprobante enviado.",
+  },
+  {
+    slug: "alerta-stock-bajo",
+    area: "stock",
+    icono: "stock",
+    titulo: "Alerta de stock bajo",
+    beneficio: "Reponé antes de quedarte sin mercadería.",
+    cuando: "Todos los días, a la hora que elijas, se revisa tu planilla de stock",
+    entonces: [
+      "Si algún producto llegó a su mínimo, te llega un aviso",
+      "Con la lista de lo que hay que reponer, por proveedor",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "industria"],
+    usaHerramientas: ["sheets"],
+    requiereGoogle: true,
+    plantillaN8n: "alerta-stock-bajo.json",
+    campos: [
+      {
+        id: "planillaStock",
+        tipo: "planilla",
+        etiqueta: "Planilla de stock",
+        ayuda: "Una fila por producto, con el stock que tenés y el mínimo que no querés perforar.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "stock.csv",
+          columnas: ["Producto", "Stock", "Mínimo", "Proveedor"],
+        },
+      },
+      {
+        id: "hora",
+        tipo: "hora",
+        etiqueta: "Hora del aviso",
+        ayuda: "Hora de Argentina. Si no hay nada para reponer, no te llega nada.",
+        requerido: true,
+        porDefecto: "08:00",
+      },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben el aviso, separados por comas.",
+        placeholder: "vos@tuempresa.com, compras@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Son las 8:00, la hora que elegiste",
+        descripcion: "Se revisa tu planilla de stock.",
+        datos: [
+          { etiqueta: "Productos", valor: "12" },
+          { etiqueta: "En el mínimo o por debajo", valor: "3" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Revisar el stock",
+          resultado: "3 productos llegaron a su mínimo: tornillos, mechas y cinta aisladora.",
+        },
+        {
+          titulo: "Mandarte la lista para reponer",
+          resultado: "Aviso enviado a 1 destinatario, agrupado por proveedor.",
+        },
+      ],
+    },
+    detalleDemo: "12 productos revisados: 3 para reponer. Aviso enviado a 1 destinatario.",
+  },
 ];
 
 export const proximamente: ProximamenteCatalogo[] = [
@@ -434,35 +572,5 @@ export const proximamente: ProximamenteCatalogo[] = [
     herramientas: ["whatsapp", "instagram", "ia"],
     rubros: ["comercio", "gastronomia", "servicios"],
     usaHerramientas: ["whatsapp"],
-  },
-  {
-    slug: "pago-mercadopago-venta",
-    area: "ventas",
-    icono: "billetera",
-    titulo: "Pago de Mercado Pago → venta registrada",
-    beneficio: "Cada cobro queda anotado como venta, sin cargarlo a mano.",
-    cuando: "Entra un pago en tu cuenta de Mercado Pago",
-    entonces: [
-      "Se registra la venta en tu planilla",
-      "Le llega el comprobante al cliente",
-    ],
-    herramientas: ["mercadopago", "sheets", "gmail"],
-    rubros: ["comercio", "gastronomia", "servicios"],
-    usaHerramientas: ["mercadopago"],
-  },
-  {
-    slug: "alerta-stock-bajo",
-    area: "stock",
-    icono: "stock",
-    titulo: "Alerta de stock bajo",
-    beneficio: "Reponé antes de quedarte sin mercadería.",
-    cuando: "Un producto baja del mínimo en tu planilla de stock",
-    entonces: [
-      "Te llega un aviso",
-      "Con la lista de lo que hay que reponer",
-    ],
-    herramientas: ["sheets", "gmail"],
-    rubros: ["comercio", "gastronomia", "industria"],
-    usaHerramientas: ["sheets"],
   },
 ];

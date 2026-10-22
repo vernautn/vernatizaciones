@@ -45,7 +45,7 @@ export function rutaEjecutarAhora(automatizacionId: string) {
 function valoresDelMotor(): Valores {
   return {
     "motor.callbackUrl": URL_CALLBACK,
-    "motor.facturasNuevasUrl": `${URL_API_N8N}/facturas/nuevas`,
+    "motor.nuevosUrl": `${URL_API_N8N}/nuevos`,
     "motor.callbackSecreto": SECRETO,
   };
 }
@@ -89,6 +89,8 @@ export interface DatosWorkflow {
   empresa: string;
   /** Ids de las credenciales de Google de la empresa en n8n (null si no conectó). */
   google: { sheets: string | null; gmail: string | null; drive: string | null };
+  /** Credencial de Mercado Pago de la empresa en n8n e id de su cuenta (null si no conectó). */
+  mercadoPago: { credencial: string | null; cuenta: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -97,11 +99,12 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (!auto || !plantilla) throw new Error(`No hay plantilla de n8n para «${datos.tipo}»`);
 
   // Las credenciales se agregan solo si existen: una plantilla que las usa
-  // sin Google conectado falla con «Faltan datos» en vez de quedar rota.
+  // sin la cuenta conectada falla con «Faltan datos» en vez de quedar rota.
   const credenciales: Valores = {};
   if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
   if (datos.google.drive) credenciales["google.credencialDrive"] = datos.google.drive;
+  if (datos.mercadoPago.credencial) credenciales["mercadopago.credencial"] = datos.mercadoPago.credencial;
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
@@ -113,6 +116,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     "automatizacion.id": datos.id,
     "automatizacion.desde": Math.floor(Date.parse(datos.creadaEl) / 1000),
     "empresa.nombre": datos.empresa,
+    "mercadopago.cuenta": datos.mercadoPago.cuenta ?? "",
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
   return {

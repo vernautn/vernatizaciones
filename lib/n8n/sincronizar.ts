@@ -1,16 +1,23 @@
 import "server-only";
+import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { nombreEmpresa } from "@/lib/datos/contexto";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
+import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sincronizarWorkflow, usaMotor } from "./motor";
 
 /** Lo que el workflow de n8n necesita saber de la empresa. */
 export async function empresaParaMotor(empresaId: string) {
-  const [empresa, google] = await Promise.all([nombreEmpresa(empresaId), leerConexionGoogle(empresaId)]);
+  const [empresa, google, mercadoPago] = await Promise.all([
+    nombreEmpresa(empresaId),
+    leerConexionGoogle(empresaId),
+    leerConexionMercadoPago(empresaId),
+  ]);
   return {
     empresa,
     google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
+    mercadoPago: { credencial: mercadoPago.credencial, cuenta: mercadoPago.cuenta },
   };
 }
 
@@ -39,7 +46,12 @@ export async function sincronizarTodo(): Promise<ResultadoSincronizacion[]> {
       resultados.push({ ...base, resultado: "salteado", motivo: "no está en n8n" });
       continue;
     }
-    const falta = faltaEnGoogle(await leerConexionGoogle(fila.empresa_id), fila.tipo);
+    const auto = obtenerAutomatizacion(fila.tipo);
+    if (auto?.requiereMercadoPago && !mercadoPagoUsable(await leerConexionMercadoPago(fila.empresa_id))) {
+      resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de Mercado Pago" });
+      continue;
+    }
+    const falta = auto?.requiereGoogle ? faltaEnGoogle(await leerConexionGoogle(fila.empresa_id), fila.tipo) : null;
     if (falta) {
       resultados.push({ ...base, resultado: "salteado", motivo: `falta ${falta === "conexion" ? "la conexión" : "permisos"} de Google` });
       continue;

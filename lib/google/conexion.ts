@@ -1,6 +1,6 @@
 import "server-only";
 import { nombreEmpresa, type Contexto } from "@/lib/datos/contexto";
-import { borrarCredencialesGoogle, guardarCredencialesGoogle } from "@/lib/n8n/credenciales";
+import { borrarCredenciales, guardarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { datosCredencialN8n, googleConfigurado, type TokensGoogle } from "./oauth";
 import { faltanParaAutomatizacion, separarPermisos } from "./permisos";
@@ -74,7 +74,7 @@ export async function guardarConexionGoogle(
     // Las credenciales nuevas quedarían huérfanas en n8n.
     const anteriores = new Set([previa.credencialSheets, previa.credencialGmail, previa.credencialDrive]);
     const nuevas = Object.values(ids).filter((id) => !anteriores.has(id));
-    await borrarCredencialesGoogle(nuevas).catch((e) => console.error("guardarConexionGoogle (limpiar)", e));
+    await borrarCredenciales(nuevas).catch((e) => console.error("guardarConexionGoogle (limpiar)", e));
     throw error;
   }
 }

@@ -80,8 +80,10 @@ export type Database = {
         Row: {
           conectada: boolean;
           conectada_el: string | null;
+          cuenta_id: string | null;
           email: string | null;
           empresa_id: string;
+          n8n_credencial: string | null;
           n8n_credencial_drive: string | null;
           n8n_credencial_gmail: string | null;
           n8n_credencial_sheets: string | null;
@@ -91,8 +93,10 @@ export type Database = {
         Insert: {
           conectada?: boolean;
           conectada_el?: string | null;
+          cuenta_id?: string | null;
           email?: string | null;
           empresa_id: string;
+          n8n_credencial?: string | null;
           n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;
@@ -102,8 +106,10 @@ export type Database = {
         Update: {
           conectada?: boolean;
           conectada_el?: string | null;
+          cuenta_id?: string | null;
           email?: string | null;
           empresa_id?: string;
+          n8n_credencial?: string | null;
           n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;
@@ -120,25 +126,25 @@ export type Database = {
           },
         ];
       };
-      facturas_vistas: {
+      elementos_vistos: {
         Row: {
           automatizacion_id: string;
-          mensaje_id: string;
-          vista_el: string;
+          clave: string;
+          visto_el: string;
         };
         Insert: {
           automatizacion_id: string;
-          mensaje_id: string;
-          vista_el?: string;
+          clave: string;
+          visto_el?: string;
         };
         Update: {
           automatizacion_id?: string;
-          mensaje_id?: string;
-          vista_el?: string;
+          clave?: string;
+          visto_el?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "facturas_vistas_automatizacion_id_fkey";
+            foreignKeyName: "elementos_vistos_automatizacion_id_fkey";
             columns: ["automatizacion_id"];
             isOneToOne: false;
             referencedRelation: "automatizaciones_activas";

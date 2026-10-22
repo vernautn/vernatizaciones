@@ -11,9 +11,13 @@ export const capacidades = {
     "facturas-a-planilla",
     "seguimiento-clientes",
     "recordatorio-cobros",
+    "pago-mercadopago-venta",
+    "alerta-stock-bajo",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
+  /** La conexión con Mercado Pago es real (OAuth) y no simulada (etapa 5). */
+  mercadoPagoReal: true,
   /** El link del formulario web recibe datos (app/api/formularios). */
   formularioWeb: true,
 } as const;

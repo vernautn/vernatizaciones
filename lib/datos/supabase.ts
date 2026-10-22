@@ -15,6 +15,7 @@ import type {
   Acciones,
   AutomatizacionActiva,
   ConexionGoogle,
+  ConexionMercadoPago,
   ConfigAutomatizacion,
   Ejecucion,
   Empresa,
@@ -33,6 +34,8 @@ const googleDesconectado: ConexionGoogle = {
   permisos: [],
 };
 
+const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
+
 const estadoVacio: EstadoApp = {
   cargado: false,
   modoDemo: false,
@@ -41,6 +44,7 @@ const estadoVacio: EstadoApp = {
   activas: [],
   ejecuciones: [],
   google: googleDesconectado,
+  mercadoPago: mercadoPagoDesconectado,
   avisos: [],
 };
 
@@ -111,7 +115,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexion, avisos] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -123,15 +127,15 @@ async function recargar() {
       .limit(200),
     supabase
       .from("conexiones")
-      .select("conectada, email, conectada_el, permisos, n8n_credencial_sheets, n8n_credencial_gmail")
-      .eq("proveedor", "google")
-      .maybeSingle(),
+      .select("proveedor, conectada, email, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail"),
     supabase.from("avisos").select("slug"),
   ]);
-  for (const r of [activas, ejecuciones, conexion, avisos]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
+  const google = conexiones.data?.find((c) => c.proveedor === "google");
+  const mercadoPago = conexiones.data?.find((c) => c.proveedor === "mercadopago");
 
   publicar({
     cargado: true,
@@ -161,18 +165,24 @@ async function recargar() {
         detalle: e.detalle,
       }),
     ),
-    google: conexion.data
+    google: google
       ? {
           // Con Google real, una conexión simulada (sin credenciales en n8n) no cuenta.
           conectada:
-            conexion.data.conectada &&
-            (!capacidades.googleReal ||
-              Boolean(conexion.data.n8n_credencial_sheets && conexion.data.n8n_credencial_gmail)),
-          email: conexion.data.email,
-          conectadaEl: conexion.data.conectada_el,
-          permisos: separarPermisos(conexion.data.permisos),
+            google.conectada &&
+            (!capacidades.googleReal || Boolean(google.n8n_credencial_sheets && google.n8n_credencial_gmail)),
+          email: google.email,
+          conectadaEl: google.conectada_el,
+          permisos: separarPermisos(google.permisos),
         }
       : googleDesconectado,
+    mercadoPago: mercadoPago
+      ? {
+          conectada: mercadoPago.conectada && (!capacidades.mercadoPagoReal || Boolean(mercadoPago.n8n_credencial)),
+          cuenta: mercadoPago.email,
+          conectadaEl: mercadoPago.conectada_el,
+        }
+      : mercadoPagoDesconectado,
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
   });
 }
@@ -291,6 +301,8 @@ export const acciones: Acciones = {
   reanudar: (id) => yRecargar(() => servidor.reanudarAutomatizacion(id)),
   conectarGoogle: () => yRecargar(() => servidor.conectarGoogle()),
   desconectarGoogle: () => yRecargar(() => servidor.desconectarGoogle()),
+  conectarMercadoPago: () => yRecargar(() => servidor.conectarMercadoPago()),
+  desconectarMercadoPago: () => yRecargar(() => servidor.desconectarMercadoPago()),
 
   async avisarme(slug) {
     const empresaId = snapshot.empresa?.id;

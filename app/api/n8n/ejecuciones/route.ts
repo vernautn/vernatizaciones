@@ -11,14 +11,15 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   Header: x-vz-secreto: <N8N_CALLBACK_SECRET>
   Body:   { "automatizacion_id": "<uuid>", "resultado": "ok" | "error",
             "detalle": "texto breve", "n8n_ejecucion_id": "opcional",
-            "mensaje_id": "opcional" }
+            "clave": "opcional" }
 
   En lugar de automatizacion_id puede venir n8n_workflow_id: así avisa el
   workflow compartido de errores, que solo sabe qué workflow falló. Ese manda
   además "paso" (el nodo que falló) y "error", y el detalle para el Historial
   se arma acá (lib/n8n/errores.ts).
 
-  mensaje_id (Facturas): el mail de Gmail ya se procesó y no se vuelve a leer.
+  clave: lo que se procesó (un mail de Facturas, un pago de Mercado Pago) y no
+  se vuelve a procesar (ver /api/n8n/nuevos).
 
   Las automatizaciones que revisan cada pocos minutos (Facturas) repetirían el
   mismo error en cada vuelta: si el último registro es ese mismo error y es de
@@ -34,7 +35,7 @@ const Cuerpo = z
     paso: z.string().trim().max(200).optional(),
     error: z.string().max(5000).optional(),
     n8n_ejecucion_id: z.coerce.string().max(100).optional(),
-    mensaje_id: z.string().trim().max(100).optional(),
+    clave: z.string().trim().max(100).optional(),
   })
   .refine((c) => c.automatizacion_id || c.n8n_workflow_id, {
     message: "Falta automatizacion_id o n8n_workflow_id",
@@ -78,14 +79,11 @@ export async function POST(request: Request) {
       : datos.data.detalle;
   const n8nEjecucionId = datos.data.n8n_ejecucion_id || null;
 
-  if (datos.data.mensaje_id) {
+  if (datos.data.clave) {
     const { error } = await admin
-      .from("facturas_vistas")
-      .upsert(
-        { automatizacion_id: automatizacion.id, mensaje_id: datos.data.mensaje_id },
-        { ignoreDuplicates: true },
-      );
-    if (error) console.error("marcar mail como visto", error);
+      .from("elementos_vistos")
+      .upsert({ automatizacion_id: automatizacion.id, clave: datos.data.clave }, { ignoreDuplicates: true });
+    if (error) console.error("marcar como visto", error);
   }
 
   let id: string | null = null;

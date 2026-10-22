@@ -17,6 +17,9 @@ import {
   acciones,
   activaDe,
   capacidades,
+  cuentasEnTexto,
+  cuentasFaltantes,
+  nombreCuenta,
   seEjecuta,
   useEstado,
   type SlugAutomatizacion,
@@ -57,14 +60,18 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   // Al salir de la pantalla, el botón deja de estar "guardando".
   useLayoutEffect(() => () => setGuardando(false), []);
 
-  const faltaGoogle = auto.requiereGoogle && !estado.google.conectada;
+  const faltanCuentas = cuentasFaltantes(estado, auto);
+  const faltaGoogle = faltanCuentas.includes("google");
   // Permisos extra de Google que esta automatización pide al activarse (por ejemplo, leer mails).
   const faltanPermisos =
     auto.requiereGoogle && !faltaGoogle && !estado.modoDemo && capacidades.googleReal
       ? faltanParaAutomatizacion(estado.google.permisos, slug)
       : [];
-  const herramientasGoogle = auto.herramientas
-    .filter((h) => h === "gmail" || h === "sheets" || h === "drive")
+  // Las herramientas de las cuentas que faltan (Mercado Pago, Gmail, Google Sheets…).
+  const herramientasFaltantes = auto.herramientas
+    .filter((h) =>
+      h === "mercadopago" ? !estado.mercadoPago.conectada : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
+    )
     .map((h) => nombreHerramienta[h]);
   const volver = editando ? "/activas" : "/automatizaciones";
 
@@ -88,7 +95,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
     );
   }
 
-  if (faltaGoogle && !editando) {
+  if (faltanCuentas.length > 0 && !editando) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
@@ -97,15 +104,15 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
         <Mensaje
           tono="alerta"
-          titulo="Antes de activarla, conectá tu cuenta de Google"
+          titulo={`Antes de activarla, conectá ${cuentasEnTexto(faltanCuentas)}`}
           acciones={
             <BotonLink href={`/conexiones?para=${slug}`} icono={<Plug aria-hidden className="size-4" />}>
               Ir a Conexiones
             </BotonLink>
           }
         >
-          Esta automatización usa {enumerar(herramientasGoogle)}. Conectá tu cuenta una sola vez
-          y después volvés acá.
+          Esta automatización usa {enumerar(herramientasFaltantes)}.{" "}
+          {faltanCuentas.length > 1 ? "Conectás cada cuenta" : "Conectás tu cuenta"} una sola vez y después volvés acá.
         </Mensaje>
       </div>
     );
@@ -206,10 +213,13 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
               </Mensaje>
             )}
 
-            {editando && faltaGoogle && (
-              <Mensaje tono="alerta" titulo="Tu cuenta de Google está desconectada">
-                Podés guardar los cambios, pero la automatización sigue en pausa hasta que vuelvas a
-                conectar Google.
+            {editando && faltanCuentas.length > 0 && (
+              <Mensaje
+                tono="alerta"
+                titulo={faltanCuentas.length > 1 ? "Faltan cuentas por conectar" : `Tu cuenta de ${nombreCuenta[faltanCuentas[0]]} está desconectada`}
+              >
+                Podés guardar los cambios, pero la automatización sigue en pausa hasta que conectes{" "}
+                {cuentasEnTexto(faltanCuentas)}.
               </Mensaje>
             )}
 

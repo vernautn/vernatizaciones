@@ -86,6 +86,8 @@ interface BaseCatalogo {
 export interface AutomatizacionCatalogo extends BaseCatalogo {
   slug: SlugAutomatizacion;
   requiereGoogle: boolean;
+  /** Necesita la cuenta de Mercado Pago de la empresa conectada. */
+  requiereMercadoPago?: boolean;
   campos: CampoConfig[];
   /** Al menos uno de estos campos tiene que estar completo. */
   alMenosUno?: { campos: string[]; mensaje: string };

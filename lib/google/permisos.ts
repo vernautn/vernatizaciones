@@ -31,6 +31,8 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "seguimiento-clientes": [ALCANCES.editarPlanillas],
   // Anota en la planilla cuándo mandó cada recordatorio, para no repetirlo.
   "recordatorio-cobros": [ALCANCES.editarPlanillas],
+  // Carga cada pago en la planilla de ventas.
+  "pago-mercadopago-venta": [ALCANCES.editarPlanillas],
 };
 
 /** Un permiso más amplio también cubre al más chico. */
