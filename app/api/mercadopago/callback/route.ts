@@ -16,14 +16,21 @@ import {
  * la cuenta como credencial de la empresa en n8n.
  */
 export async function GET(request: NextRequest) {
-  const { host, pathname, search } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  const cookie = request.cookies.get(COOKIE_ESTADO_MP)?.value;
 
   // Si Mercado Pago volvió a otra dirección (un túnel https en desarrollo),
-  // primero se pasa a la de la web, que es donde están la sesión y la cookie.
-  if (host !== new URL(URL_APP).host) return NextResponse.redirect(`${URL_APP}${pathname}${search}`);
+  // el navegador no manda la cookie: se pasa una vez a la dirección de la web,
+  // que es donde están la sesión y la cookie. (El túnel puede reescribir el
+  // Host, así que no alcanza con comparar la dirección.)
+  if (!cookie && !searchParams.has("rebote")) {
+    const vuelta = new URL(pathname, URL_APP);
+    searchParams.forEach((valor, clave) => vuelta.searchParams.set(clave, valor));
+    vuelta.searchParams.set("rebote", "1");
+    return NextResponse.redirect(vuelta);
+  }
 
-  const { searchParams } = request.nextUrl;
-  const [estado = "", paraCookie = ""] = (request.cookies.get(COOKIE_ESTADO_MP)?.value ?? "").split(".");
+  const [estado = "", paraCookie = ""] = (cookie ?? "").split(".");
   const para = obtenerAutomatizacion(paraCookie)?.slug ?? "";
 
   function volver(resultado: "conectada" | "cancelado" | "error") {
