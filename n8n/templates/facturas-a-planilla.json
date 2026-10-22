@@ -167,7 +167,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "%%motor.facturasNuevasUrl%%",
+        "url": "%%motor.nuevosUrl%%",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -185,7 +185,7 @@
               "value": "%%automatizacion.id%%"
             },
             {
-              "name": "mensajes",
+              "name": "claves",
               "value": "={{ $json.ids }}"
             }
           ]
@@ -868,7 +868,7 @@
               "value": "={{ $json.detalle }}"
             },
             {
-              "name": "mensaje_id",
+              "name": "clave",
               "value": "={{ $json.mensajeId }}"
             },
             {

@@ -58,7 +58,7 @@ nodos.push(
     }), { ...reintentar, credentials: cred.gmail }),
   codigoNodo("Mails encontrados", 960, "mails-encontrados.js"),
   nodo("Filtrar las ya cargadas", "n8n-nodes-base.httpRequest", 4.2, 1200,
-    alWeb("%%motor.facturasNuevasUrl%%", { automatizacion_id: "%%automatizacion.id%%", mensajes: "={{ $json.ids }}" }),
+    alWeb("%%motor.nuevosUrl%%", { automatizacion_id: "%%automatizacion.id%%", claves: "={{ $json.ids }}" }),
     reintentar),
   codigoNodo("¿Hay facturas nuevas?", 1440, "hay-nuevas.js"),
 );
@@ -152,7 +152,7 @@ nodos.push(
       automatizacion_id: "%%automatizacion.id%%",
       resultado: "={{ $json.resultado }}",
       detalle: "={{ $json.detalle }}",
-      mensaje_id: "={{ $json.mensajeId }}",
+      clave: "={{ $json.mensajeId }}",
       n8n_ejecucion_id: "={{ $execution.id }}",
     }),
     reintentar),
