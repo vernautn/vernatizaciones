@@ -31,6 +31,7 @@ Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel 
 | `N8N_URL` | `http://localhost:5678` (ver «Motor de automatizaciones» abajo). |
 | `N8N_API_KEY` | En n8n: **Settings → n8n API → Create an API key**. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | El cliente OAuth de Google Cloud (ver «Conexión con Google» abajo). |
+| `MERCADOPAGO_CLIENT_ID` / `MERCADOPAGO_CLIENT_SECRET` / `MERCADOPAGO_REDIRECT_URI` | La aplicación de Mercado Pago Developers (ver «Conexión con Mercado Pago» abajo). |
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com) → **Get API key**. Para los pasos con IA. En el nivel gratis, Google puede usar los pedidos para mejorar sus productos: con clientes reales, activá la facturación del proyecto. |
 
 **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
@@ -72,6 +73,18 @@ Para que funcione hace falta un cliente OAuth en [Google Cloud](https://console.
 4. Pegá el ID y el secreto en `.env.local` (`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`) y reiniciá `npm run dev`.
 
 Mientras la app de Google esté en modo **Prueba**, Google vence el permiso a los 7 días: hay que volver a conectar. Para clientes reales hay que publicarla y pasar la verificación de Google.
+
+### Conexión con Mercado Pago
+
+Cada empresa conecta su cuenta de Mercado Pago desde **Conexiones** con un botón (sin copiar claves): la web hace el ida y vuelta por OAuth y le entrega los tokens a n8n como una credencial OAuth2 de esa empresa, que n8n renueva sola. La usa «Pago de Mercado Pago → venta registrada», que **solo lee** los pagos.
+
+Para que funcione hace falta una aplicación en [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app):
+
+1. **Crear aplicación** (pagos online). En la aplicación, en **Credenciales de producción**, están el *Client ID* y el *Client Secret*: van a `.env.local` como `MERCADOPAGO_CLIENT_ID` y `MERCADOPAGO_CLIENT_SECRET`.
+2. En **Editar aplicación → URLs de redireccionamiento**, la dirección de vuelta: `<dirección de la web>/api/mercadopago/callback`. Mercado Pago la exige en **https**. En desarrollo, un túnel hacia esta PC, por ejemplo [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) (`cloudflared tunnel --url http://localhost:3000`, sin cuenta, la dirección cambia cada vez) o ngrok (con un dominio fijo gratis). Esa misma dirección va en `MERCADOPAGO_REDIRECT_URI`. El callback pasa enseguida a `NEXT_PUBLIC_URL_APP`, donde están la sesión y la cookie: el túnel solo hace falta durante la conexión.
+3. Reiniciá `npm run dev`.
+
+Para probar sin plata de verdad: en la aplicación, **Cuentas de prueba → Crear cuenta de prueba**, una de **vendedor** y una de **comprador** (Argentina). La empresa conecta la del vendedor; los pagos los hace el comprador, con las [tarjetas de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/your-integrations/test/cards) (titular `APRO` para que se aprueben).
 
 ### Base de datos
 
@@ -144,6 +157,20 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 3. Corre todos los días a las 9; para no esperar, `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`.
 4. Llega un recordatorio por cada factura que vence dentro de los «días antes» y uno por cada vencida hace «días después» o más; a vos, un aviso con las vencidas. En la columna «Último recordatorio» (si no estaba, se agrega) queda qué se mandó y cuándo: si la volvés a disparar, no repite. Las marcadas «Pagada» se saltean.
 
+## Cómo probar Pago de Mercado Pago → venta registrada
+
+1. Con la aplicación de Mercado Pago armada (ver «Conexión con Mercado Pago»): **Conexiones → Conectar Mercado Pago**, entrando con el usuario y la contraseña de la cuenta de prueba **vendedor**. Volvés con la cuenta conectada.
+2. Una planilla de ventas con las columnas de la planilla modelo (`Fecha | Cliente | Detalle | Monto | Medio de pago | N° de operación`); puede ser la misma del Resumen diario.
+3. **Automatizaciones → Pago de Mercado Pago → venta registrada → Activar** (pide «Dar permisos» para cargar filas en la planilla).
+4. Entrá a Mercado Pago como el **vendedor** de prueba y creá un link de pago; abrilo en una ventana privada, entrá como el **comprador** de prueba y pagá con una tarjeta de prueba.
+5. En 5 minutos como mucho (o con `scripts/ejecutar-ahora.mjs`), la venta aparece en la planilla y en el Historial. El comprobante se manda solo si Mercado Pago pasa un mail real del cliente (las cuentas de prueba tienen mails `@testuser.com`, que no reciben).
+
+## Cómo probar Alerta de stock bajo
+
+1. Una planilla de stock con las columnas de la planilla modelo (`Producto | Stock | Mínimo | Proveedor`), con algún producto en su mínimo o por debajo.
+2. **Automatizaciones → Alerta de stock bajo → Activar**: el link, la hora y tu mail.
+3. Para no esperar la hora: `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`. Llega un mail con lo que hay que reponer, agrupado por proveedor. Si no hay nada para reponer, no llega nada y en el Historial queda «no hay nada para reponer».
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -197,9 +224,11 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Catálogo**: vive en `lib/catalogo/automatizaciones.ts`. El formulario de configuración y la simulación de «Probar» se arman solos a partir de ahí.
 - **Motor (n8n)**: cada automatización activa de una empresa es un workflow de n8n armado desde `n8n/templates/<automatización>.json`, completando las marcas `%%dato%%` con su configuración. Al activar, pausar, reanudar o editar, la web crea, publica, despublica o actualiza ese workflow por la API de n8n (`lib/n8n/motor.ts`) y recién después guarda el cambio en la base. Cada ejecución avisa a `/api/n8n/ejecuciones`; si falla, avisa el workflow compartido «vernatizaciones · avisar errores». Las automatizaciones sin plantilla siguen guardándose solo en la base.
 - **Resumen diario**: lee las planillas con la API de Google Sheets, calcula los números del día, le pide el texto a Gemini (Google) y lo manda con Gmail desde la cuenta de la empresa. El código de sus nodos está en `n8n/fuentes/resumen-diario/`: se edita ahí, se prueba con `node n8n/fuentes/resumen-diario/probar.mjs` y se regenera la plantilla con `node n8n/fuentes/resumen-diario/generar.mjs`. Si un paso falla, el Historial muestra un mensaje pensado para la empresa (`lib/n8n/errores.ts`).
-- **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos (desde que se activó), descarta los ya procesados (`/api/n8n/facturas/nuevas` y la tabla `facturas_vistas`), y por cada PDF: Gemini lo lee, se guarda en Drive en «Facturas recibidas / AAAA-MM» y se carga una fila en la planilla de gastos siguiendo los títulos de sus columnas. Si una factura falla (PDF ilegible, no es factura, Drive o la planilla), se anota en el Historial y las demás siguen. Código en `n8n/fuentes/facturas-a-planilla/`, con las mismas `probar.mjs` y `generar.mjs`.
+- **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos (desde que se activó), descarta los ya procesados (`/api/n8n/nuevos` y la tabla `elementos_vistos`), y por cada PDF: Gemini lo lee, se guarda en Drive en «Facturas recibidas / AAAA-MM» y se carga una fila en la planilla de gastos siguiendo los títulos de sus columnas. Si una factura falla (PDF ilegible, no es factura, Drive o la planilla), se anota en el Historial y las demás siguen. Código en `n8n/fuentes/facturas-a-planilla/`, con las mismas `probar.mjs` y `generar.mjs`.
 - **Seguimiento de clientes nuevos**: el formulario de la web de la empresa manda a `/api/formularios/<token>`, que valida (con un campo trampa para robots) y llama al webhook de su workflow. Primero se avisa al vendedor (así el contacto nunca se pierde), después se guarda en la planilla como texto tal cual (nunca como fórmula) y se manda la bienvenida.
 - **Recordatorio de cobros**: todos los días a las 9 lee la planilla de facturas pendientes, manda los recordatorios (antes y después del vencimiento), anota cada uno en «Último recordatorio» para no repetirlo y avisa a la empresa de las vencidas.
+- **Pago de Mercado Pago → venta registrada**: cada 5 minutos busca en Mercado Pago (`/v1/payments/search`, con la credencial OAuth2 de la empresa) los pagos aprobados de los últimos 3 días (nunca antes de la activación), se queda con los cobros de la cuenta, descarta los ya registrados (`/api/n8n/nuevos`) y por cada pago carga una fila en la planilla de ventas (con fecha y hora, así el Resumen diario los cuenta) y manda el comprobante. Si la planilla falla, el pago no queda registrado y se reintenta en la vuelta siguiente.
+- **Alerta de stock bajo**: todos los días a la hora elegida lee la planilla de stock y, si algún producto está en su mínimo o por debajo, manda un aviso agrupado por proveedor.
 - **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`.
 
 ## Etapas
