@@ -145,7 +145,7 @@ prueba("armar la fila: planilla vacía agrega los títulos; otras columnas; nada
   assert.equal(segundo.json.cuerpo.values.length, 1);
   // Los mails de las cuentas de prueba de Mercado Pago no reciben: no se manda.
   assert.equal(primero.json.mandar, false);
-  assert.equal(primero.json.sinComprobante, "sin mail");
+  assert.equal(primero.json.sinComprobante, "cuenta de prueba");
 
   const [{ json }] = filaPara(raro, ["Día", "Importe", "Neto", "Pedido", "Mail", "Observaciones"]);
   assert.deepEqual(json.cuerpo.values[0].slice(1), [24300, 23100.55, "A-77", "x@testuser.com", ""]);

@@ -10,5 +10,6 @@ let detalle =
 if (mandado && !fallo) detalle += ` Comprobante enviado a ${fila.comprobante.para}.`;
 if (fallo) detalle += ` No pudimos mandarle el comprobante a ${fila.comprobante.para}: mandáselo a mano.`;
 if (fila.sinComprobante === 'sin mail') detalle += ' Mercado Pago no nos pasó el mail del cliente: no le mandamos el comprobante.';
+if (fila.sinComprobante === 'cuenta de prueba') detalle += ' Es una cuenta de prueba de Mercado Pago: no le mandamos el comprobante.';
 
 return { json: { clave: pago.id, resultado: fallo ? 'error' : 'ok', detalle: detalle.slice(0, 1900) } };

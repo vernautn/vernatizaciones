@@ -89,7 +89,8 @@ const monto =
   (pago.moneda === 'ARS' ? '$ ' : `${pago.moneda} `) +
   pago.monto.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(pago.monto) ? 0 : 2, maximumFractionDigits: 2 });
 const fechaTexto = `${partes.day}/${partes.month}/${partes.year}`;
-const mailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pago.mail) && !/@testuser\.com$/i.test(pago.mail);
+const deCuentaDePrueba = /@testuser\.com$/i.test(pago.mail);
+const mailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pago.mail) && !deCuentaDePrueba;
 const plantilla = String(config.texto ?? '').trim();
 const comprobante =
   plantilla && mailValido
@@ -114,7 +115,7 @@ return {
     medio,
     mandar: comprobante !== null,
     comprobante: comprobante ?? { para: '', asunto: '', texto: '' },
-    sinComprobante: comprobante ? '' : !plantilla ? 'apagado' : 'sin mail',
+    sinComprobante: comprobante ? '' : !plantilla ? 'apagado' : deCuentaDePrueba ? 'cuenta de prueba' : 'sin mail',
     cuerpo: { values: vacia && $itemIndex === 0 ? [MODELO, fila] : [fila] },
   },
 };
