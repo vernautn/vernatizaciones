@@ -103,6 +103,10 @@ prueba("elegir la pestaña: la del link, la que se llama Ventas o la primera", (
       .json.hoja;
   assert.equal(elegir(""), "'Ventas 2026'");
   assert.equal(elegir("0"), "'Stock'");
+  // «Ventas» gana aunque «Cobros» esté antes (la planilla del Resumen diario tiene las dos).
+  const conCobros = { sheets: [{ properties: { sheetId: 1, title: "Cobros" } }, ...hojas.sheets] };
+  const pestania = correr("elegir-pestania.js", { entrada: items(conCobros), nodos: { "Datos de la configuración": items(config) } });
+  assert.equal(pestania[0].json.hoja, "'Ventas 2026'");
 });
 
 const [{ json: encontrados }] = encontrar([pago(1001), pago(1002, { payer: { email: "" } })]);
