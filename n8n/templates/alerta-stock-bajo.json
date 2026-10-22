@@ -1,0 +1,426 @@
+{
+  "name": "Alerta de stock bajo",
+  "nodes": [
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000001",
+      "name": "Todos los días a la hora elegida",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": "%%config.hora.numero%%"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3e9b5d28-7c1a-4f6e-8b4d-000000000001",
+              "name": "planilla",
+              "value": "%%config.planillaStock.id%%",
+              "type": "string"
+            },
+            {
+              "id": "3e9b5d28-7c1a-4f6e-8b4d-000000000002",
+              "name": "gid",
+              "value": "%%config.planillaStock.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "3e9b5d28-7c1a-4f6e-8b4d-000000000003",
+              "name": "destinatarios",
+              "value": "%%config.destinatarios.lista%%",
+              "type": "string"
+            },
+            {
+              "id": "3e9b5d28-7c1a-4f6e-8b4d-000000000004",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000004",
+      "name": "Leer la planilla de stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties(sheetId,title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000005",
+      "name": "Elegir la pestaña",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La pestaña con el stock: la del link (#gid=…), una que se llame «Stock»,\n// «Inventario» o «Productos», o la primera.\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\n\nconst hojas = ($input.first().json.sheets ?? []).map((hoja) => hoja.properties ?? {});\nconst gid = String($('Datos de la configuración').first().json.gid ?? '');\nconst hoja =\n  (gid && hojas.find((h) => String(h.sheetId) === gid)) ||\n  hojas.find((h) => /stock|inventario|producto/.test(normalizar(h.title))) ||\n  hojas[0];\nif (!hoja) throw new Error('vz: La planilla de stock no tiene ninguna pestaña.');\n\n// En la notación A1 el nombre va entre comillas simples (y las de adentro, duplicadas).\nreturn [{ json: { hoja: `'${String(hoja.title).replace(/'/g, \"''\")}'`, titulo: String(hoja.title) } }];"
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000006",
+      "name": "Leer el stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1:Z5000') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueRenderOption",
+              "value": "UNFORMATTED_VALUE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000007",
+      "name": "Qué reponer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Los productos que llegaron a su mínimo (stock ≤ mínimo), agrupados por\n// proveedor, y el aviso para mandar. Si no hay ninguno, no se manda nada.\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst config = $('Datos de la configuración').first().json;\nconst { titulo } = $('Elegir la pestaña').first().json;\nconst filas = $input.first().json.values ?? [];\n\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (valor) => String(valor ?? '').trim();\nconst fallar = (mensaje) => {\n  throw new Error('vz: ' + mensaje);\n};\n\n// --- Columnas, por el título (sin mayúsculas ni tildes) ---\nconst ALIAS = {\n  producto: ['producto', 'articulo', 'descripcion', 'nombre', 'item'],\n  stock: ['stock', 'stock actual', 'cantidad', 'existencia', 'disponible', 'unidades'],\n  minimo: ['minimo', 'stock minimo', 'punto de pedido', 'reponer con', 'alerta'],\n  proveedor: ['proveedor', 'proveedores', 'distribuidor'],\n  codigo: ['codigo', 'cod', 'sku'],\n};\nconst encabezados = (filas[0] ?? []).map(normalizar);\nconst columna = {};\nfor (const [clave, alias] of Object.entries(ALIAS)) {\n  const i = encabezados.findIndex((t) => alias.includes(t));\n  if (i >= 0) columna[clave] = i;\n}\nconst faltan = ['producto', 'stock', 'minimo'].filter((c) => columna[c] === undefined);\nif (faltan.length > 0) {\n  const nombres = { producto: '«Producto»', stock: '«Stock»', minimo: '«Mínimo»' };\n  fallar(\n    `En tu planilla de stock ${faltan.length === 1 ? 'falta la columna' : 'faltan las columnas'} ` +\n      `${faltan.map((c) => nombres[c]).join(' y ')}. Fijate en la planilla modelo qué columnas lleva.`,\n  );\n}\n\n// Los números llegan como número (UNFORMATTED_VALUE); si alguien los escribió\n// como texto, se aceptan «1.234,5» y «1234.5».\nfunction numero(valor) {\n  if (typeof valor === 'number') return valor;\n  let t = texto(valor).replace(/[^\\d,.-]/g, '');\n  if (!t) return null;\n  if (t.includes(',')) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\nconst cantidad = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });\n\nlet revisados = 0;\nlet sinMinimo = 0;\nconst reponer = [];\nfor (const fila of filas.slice(1)) {\n  const celda = (clave) => (columna[clave] === undefined ? '' : fila[columna[clave]]);\n  const producto = texto(celda('producto'));\n  if (!producto) continue;\n  const stock = numero(celda('stock'));\n  const minimo = numero(celda('minimo'));\n  if (stock === null) continue;\n  revisados++;\n  if (minimo === null) {\n    sinMinimo++;\n    continue;\n  }\n  if (stock <= minimo) {\n    const codigo = texto(celda('codigo'));\n    reponer.push({ producto: codigo ? `${producto} (${codigo})` : producto, stock, minimo, proveedor: texto(celda('proveedor')) });\n  }\n}\n\n// --- El aviso: por proveedor (los sin proveedor, al final) ---\nconst SIN_PROVEEDOR = 'Sin proveedor en la planilla';\nconst grupos = new Map();\nfor (const p of reponer) {\n  const clave = p.proveedor || SIN_PROVEEDOR;\n  if (!grupos.has(clave)) grupos.set(clave, []);\n  grupos.get(clave).push(p);\n}\nconst ordenados = [...grupos.entries()].sort(([a], [b]) =>\n  a === SIN_PROVEEDOR ? 1 : b === SIN_PROVEEDOR ? -1 : a.localeCompare(b, 'es'),\n);\nconst linea = (p) =>\n  `• ${p.producto}: ${p.stock <= 0 ? 'sin stock' : `quedan ${cantidad(p.stock)}`} (mínimo ${cantidad(p.minimo)})`;\nconst hora = new Intl.DateTimeFormat('es-AR', {\n  timeZone: ZONA,\n  day: '2-digit',\n  month: '2-digit',\n  year: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  hourCycle: 'h23',\n}).format(new Date());\n\nconst sinStock = reponer.filter((p) => p.stock <= 0).length;\nconst asunto =\n  reponer.length === 1\n    ? `Stock bajo: ${reponer[0].producto}`\n    : `Stock bajo: ${reponer.length} productos para reponer` + (sinStock > 0 ? ` (${sinStock} sin stock)` : '');\nconst cuerpo = [\n  'Hola:',\n  '',\n  reponer.length === 1 ? 'Este producto llegó a su stock mínimo:' : 'Estos productos llegaron a su stock mínimo:',\n  ...ordenados.flatMap(([proveedor, productos]) => ['', proveedor, ...productos.map(linea)]),\n  '',\n  `Revisamos la pestaña «${titulo}» de tu planilla de stock el ${hora.replace(', ', ' a las ')}. ` +\n    'Mientras sigan en el mínimo, te lo vamos a recordar cada día.',\n  '',\n  config.empresa ? `Aviso automático de ${config.empresa}.` : 'Aviso automático.',\n].join('\\n');\n\nreturn [{ json: { revisados, sinMinimo, cantidad: reponer.length, sinStock, proveedores: grupos.size, asunto, texto: cuerpo } }];"
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000008",
+      "name": "¿Hay algo para reponer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d7a3c1e9-4b6f-4e2a-9d5c-000000000008",
+              "leftValue": "={{ $json.cantidad > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000009",
+      "name": "Mandar el aviso",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.destinatarios }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000010",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial.\nconst plan = $('Qué reponer').first().json;\nconst destinatarios = String($('Datos de la configuración').first().json.destinatarios ?? '')\n  .split(',')\n  .filter(Boolean).length;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\nlet detalle = `${plural(plan.revisados, 'producto revisado', 'productos revisados')}: `;\nif (plan.cantidad === 0) {\n  detalle += 'no hay nada para reponer.';\n} else {\n  detalle += `${plan.cantidad} para reponer`;\n  if (plan.sinStock > 0) detalle += ` (${plan.sinStock} sin stock)`;\n  detalle += `. Aviso enviado a ${plural(destinatarios, 'destinatario', 'destinatarios')}.`;\n}\nif (plan.sinMinimo > 0) {\n  detalle += ` ${plural(plan.sinMinimo, 'producto no tiene', 'productos no tienen')} el mínimo cargado en la planilla.`;\n}\n\nreturn [{ json: { resultado: 'ok', detalle } }];"
+      }
+    },
+    {
+      "id": "8b4e2f17-5a3c-4d9e-b6f2-000000000011",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todos los días a la hora elegida": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla de stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla de stock": {
+      "main": [
+        [
+          {
+            "node": "Elegir la pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer el stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer el stock": {
+      "main": [
+        [
+          {
+            "node": "Qué reponer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué reponer": {
+      "main": [
+        [
+          {
+            "node": "¿Hay algo para reponer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay algo para reponer?": {
+      "main": [
+        [
+          {
+            "node": "Mandar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar el aviso": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

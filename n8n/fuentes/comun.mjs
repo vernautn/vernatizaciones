@@ -16,6 +16,7 @@ export const cred = {
   sheets: { googleSheetsOAuth2Api: { id: "%%google.credencialSheets%%", name: "Google Sheets" } },
   drive: { googleDriveOAuth2Api: { id: "%%google.credencialDrive%%", name: "Google Drive" } },
   ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
+  mercadoPago: { oAuth2Api: { id: "%%mercadopago.credencial%%", name: "Mercado Pago" } },
 };
 
 /** Parámetros de un nodo HTTP que llama a una API de Google con la credencial de la empresa. */
