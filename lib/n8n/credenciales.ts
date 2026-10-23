@@ -63,6 +63,28 @@ export async function guardarCredencialMercadoPago(opciones: {
   );
 }
 
+/** El token de WhatsApp de la empresa, que solo se puede usar contra la API de Meta. */
+export async function guardarCredencialWhatsApp(opciones: {
+  empresa: string;
+  empresaId: string;
+  token: string;
+  previa: string | null;
+}) {
+  return guardar(
+    {
+      name: `WhatsApp · ${opciones.empresa} · ${opciones.empresaId.slice(0, 8)}`,
+      type: "httpHeaderAuth",
+      data: {
+        name: "Authorization",
+        value: `Bearer ${opciones.token}`,
+        allowedHttpRequestDomains: "domains",
+        allowedDomains: "graph.facebook.com",
+      },
+    },
+    opciones.previa,
+  );
+}
+
 /*
   Credencial compartida con la clave de la API de Gemini, para los pasos con
   IA de las plantillas. Solo se puede usar contra la API de Gemini. Se crea la

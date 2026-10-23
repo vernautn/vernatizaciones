@@ -21,8 +21,10 @@ import { borrarCredenciales } from "@/lib/n8n/credenciales";
 import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
 import { empresaParaMotor } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { datosDelNumero, ErrorWhatsApp } from "@/lib/whatsapp/api";
+import { guardarConexionWhatsApp, leerConexionWhatsApp, whatsappUsable } from "@/lib/whatsapp/conexion";
 import { contexto } from "./contexto";
-import type { ConfigAutomatizacion, Resultado } from "./tipos";
+import type { ConfigAutomatizacion, DatosWhatsApp, Resultado } from "./tipos";
 
 const SIN_SESION = { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." } as const;
 const ERROR_GENERAL = {
@@ -53,6 +55,9 @@ async function problemaConCuentas(empresaId: string, slug: string, reanudando = 
     return reanudando
       ? "Para reanudarla, primero conectá tu cuenta de Mercado Pago."
       : "Primero conectá tu cuenta de Mercado Pago.";
+  }
+  if (auto?.requiereWhatsApp && !whatsappUsable(await leerConexionWhatsApp(empresaId))) {
+    return reanudando ? "Para reanudarla, primero conectá tu WhatsApp." : "Primero conectá tu WhatsApp.";
   }
   if (!auto?.requiereGoogle) return null;
   switch (faltaEnGoogle(await leerConexionGoogle(empresaId), slug)) {
@@ -391,6 +396,74 @@ export async function desconectarMercadoPago(): Promise<Resultado> {
     .eq("proveedor", "mercadopago");
   if (error) {
     console.error("desconectarMercadoPago", error);
+    return ERROR_GENERAL;
+  }
+  return { ok: true };
+}
+
+/**
+ * Conecta el número de WhatsApp de la empresa con los datos de Meta for
+ * Developers. Antes de guardar, comprueba con la API de Meta que el token
+ * sirve para ese número.
+ */
+export async function conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  const numeroId = String(datos?.numeroId ?? "").trim();
+  const token = String(datos?.token ?? "").trim();
+  if (!/^\d{5,30}$/.test(numeroId)) {
+    return { ok: false, error: "El identificador del número son solo números. Copialo de Meta for Developers." };
+  }
+  if (token.length < 20 || token.length > 1000 || /\s/.test(token)) {
+    return { ok: false, error: "El token no parece completo. Copialo de nuevo de Meta for Developers." };
+  }
+
+  let numero: string;
+  try {
+    ({ numero } = await datosDelNumero(numeroId, token));
+  } catch (e) {
+    if (e instanceof ErrorWhatsApp && [400, 401, 403, 404].includes(e.estado)) {
+      return { ok: false, error: "Meta no aceptó esos datos: revisá el identificador del número y que el token no esté vencido." };
+    }
+    console.error("conectarWhatsApp (Meta)", e);
+    return { ok: false, error: "No pudimos comunicarnos con WhatsApp. Probá de nuevo en un rato." };
+  }
+
+  try {
+    await guardarConexionWhatsApp(ctx, { numeroId, token, numero });
+  } catch (e) {
+    if ((e as { code?: string })?.code === "23505") {
+      return { ok: false, error: "Ese número de WhatsApp ya está conectado en otra empresa." };
+    }
+    console.error("conectarWhatsApp", e);
+    return ERROR_MOTOR;
+  }
+  return { ok: true };
+}
+
+export async function desconectarWhatsApp(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => Boolean(a.requiereWhatsApp)))) return ERROR_GENERAL;
+
+  // El token vive en la credencial de n8n: si no se puede borrar, la conexión
+  // sigue figurando para poder reintentar.
+  const conexion = await leerConexionWhatsApp(ctx.empresaId);
+  try {
+    await borrarCredenciales([conexion.credencial]);
+  } catch (e) {
+    console.error("desconectarWhatsApp (credencial)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("conexiones")
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "whatsapp");
+  if (error) {
+    console.error("desconectarWhatsApp", error);
     return ERROR_GENERAL;
   }
   return { ok: true };

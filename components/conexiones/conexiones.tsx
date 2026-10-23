@@ -7,7 +7,6 @@ import {
   CircleCheck,
   FolderOpen,
   Mail,
-  MessageCircle,
   Camera,
   Plug,
   Receipt,
@@ -17,12 +16,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Boton, BotonLink } from "@/components/ui/boton";
-import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
 import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
-import { obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
+import { obtenerAutomatizacion } from "@/lib/catalogo";
 import {
   acciones,
   capacidades,
@@ -33,7 +31,9 @@ import {
   type EstadoApp,
 } from "@/lib/datos";
 import { faltanParaAutomatizacion } from "@/lib/google/permisos";
+import { CuentaWhatsApp } from "./cuenta-whatsapp";
 import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
+import { DialogoDesconectar } from "./dialogo-desconectar";
 import { fechaLarga } from "@/lib/formato";
 
 // Tiene que coincidir con lo que se le pide a Google (lib/google/permisos.ts).
@@ -57,7 +57,6 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
 ];
 
 const futuras: { Icono: LucideIcon; nombre: string; uso: string }[] = [
-  { Icono: MessageCircle, nombre: "WhatsApp", uso: "Responder consultas automáticamente." },
   { Icono: Camera, nombre: "Instagram", uso: "Responder mensajes directos." },
 ];
 
@@ -202,6 +201,8 @@ export function Conexiones() {
 
       <CuentaMercadoPago estado={estado} />
 
+      <CuentaWhatsApp estado={estado} />
+
       <Seccion id="otras-conexiones" titulo="Próximamente" descripcion="Otras cuentas que vas a poder conectar.">
         <ul className="grid gap-4 md:grid-cols-3">
           {futuras.map(({ Icono, nombre, uso }) => (
@@ -225,37 +226,6 @@ export function Conexiones() {
         onCancelar={() => setConfirmando(false)}
       />
     </div>
-  );
-}
-
-function DialogoDesconectar({
-  cuenta,
-  dependientes,
-  ...props
-}: {
-  cuenta: string;
-  abierto: boolean;
-  cargando: boolean;
-  dependientes: AutomatizacionActiva[];
-  onConfirmar: () => void;
-  onCancelar: () => void;
-}) {
-  return (
-    <DialogoConfirmar titulo={`¿Desconectar tu cuenta de ${cuenta}?`} textoConfirmar="Desconectar" peligro {...props}>
-      {dependientes.length > 0 ? (
-        <>
-          <p>Estas automatizaciones la usan y van a quedar en pausa:</p>
-          <ul className="list-disc space-y-1 pl-5 text-texto">
-            {dependientes.map((a) => (
-              <li key={a.id}>{tituloDe(a.tipo)}</li>
-            ))}
-          </ul>
-          <p>Cuando la vuelvas a conectar, las podés reanudar desde Activas.</p>
-        </>
-      ) : (
-        <p>Ninguna automatización activa la está usando. La podés volver a conectar cuando quieras.</p>
-      )}
-    </DialogoConfirmar>
   );
 }
 

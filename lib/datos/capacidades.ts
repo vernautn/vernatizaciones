@@ -13,6 +13,7 @@ export const capacidades = {
     "recordatorio-cobros",
     "pago-mercadopago-venta",
     "alerta-stock-bajo",
+    "respuestas-ia-mensajes",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

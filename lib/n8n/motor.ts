@@ -46,6 +46,7 @@ function valoresDelMotor(): Valores {
   return {
     "motor.callbackUrl": URL_CALLBACK,
     "motor.nuevosUrl": `${URL_API_N8N}/nuevos`,
+    "motor.mensajesUrl": `${URL_API_N8N}/mensajes`,
     "motor.callbackSecreto": SECRETO,
   };
 }
@@ -91,6 +92,8 @@ export interface DatosWorkflow {
   google: { sheets: string | null; gmail: string | null; drive: string | null };
   /** Credencial de Mercado Pago de la empresa en n8n e id de su cuenta (null si no conectó). */
   mercadoPago: { credencial: string | null; cuenta: string | null };
+  /** Credencial de WhatsApp de la empresa en n8n e identificador de su número. */
+  whatsapp: { credencial: string | null; numeroId: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -105,6 +108,8 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
   if (datos.google.drive) credenciales["google.credencialDrive"] = datos.google.drive;
   if (datos.mercadoPago.credencial) credenciales["mercadopago.credencial"] = datos.mercadoPago.credencial;
+  if (datos.whatsapp.credencial) credenciales["whatsapp.credencial"] = datos.whatsapp.credencial;
+  if (datos.whatsapp.numeroId) credenciales["whatsapp.numeroId"] = datos.whatsapp.numeroId;
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
@@ -189,7 +194,7 @@ export async function borrarWorkflow(workflowId: string) {
  * un contacto del formulario web). Justo después de publicar, el webhook
  * tarda un momento en quedar registrado (responde 404).
  */
-export async function ejecutarAhora(automatizacionId: string, datos?: Record<string, string>) {
+export async function ejecutarAhora(automatizacionId: string, datos?: Record<string, unknown>) {
   const url = `${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`;
   for (let intento = 1; ; intento++) {
     let respuesta: Response;

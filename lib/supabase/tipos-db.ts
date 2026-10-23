@@ -221,6 +221,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      mensajes: {
+        Row: {
+          automatizacion_id: string | null;
+          canal: string;
+          contacto: string;
+          direccion: string;
+          empresa_id: string;
+          fecha: string;
+          id: string;
+          mensaje_id: string | null;
+          nombre: string | null;
+          texto: string;
+        };
+        Insert: {
+          automatizacion_id?: string | null;
+          canal: string;
+          contacto: string;
+          direccion: string;
+          empresa_id: string;
+          fecha?: string;
+          id?: string;
+          mensaje_id?: string | null;
+          nombre?: string | null;
+          texto: string;
+        };
+        Update: {
+          automatizacion_id?: string | null;
+          canal?: string;
+          contacto?: string;
+          direccion?: string;
+          empresa_id?: string;
+          fecha?: string;
+          id?: string;
+          mensaje_id?: string | null;
+          nombre?: string | null;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mensajes_automatizacion_id_fkey";
+            columns: ["automatizacion_id"];
+            isOneToOne: false;
+            referencedRelation: "automatizaciones_activas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mensajes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       perfiles: {
         Row: { creado_el: string; empresa_id: string; id: string; rol: string };
         Insert: { creado_el?: string; empresa_id: string; id: string; rol?: string };

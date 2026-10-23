@@ -1,0 +1,127 @@
+// Prueba el código de los nodos Code con mensajes de WhatsApp simulados.
+//   node n8n/fuentes/respuestas-ia-mensajes/probar.mjs
+import assert from "node:assert/strict";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { corredor, items, prueba, terminar } from "../prueba.mjs";
+
+const correr = corredor(dirname(fileURLToPath(import.meta.url)));
+const config = {
+  infoNegocio: "Abrimos de lunes a sábado de 9 a 20 h. Envíos en el día ($ 3.000).",
+  emailAviso: "yo@empresa.com",
+  empresa: "Ferretería Norte",
+  numeroId: "123456",
+};
+const entrada = (cuerpo) => ({ "Nuevo mensaje": items({ body: { canal: "whatsapp", contacto: "5491155550000", nombre: "Laura", ...cuerpo } }) });
+const armar = (cuerpo) =>
+  correr("armar-pedido.js", { nodos: { "Datos de la configuración": items(config), ...entrada(cuerpo) } })[0].json;
+
+prueba("armar el pedido: reglas, información del negocio y conversación en turnos", () => {
+  const p = armar({
+    texto: "¿Y hacen envíos?",
+    historial: [
+      { rol: "negocio", texto: "(un mensaje viejo nuestro, suelto)" },
+      { rol: "cliente", texto: "Hola" },
+      { rol: "cliente", texto: "¿Hasta qué hora abren?" },
+      { rol: "negocio", texto: "¡Hola, Laura! Hasta las 20 h." },
+    ],
+  });
+  assert.equal(p.usarIA, true);
+  const sistema = p.pedido.system_instruction.parts[0].text;
+  assert.match(sistema, /«Ferretería Norte»/);
+  assert.match(sistema, /<<<\nAbrimos de lunes a sábado de 9 a 20 h\. Envíos en el día \(\$ 3\.000\)\.\n>>>/);
+  assert.match(sistema, /el cliente se llama Laura/);
+  assert.deepEqual(
+    p.pedido.contents.map((t) => [t.role, t.parts[0].text]),
+    [
+      ["user", "Hola\n¿Hasta qué hora abren?"],
+      ["model", "¡Hola, Laura! Hasta las 20 h."],
+      ["user", "¿Y hacen envíos?"],
+    ],
+  );
+  assert.equal(p.pedido.generationConfig.responseMimeType, "application/json");
+});
+
+prueba("armar el pedido: un audio o una foto no pasan por la IA", () => {
+  const p = armar({ texto: "", tipo: "audio", historial: [] });
+  assert.equal(p.usarIA, false);
+  assert.match(p.respuesta, /solo puedo leer mensajes escritos/);
+});
+
+const leer = (pedido, salida, previo) =>
+  correr("leer-respuesta.js", { entrada: items(salida), nodos: { "Armar el pedido": items(pedido) }, previo })[0].json;
+const gemini = (json, extra = {}) => ({
+  candidates: [{ finishReason: "STOP", content: { parts: [{ text: "pensando…", thought: true }, { text: JSON.stringify(json) }] } }],
+  ...extra,
+});
+
+prueba("leer la respuesta: la de la IA, o un respaldo si falló", () => {
+  const pedido = armar({ texto: "¿Hacen envíos?", historial: [] });
+  const ok = leer(pedido, gemini({ respuesta: "Sí, en el día por $ 3.000.", derivar: false }), "Pensar la respuesta con IA");
+  assert.deepEqual([ok.respuesta, ok.derivar, ok.motivo, ok.contacto], ["Sí, en el día por $ 3.000.", false, "", "5491155550000"]);
+  assert.equal(ok.pedido, undefined);
+
+  const deriva = leer(pedido, gemini({ respuesta: "Ya te escribe alguien.", derivar: true, motivo: "Quiere hacer un pedido" }), "Pensar la respuesta con IA");
+  assert.deepEqual([deriva.derivar, deriva.motivo], [true, "Quiere hacer un pedido"]);
+
+  for (const [salida, nombre] of [
+    [{ error: { message: "503" } }, "error de la IA"],
+    [gemini({ respuesta: "x", derivar: false }, { promptFeedback: { blockReason: "SAFETY" } }), "bloqueo"],
+    [{ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "no es JSON" }] } }] }, "basura"],
+  ]) {
+    const r = leer(pedido, salida, "Pensar la respuesta con IA");
+    assert.equal(r.derivar, true, nombre);
+    assert.match(r.respuesta, /te responde una persona/, nombre);
+  }
+
+  const sinIA = leer(armar({ texto: "", historial: [] }), {}, "¿Hace falta la IA?");
+  assert.deepEqual([sinIA.derivar, /escritos/.test(sinIA.respuesta)], [false, true]);
+});
+
+const respuesta = {
+  canal: "whatsapp",
+  contacto: "5491155550000",
+  nombre: "Laura",
+  texto: "¿Puedo encargar 3 cajas de tornillos?",
+  historial: [{ rol: "cliente", texto: "Hola" }],
+  respuesta: "Ya le aviso a alguien del equipo para que te escriba.",
+  derivar: true,
+  motivo: "Quiere hacer un pedido",
+};
+
+prueba("armar el aviso: la conversación y el link para escribirle", () => {
+  const aviso = (enviada) =>
+    correr("armar-aviso.js", {
+      nodos: { "Leer la respuesta": items(respuesta), ...(enviada ? { "Guardar la respuesta": items({}) } : {}) },
+    })[0].json;
+  const a = aviso(true);
+  assert.equal(a.asunto, "Laura necesita que le respondas por WhatsApp");
+  assert.match(a.texto, /^Laura \(\+5491155550000\) te escribió por WhatsApp/);
+  assert.match(a.texto, /Motivo: Quiere hacer un pedido\./);
+  assert.match(a.texto, /Cliente: Hola\nCliente: ¿Puedo encargar 3 cajas de tornillos\?\nRespuesta: Ya le aviso/);
+  assert.match(a.texto, /https:\/\/wa\.me\/5491155550000$/);
+  const b = aviso(false);
+  assert.equal(b.asunto, "No pudimos responderle a Laura por WhatsApp");
+  assert.doesNotMatch(b.texto, /Respuesta: /);
+});
+
+prueba("armar el detalle", () => {
+  const detalle = (r, { enviada = true, avisado = false } = {}) =>
+    correr("armar-detalle.js", {
+      nodos: {
+        "Leer la respuesta": items(r),
+        ...(enviada ? { "Guardar la respuesta": items({}) } : {}),
+        ...(avisado ? { "Avisarte por mail": items({}) } : {}),
+      },
+    })[0].json;
+  assert.deepEqual(detalle({ ...respuesta, derivar: false, texto: "¿Hasta qué hora abren?" }), {
+    resultado: "ok",
+    detalle: "Respondimos por WhatsApp a Laura (+5491155550000), que preguntó «¿Hasta qué hora abren?».",
+  });
+  assert.match(detalle(respuesta, { avisado: true }).detalle, /Hace falta una persona: te mandamos la conversación por mail\.$/);
+  const fallo = detalle(respuesta, { enviada: false, avisado: true });
+  assert.equal(fallo.resultado, "error");
+  assert.match(fallo.detalle, /^No pudimos responderle por WhatsApp a Laura .* Revisá la conexión de WhatsApp en Conexiones\.$/);
+});
+
+terminar();

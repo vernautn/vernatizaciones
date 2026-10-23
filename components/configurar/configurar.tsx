@@ -70,7 +70,11 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   // Las herramientas de las cuentas que faltan (Mercado Pago, Gmail, Google Sheets…).
   const herramientasFaltantes = auto.herramientas
     .filter((h) =>
-      h === "mercadopago" ? !estado.mercadoPago.conectada : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
+      h === "mercadopago"
+        ? !estado.mercadoPago.conectada
+        : h === "whatsapp"
+          ? !estado.whatsapp.conectada
+          : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
     )
     .map((h) => nombreHerramienta[h]);
   const volver = editando ? "/activas" : "/automatizaciones";

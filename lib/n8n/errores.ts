@@ -69,6 +69,11 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos leer tu planilla de stock. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
     "Mandar el aviso": `Había productos para reponer pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },
+
+  // Si fallan la IA o el envío por WhatsApp, la plantilla te avisa por mail.
+  "respuestas-ia-mensajes": {
+    "Avisarte por mail": `Un cliente de WhatsApp necesitaba una persona, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+  },
 };
 
 export function detalleDeError(tipo: string, paso: string, error: string) {

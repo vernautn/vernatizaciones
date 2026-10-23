@@ -16,6 +16,7 @@ import type {
   AutomatizacionActiva,
   ConexionGoogle,
   ConexionMercadoPago,
+  ConexionWhatsApp,
   ConfigAutomatizacion,
   Ejecucion,
   Empresa,
@@ -35,6 +36,7 @@ const googleDesconectado: ConexionGoogle = {
 };
 
 const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -45,6 +47,7 @@ const estadoVacio: EstadoApp = {
   ejecuciones: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
+  whatsapp: whatsappDesconectado,
   avisos: [],
 };
 
@@ -136,6 +139,7 @@ async function recargar() {
   if (mia !== version) return;
   const google = conexiones.data?.find((c) => c.proveedor === "google");
   const mercadoPago = conexiones.data?.find((c) => c.proveedor === "mercadopago");
+  const whatsapp = conexiones.data?.find((c) => c.proveedor === "whatsapp");
 
   publicar({
     cargado: true,
@@ -183,6 +187,13 @@ async function recargar() {
           conectadaEl: mercadoPago.conectada_el,
         }
       : mercadoPagoDesconectado,
+    whatsapp: whatsapp
+      ? {
+          conectada: whatsapp.conectada && Boolean(whatsapp.n8n_credencial),
+          numero: whatsapp.email,
+          conectadaEl: whatsapp.conectada_el,
+        }
+      : whatsappDesconectado,
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
   });
 }
@@ -303,6 +314,8 @@ export const acciones: Acciones = {
   desconectarGoogle: () => yRecargar(() => servidor.desconectarGoogle()),
   conectarMercadoPago: () => yRecargar(() => servidor.conectarMercadoPago()),
   desconectarMercadoPago: () => yRecargar(() => servidor.desconectarMercadoPago()),
+  conectarWhatsApp: (datos) => yRecargar(() => servidor.conectarWhatsApp(datos)),
+  desconectarWhatsApp: () => yRecargar(() => servidor.desconectarWhatsApp()),
 
   async avisarme(slug) {
     const empresaId = snapshot.empresa?.id;

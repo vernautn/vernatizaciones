@@ -13,6 +13,7 @@ import type {
   AutomatizacionActiva,
   ConexionGoogle,
   ConexionMercadoPago,
+  ConexionWhatsApp,
   Ejecucion,
   Empresa,
   EstadoApp,
@@ -30,6 +31,7 @@ interface DatosCuenta {
   google: ConexionGoogle;
   /** Las cuentas guardadas antes de la etapa 5 no lo tienen. */
   mercadoPago?: ConexionMercadoPago;
+  whatsapp?: ConexionWhatsApp;
   avisos: SlugProximamente[];
 }
 
@@ -47,6 +49,7 @@ const googleDesconectado: ConexionGoogle = {
 };
 
 const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 
 // En la demo, conectar Google da todos los permisos de una vez.
 const todosLosPermisos: string[] = Object.values(ALCANCES);
@@ -60,6 +63,7 @@ const estadoServidor: EstadoApp = {
   ejecuciones: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
+  whatsapp: whatsappDesconectado,
   avisos: [],
 };
 
@@ -97,6 +101,7 @@ function calcularSnapshot(): EstadoApp {
       permisos: cuenta.google.permisos ?? (cuenta.google.conectada ? todosLosPermisos : []),
     },
     mercadoPago: cuenta.mercadoPago ?? mercadoPagoDesconectado,
+    whatsapp: cuenta.whatsapp ?? whatsappDesconectado,
     avisos: cuenta.avisos,
   };
 }
@@ -234,6 +239,9 @@ export const acciones: Acciones = {
       if (auto.requiereMercadoPago && !c.mercadoPago?.conectada) {
         return "Primero conectá tu cuenta de Mercado Pago.";
       }
+      if (auto.requiereWhatsApp && !c.whatsapp?.conectada) {
+        return "Primero conectá tu WhatsApp.";
+      }
       if (auto.requiereGoogle && !c.google.conectada) {
         return "Primero conectá tu cuenta de Google.";
       }
@@ -315,6 +323,9 @@ export const acciones: Acciones = {
         if (auto?.requiereMercadoPago && !c.mercadoPago?.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Mercado Pago.";
         }
+        if (auto?.requiereWhatsApp && !c.whatsapp?.conectada) {
+          return "Para reanudarla, primero conectá tu WhatsApp.";
+        }
         if (auto?.requiereGoogle && !c.google.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Google.";
         }
@@ -373,6 +384,32 @@ export const acciones: Acciones = {
         // Sin la cuenta no pueden funcionar: quedan pausadas.
         activas: c.activas.map((a) =>
           obtenerAutomatizacion(a.tipo)?.requiereMercadoPago && a.estado === "activa"
+            ? { ...a, estado: "pausada", actualizadaEl: ahora() }
+            : a,
+        ),
+      })),
+    );
+  },
+
+  async conectarWhatsApp() {
+    await esperar(1200);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        whatsapp: { conectada: true, numero: "+54 9 11 5555-0000", conectadaEl: ahora() },
+      })),
+    );
+  },
+
+  async desconectarWhatsApp() {
+    await esperar(600);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        whatsapp: whatsappDesconectado,
+        // Sin WhatsApp no pueden funcionar: quedan pausadas.
+        activas: c.activas.map((a) =>
+          obtenerAutomatizacion(a.tipo)?.requiereWhatsApp && a.estado === "activa"
             ? { ...a, estado: "pausada", actualizadaEl: ahora() }
             : a,
         ),

@@ -7,6 +7,7 @@ import avisarErrores from "@/n8n/templates/avisar-errores.json";
 import facturasAPlanilla from "@/n8n/templates/facturas-a-planilla.json";
 import pagoMercadoPagoVenta from "@/n8n/templates/pago-mercadopago-venta.json";
 import recordatorioCobros from "@/n8n/templates/recordatorio-cobros.json";
+import respuestasIAMensajes from "@/n8n/templates/respuestas-ia-mensajes.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
 import seguimientoClientes from "@/n8n/templates/seguimiento-clientes.json";
 import type { WorkflowN8n } from "./cliente";
@@ -31,6 +32,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "recordatorio-cobros.json": recordatorioCobros,
   "pago-mercadopago-venta.json": pagoMercadoPagoVenta,
   "alerta-stock-bajo.json": alertaStockBajo,
+  "respuestas-ia-mensajes.json": respuestasIAMensajes,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

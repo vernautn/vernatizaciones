@@ -555,22 +555,86 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "12 productos revisados: 3 para reponer. Aviso enviado a 1 destinatario.",
   },
-];
-
-export const proximamente: ProximamenteCatalogo[] = [
   {
     slug: "respuestas-ia-mensajes",
     area: "atencion",
     icono: "mensaje",
-    titulo: "Respuestas automáticas con IA por WhatsApp e Instagram",
+    titulo: "Respuestas automáticas con IA por WhatsApp",
     beneficio: "Contestá las consultas de siempre al instante, a toda hora.",
-    cuando: "Te llega un mensaje por WhatsApp o Instagram",
+    cuando: "Te llega un mensaje por WhatsApp",
+    entonces: [
+      "La IA responde con la información de tu negocio",
+      "Si no sabe qué contestar, te pasa la conversación por mail",
+    ],
+    herramientas: ["whatsapp", "ia", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["whatsapp"],
+    requiereGoogle: true,
+    requiereWhatsApp: true,
+    plantillaN8n: "respuestas-ia-mensajes.json",
+    campos: [
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Lo que tiene que saber de tu negocio",
+        ayuda:
+          "La IA contesta solo con esto: horarios, dirección, qué vendés y a qué precio, medios de pago, envíos y las preguntas que te hacen siempre. Lo que no esté acá no lo inventa: te pasa la conversación.",
+        placeholder:
+          "Abrimos de lunes a sábado de 9 a 20 h. Estamos en Av. Siempre Viva 742. Hacemos envíos en el día dentro de la ciudad ($ 3.000). Aceptamos efectivo, transferencia y Mercado Pago…",
+        requerido: true,
+      },
+      {
+        id: "emailAviso",
+        tipo: "email",
+        etiqueta: "Mail para avisarte",
+        ayuda:
+          "Cuando la IA no sabe qué contestar, o el cliente quiere hablar con una persona, te llega la conversación acá para que sigas vos.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Llegó un mensaje por WhatsApp",
+        descripcion: "Una clienta pregunta algo que está en la información de tu negocio.",
+        datos: [
+          { etiqueta: "De", valor: "Laura" },
+          { etiqueta: "Mensaje", valor: "¡Hola! ¿Hasta qué hora abren hoy?" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Leer el mensaje con IA",
+          resultado: "La respuesta está en la información de tu negocio.",
+        },
+        {
+          titulo: "Responder por WhatsApp",
+          resultado: "«¡Hola, Laura! Hoy abrimos hasta las 20 h. ¡Te esperamos!»",
+        },
+        {
+          titulo: "Avisarte si hace falta una persona",
+          resultado: "No hizo falta: la IA pudo responder sola.",
+        },
+      ],
+    },
+    detalleDemo: "Respondimos a Laura por WhatsApp: «¡Hola, Laura! Hoy abrimos hasta las 20 h. ¡Te esperamos!»",
+  },
+];
+
+export const proximamente: ProximamenteCatalogo[] = [
+  {
+    slug: "respuestas-ia-instagram",
+    area: "atencion",
+    icono: "mensaje",
+    titulo: "Respuestas automáticas con IA por Instagram",
+    beneficio: "Contestá los mensajes directos al instante, a toda hora.",
+    cuando: "Te llega un mensaje directo en Instagram",
     entonces: [
       "La IA responde con la información de tu negocio",
       "Si no sabe qué contestar, te pasa la conversación",
     ],
-    herramientas: ["whatsapp", "instagram", "ia"],
+    herramientas: ["instagram", "ia"],
     rubros: ["comercio", "gastronomia", "servicios"],
-    usaHerramientas: ["whatsapp"],
+    usaHerramientas: [],
   },
 ];

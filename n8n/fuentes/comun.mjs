@@ -17,6 +17,7 @@ export const cred = {
   drive: { googleDriveOAuth2Api: { id: "%%google.credencialDrive%%", name: "Google Drive" } },
   ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
   mercadoPago: { oAuth2Api: { id: "%%mercadopago.credencial%%", name: "Mercado Pago" } },
+  whatsapp: { httpHeaderAuth: { id: "%%whatsapp.credencial%%", name: "WhatsApp" } },
 };
 
 /** Parámetros de un nodo HTTP que llama a una API de Google con la credencial de la empresa. */
