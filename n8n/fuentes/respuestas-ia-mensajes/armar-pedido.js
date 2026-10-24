@@ -21,7 +21,20 @@ if (!texto) {
   ];
 }
 
+// Para que «hoy», «mañana» o «ahora» se respondan bien (por ejemplo, un domingo).
+const ahora = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}).format(new Date());
+
 const instrucciones = `Sos quien responde los mensajes de WhatsApp de «${config.empresa}». Contestás consultas de clientes.
+Ahora es ${ahora} (hora de Argentina).
 Reglas:
 - Usá solo la información del negocio que está abajo. No inventes precios, stock, horarios, promociones, plazos ni ningún dato que no figure.
 - Si la respuesta no está en esa información, o el cliente quiere hacer un pedido, un reclamo, una reserva o hablar con una persona, o hace falta que alguien del negocio decida algo: derivar = true, y respondé con amabilidad que una persona del equipo le va a escribir en cuanto pueda (sin prometer un plazo).

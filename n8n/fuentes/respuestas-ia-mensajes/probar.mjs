@@ -31,6 +31,7 @@ prueba("armar el pedido: reglas, información del negocio y conversación en tur
   assert.match(sistema, /«Ferretería Norte»/);
   assert.match(sistema, /<<<\nAbrimos de lunes a sábado de 9 a 20 h\. Envíos en el día \(\$ 3\.000\)\.\n>>>/);
   assert.match(sistema, /el cliente se llama Laura/);
+  assert.match(sistema, /Ahora es \S+ \d+ de \S+ de \d{4}.* \d{2}:\d{2} \(hora de Argentina\)/);
   assert.deepEqual(
     p.pedido.contents.map((t) => [t.role, t.parts[0].text]),
     [
