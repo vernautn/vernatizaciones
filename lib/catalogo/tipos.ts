@@ -90,6 +90,8 @@ export interface AutomatizacionCatalogo extends BaseCatalogo {
   requiereMercadoPago?: boolean;
   /** Necesita el WhatsApp de la empresa conectado. */
   requiereWhatsApp?: boolean;
+  /** Necesita la cuenta de Instagram de la empresa conectada. */
+  requiereInstagram?: boolean;
   campos: CampoConfig[];
   /** Al menos uno de estos campos tiene que estar completo. */
   alMenosUno?: { campos: string[]; mensaje: string };

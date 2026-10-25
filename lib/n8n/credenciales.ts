@@ -85,6 +85,32 @@ export async function guardarCredencialWhatsApp(opciones: {
   );
 }
 
+/**
+ * El permiso de Instagram de la empresa. Va como parámetro access_token (así
+ * lo pide también el pedido para renovarlo) y solo sirve contra la API de
+ * Instagram. Con idPrevio se actualiza el token sin cambiar la credencial.
+ */
+export async function guardarCredencialInstagram(opciones: {
+  empresa: string;
+  empresaId: string;
+  token: string;
+  previa: string | null;
+}) {
+  return guardar(
+    {
+      name: `Instagram · ${opciones.empresa} · ${opciones.empresaId.slice(0, 8)}`,
+      type: "httpQueryAuth",
+      data: {
+        name: "access_token",
+        value: opciones.token,
+        allowedHttpRequestDomains: "domains",
+        allowedDomains: "graph.instagram.com",
+      },
+    },
+    opciones.previa,
+  );
+}
+
 /*
   Credencial compartida con la clave de la API de Gemini, para los pasos con
   IA de las plantillas. Solo se puede usar contra la API de Gemini. Se crea la

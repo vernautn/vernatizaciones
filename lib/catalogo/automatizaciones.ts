@@ -619,9 +619,6 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Respondimos a Laura por WhatsApp: «¡Hola, Laura! Hoy abrimos hasta las 20 h. ¡Te esperamos!»",
   },
-];
-
-export const proximamente: ProximamenteCatalogo[] = [
   {
     slug: "respuestas-ia-instagram",
     area: "atencion",
@@ -631,10 +628,61 @@ export const proximamente: ProximamenteCatalogo[] = [
     cuando: "Te llega un mensaje directo en Instagram",
     entonces: [
       "La IA responde con la información de tu negocio",
-      "Si no sabe qué contestar, te pasa la conversación",
+      "Si no sabe qué contestar, te pasa la conversación por mail",
     ],
-    herramientas: ["instagram", "ia"],
+    herramientas: ["instagram", "ia", "gmail"],
     rubros: ["comercio", "gastronomia", "servicios"],
     usaHerramientas: [],
+    requiereGoogle: true,
+    requiereInstagram: true,
+    plantillaN8n: "respuestas-ia-instagram.json",
+    campos: [
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Lo que tiene que saber de tu negocio",
+        ayuda:
+          "La IA contesta solo con esto: horarios, dirección, qué vendés y a qué precio, medios de pago, envíos y las preguntas que te hacen siempre. Lo que no esté acá no lo inventa: te pasa la conversación. Si también usás las respuestas por WhatsApp, podés poner el mismo texto.",
+        placeholder:
+          "Abrimos de lunes a sábado de 9 a 20 h. Estamos en Av. Siempre Viva 742. Hacemos envíos en el día dentro de la ciudad ($ 3.000). Aceptamos efectivo, transferencia y Mercado Pago…",
+        requerido: true,
+      },
+      {
+        id: "emailAviso",
+        tipo: "email",
+        etiqueta: "Mail para avisarte",
+        ayuda:
+          "Cuando la IA no sabe qué contestar, o el cliente quiere hablar con una persona, te llega la conversación acá para que sigas vos desde Instagram.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Llegó un mensaje directo en Instagram",
+        descripcion: "Alguien que vio una publicación pregunta por un producto.",
+        datos: [
+          { etiqueta: "De", valor: "@martu.decoracion" },
+          { etiqueta: "Mensaje", valor: "Hola! ¿Hacen envíos al interior?" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Leer el mensaje con IA",
+          resultado: "La respuesta está en la información de tu negocio.",
+        },
+        {
+          titulo: "Responder por Instagram",
+          resultado: "«¡Hola! Sí, enviamos a todo el país por correo. ¿A qué ciudad sería?»",
+        },
+        {
+          titulo: "Avisarte si hace falta una persona",
+          resultado: "No hizo falta: la IA pudo responder sola.",
+        },
+      ],
+    },
+    detalleDemo: "Respondimos por Instagram a un cliente que preguntó «¿Hacen envíos al interior?».",
   },
 ];
+
+export const proximamente: ProximamenteCatalogo[] = [];

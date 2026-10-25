@@ -26,15 +26,21 @@ export function cantidadActivas(estado: EstadoApp) {
   return estado.activas.filter((a) => a.estado === "activa").length;
 }
 
-export type Cuenta = "mercadoPago" | "whatsapp" | "google";
+export type Cuenta = "mercadoPago" | "whatsapp" | "instagram" | "google";
 
-export const nombreCuenta: Record<Cuenta, string> = { mercadoPago: "Mercado Pago", whatsapp: "WhatsApp", google: "Google" };
+export const nombreCuenta: Record<Cuenta, string> = {
+  mercadoPago: "Mercado Pago",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  google: "Google",
+};
 
 /** Las cuentas que la empresa todavía tiene que conectar para usar esta automatización. */
 export function cuentasFaltantes(estado: EstadoApp, auto: AutomatizacionCatalogo): Cuenta[] {
   const faltan: Cuenta[] = [];
   if (auto.requiereMercadoPago && !estado.mercadoPago.conectada) faltan.push("mercadoPago");
   if (auto.requiereWhatsApp && !estado.whatsapp.conectada) faltan.push("whatsapp");
+  if (auto.requiereInstagram && !estado.instagram.conectada) faltan.push("instagram");
   if (auto.requiereGoogle && !estado.google.conectada) faltan.push("google");
   return faltan;
 }

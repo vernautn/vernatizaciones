@@ -15,6 +15,8 @@ import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
+import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
+import { instagramConfigurado } from "@/lib/instagram/oauth";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago/oauth";
 import { borrarCredenciales } from "@/lib/n8n/credenciales";
@@ -58,6 +60,11 @@ async function problemaConCuentas(empresaId: string, slug: string, reanudando = 
   }
   if (auto?.requiereWhatsApp && !whatsappUsable(await leerConexionWhatsApp(empresaId))) {
     return reanudando ? "Para reanudarla, primero conectá tu WhatsApp." : "Primero conectá tu WhatsApp.";
+  }
+  if (auto?.requiereInstagram && !instagramUsable(await leerConexionInstagram(empresaId))) {
+    return reanudando
+      ? "Para reanudarla, primero conectá tu cuenta de Instagram."
+      : "Primero conectá tu cuenta de Instagram.";
   }
   if (!auto?.requiereGoogle) return null;
   switch (faltaEnGoogle(await leerConexionGoogle(empresaId), slug)) {
@@ -464,6 +471,47 @@ export async function desconectarWhatsApp(): Promise<Resultado> {
     .eq("proveedor", "whatsapp");
   if (error) {
     console.error("desconectarWhatsApp", error);
+    return ERROR_GENERAL;
+  }
+  return { ok: true };
+}
+
+/**
+ * Conexión simulada, solo cuando no hay inicio de sesión de Instagram
+ * configurado. La real pasa por /api/instagram/conectar y /callback.
+ */
+export async function conectarInstagram(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  if (instagramConfigurado) {
+    return { ok: false, error: "Para conectar tu cuenta, usá el botón «Conectar Instagram»." };
+  }
+  return { ok: false, error: "La conexión con Instagram todavía no está disponible." };
+}
+
+export async function desconectarInstagram(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => Boolean(a.requiereInstagram)))) return ERROR_GENERAL;
+
+  // El permiso vive en la credencial de n8n: si no se puede borrar, la
+  // conexión sigue figurando para poder reintentar.
+  const conexion = await leerConexionInstagram(ctx.empresaId);
+  try {
+    await borrarCredenciales([conexion.credencial]);
+  } catch (e) {
+    console.error("desconectarInstagram (credencial)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("conexiones")
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, permisos: "" })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "instagram");
+  if (error) {
+    console.error("desconectarInstagram", error);
     return ERROR_GENERAL;
   }
   return { ok: true };

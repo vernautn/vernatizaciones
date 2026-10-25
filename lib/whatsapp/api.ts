@@ -9,7 +9,7 @@ import "server-only";
   clientes reales esto pasa a ser el «registro insertado» de Meta (etapa 7).
 */
 
-export const VERSION_GRAPH = "v23.0";
+export const VERSION_GRAPH = "v26.0";
 export const URL_GRAPH = `https://graph.facebook.com/${VERSION_GRAPH}`;
 
 /** Comprueba que el token sirve para ese número y devuelve cómo se muestra el número. */

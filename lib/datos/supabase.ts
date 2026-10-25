@@ -15,6 +15,7 @@ import type {
   Acciones,
   AutomatizacionActiva,
   ConexionGoogle,
+  ConexionInstagram,
   ConexionMercadoPago,
   ConexionWhatsApp,
   ConfigAutomatizacion,
@@ -37,6 +38,7 @@ const googleDesconectado: ConexionGoogle = {
 
 const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
+const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -48,6 +50,7 @@ const estadoVacio: EstadoApp = {
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
+  instagram: instagramDesconectado,
   avisos: [],
 };
 
@@ -140,6 +143,7 @@ async function recargar() {
   const google = conexiones.data?.find((c) => c.proveedor === "google");
   const mercadoPago = conexiones.data?.find((c) => c.proveedor === "mercadopago");
   const whatsapp = conexiones.data?.find((c) => c.proveedor === "whatsapp");
+  const instagram = conexiones.data?.find((c) => c.proveedor === "instagram");
 
   publicar({
     cargado: true,
@@ -194,6 +198,13 @@ async function recargar() {
           conectadaEl: whatsapp.conectada_el,
         }
       : whatsappDesconectado,
+    instagram: instagram
+      ? {
+          conectada: instagram.conectada && (!capacidades.instagramReal || Boolean(instagram.n8n_credencial)),
+          cuenta: instagram.email,
+          conectadaEl: instagram.conectada_el,
+        }
+      : instagramDesconectado,
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
   });
 }
@@ -316,6 +327,8 @@ export const acciones: Acciones = {
   desconectarMercadoPago: () => yRecargar(() => servidor.desconectarMercadoPago()),
   conectarWhatsApp: (datos) => yRecargar(() => servidor.conectarWhatsApp(datos)),
   desconectarWhatsApp: () => yRecargar(() => servidor.desconectarWhatsApp()),
+  conectarInstagram: () => yRecargar(() => servidor.conectarInstagram()),
+  desconectarInstagram: () => yRecargar(() => servidor.desconectarInstagram()),
 
   async avisarme(slug) {
     const empresaId = snapshot.empresa?.id;

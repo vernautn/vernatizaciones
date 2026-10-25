@@ -14,11 +14,14 @@ export const capacidades = {
     "pago-mercadopago-venta",
     "alerta-stock-bajo",
     "respuestas-ia-mensajes",
+    "respuestas-ia-instagram",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
   /** La conexión con Mercado Pago es real (OAuth) y no simulada (etapa 5). */
   mercadoPagoReal: true,
+  /** La conexión con Instagram es real (OAuth) y no simulada (etapa 5). */
+  instagramReal: true,
   /** El link del formulario web recibe datos (app/api/formularios). */
   formularioWeb: true,
 } as const;

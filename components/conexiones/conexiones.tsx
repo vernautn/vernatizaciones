@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Mail,
   Camera,
+  MessagesSquare,
   Plug,
   Receipt,
   Sheet,
@@ -19,7 +20,7 @@ import { Boton, BotonLink } from "@/components/ui/boton";
 import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
-import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
+import { EncabezadoPagina, Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import {
   acciones,
@@ -56,12 +57,9 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   },
 ];
 
-const futuras: { Icono: LucideIcon; nombre: string; uso: string }[] = [
-  { Icono: Camera, nombre: "Instagram", uso: "Responder mensajes directos." },
-];
-
 const usaGoogle = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereGoogle);
 const usaMercadoPago = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoPago);
+const usaInstagram = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereInstagram);
 
 /**
  * Si se vuelve con «Atrás» desde Google o Mercado Pago, el navegador puede
@@ -129,6 +127,7 @@ export function Conexiones() {
       <Suspense fallback={null}>
         <ResultadoGoogle />
         <ResultadoMercadoPago />
+        <ResultadoInstagram />
         <AvisoPara estado={estado} />
       </Suspense>
 
@@ -203,19 +202,7 @@ export function Conexiones() {
 
       <CuentaWhatsApp estado={estado} />
 
-      <Seccion id="otras-conexiones" titulo="Próximamente" descripcion="Otras cuentas que vas a poder conectar.">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {futuras.map(({ Icono, nombre, uso }) => (
-            <li key={nombre} className="flex gap-3 rounded-tarjeta border border-dashed border-borde bg-tarjeta/70 p-5">
-              <Icono aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" strokeWidth={1.75} />
-              <div className="text-sm">
-                <p className="font-semibold">{nombre}</p>
-                <p className="text-texto-2">{uso}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Seccion>
+      <CuentaInstagram estado={estado} />
 
       <DialogoDesconectar
         cuenta="Google"
@@ -365,6 +352,142 @@ function ResultadoGoogle() {
     case "no-disponible":
       return (
         <Mensaje tono="alerta" titulo="La conexión con Google todavía no está disponible">
+          Falta terminar de configurarla en el servidor.
+        </Mensaje>
+      );
+    default:
+      return null;
+  }
+}
+
+function CuentaInstagram({ estado }: { estado: EstadoApp }) {
+  const notificar = useNotificar();
+  const [conectando, setConectando] = useConectando();
+  const [confirmando, setConfirmando] = useState(false);
+  const [desconectando, setDesconectando] = useState(false);
+  const { instagram } = estado;
+  const simulada = !capacidades.instagramReal || estado.modoDemo;
+
+  async function conectar() {
+    setConectando(true);
+    if (!simulada) {
+      irAConectar("/api/instagram/conectar");
+      return;
+    }
+    const r = await acciones.conectarInstagram();
+    setConectando(false);
+    if (r.ok) notificar("Listo, tu cuenta de Instagram quedó conectada.");
+    else notificar(r.error, "error");
+  }
+
+  async function desconectar() {
+    setDesconectando(true);
+    const r = await acciones.desconectarInstagram();
+    setDesconectando(false);
+    setConfirmando(false);
+    if (r.ok) notificar("Desconectamos tu cuenta de Instagram.");
+    else notificar(r.error, "error");
+  }
+
+  return (
+    <Tarjeta className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-marca">
+          <Camera className="size-6" strokeWidth={1.75} />
+        </span>
+        <div className="flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold">Instagram</h2>
+            {instagram.conectada ? (
+              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+                Conectada
+              </Insignia>
+            ) : (
+              <Insignia tono="neutro">Sin conectar</Insignia>
+            )}
+          </div>
+          <p className="text-texto-2">
+            {instagram.conectada && instagram.cuenta ? (
+              <>
+                Conectada como <strong className="font-semibold text-texto">{instagram.cuenta}</strong>
+                {instagram.conectadaEl && <> desde el {fechaLarga(instagram.conectadaEl)}</>}.
+              </>
+            ) : instagram.conectada ? (
+              "Tu cuenta de Instagram está conectada."
+            ) : (
+              "La cuenta de Instagram de tu negocio (de empresa o de creador). La necesita «Respuestas automáticas con IA por Instagram»."
+            )}
+          </p>
+        </div>
+        <div className="sm:shrink-0">
+          {instagram.conectada ? (
+            <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
+              Desconectar
+            </Boton>
+          ) : (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Conectar Instagram"}
+            </Boton>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-borde pt-5">
+        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+        <p className="mt-3 flex gap-3 text-sm text-texto-2">
+          <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
+          <span>
+            Recibir los mensajes directos que te mandan y responderlos con la información de tu negocio.
+            Solo respondemos a quien te escribe: nunca publicamos ni mandamos mensajes por nuestra cuenta.
+          </span>
+        </p>
+      </div>
+
+      <DialogoDesconectar
+        cuenta="Instagram"
+        abierto={confirmando}
+        cargando={desconectando}
+        dependientes={estado.activas.filter((a) => a.estado === "activa" && usaInstagram(a))}
+        onConfirmar={desconectar}
+        onCancelar={() => setConfirmando(false)}
+      />
+    </Tarjeta>
+  );
+}
+
+/** Cómo salió la vuelta de la pantalla de permisos de Instagram (?instagram=…). */
+function ResultadoInstagram() {
+  const params = useSearchParams();
+  switch (params.get("instagram")) {
+    case "conectada":
+      if (params.get("para")) return null;
+      return (
+        <Mensaje tono="exito" titulo="Listo, tu cuenta de Instagram quedó conectada" role="status">
+          Ya la pueden usar tus automatizaciones.
+        </Mensaje>
+      );
+    case "cancelado":
+      return (
+        <Mensaje tono="alerta" titulo="No se conectó tu cuenta de Instagram">
+          No diste el permiso en la pantalla de Instagram. Cuando quieras, volvé a intentarlo.
+        </Mensaje>
+      );
+    case "permisos":
+      return (
+        <Mensaje tono="alerta" titulo="Faltaron permisos">
+          Para responder tus mensajes, en la pantalla de Instagram dejá tildados todos los permisos que te
+          pide. Volvé a intentarlo.
+        </Mensaje>
+      );
+    case "error":
+      return (
+        <Mensaje tono="error" titulo="No pudimos conectar tu cuenta de Instagram">
+          Revisá que sea una cuenta de empresa o de creador y probá de nuevo en un rato. Si sigue pasando, avisanos.
+        </Mensaje>
+      );
+    case "no-disponible":
+      return (
+        <Mensaje tono="alerta" titulo="La conexión con Instagram todavía no está disponible">
           Falta terminar de configurarla en el servidor.
         </Mensaje>
       );

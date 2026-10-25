@@ -12,6 +12,7 @@ import type {
   Acciones,
   AutomatizacionActiva,
   ConexionGoogle,
+  ConexionInstagram,
   ConexionMercadoPago,
   ConexionWhatsApp,
   Ejecucion,
@@ -32,6 +33,7 @@ interface DatosCuenta {
   /** Las cuentas guardadas antes de la etapa 5 no lo tienen. */
   mercadoPago?: ConexionMercadoPago;
   whatsapp?: ConexionWhatsApp;
+  instagram?: ConexionInstagram;
   avisos: SlugProximamente[];
 }
 
@@ -50,6 +52,7 @@ const googleDesconectado: ConexionGoogle = {
 
 const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
+const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
 
 // En la demo, conectar Google da todos los permisos de una vez.
 const todosLosPermisos: string[] = Object.values(ALCANCES);
@@ -64,6 +67,7 @@ const estadoServidor: EstadoApp = {
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
+  instagram: instagramDesconectado,
   avisos: [],
 };
 
@@ -102,6 +106,7 @@ function calcularSnapshot(): EstadoApp {
     },
     mercadoPago: cuenta.mercadoPago ?? mercadoPagoDesconectado,
     whatsapp: cuenta.whatsapp ?? whatsappDesconectado,
+    instagram: cuenta.instagram ?? instagramDesconectado,
     avisos: cuenta.avisos,
   };
 }
@@ -242,6 +247,9 @@ export const acciones: Acciones = {
       if (auto.requiereWhatsApp && !c.whatsapp?.conectada) {
         return "Primero conectá tu WhatsApp.";
       }
+      if (auto.requiereInstagram && !c.instagram?.conectada) {
+        return "Primero conectá tu cuenta de Instagram.";
+      }
       if (auto.requiereGoogle && !c.google.conectada) {
         return "Primero conectá tu cuenta de Google.";
       }
@@ -325,6 +333,9 @@ export const acciones: Acciones = {
         }
         if (auto?.requiereWhatsApp && !c.whatsapp?.conectada) {
           return "Para reanudarla, primero conectá tu WhatsApp.";
+        }
+        if (auto?.requiereInstagram && !c.instagram?.conectada) {
+          return "Para reanudarla, primero conectá tu cuenta de Instagram.";
         }
         if (auto?.requiereGoogle && !c.google.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Google.";
@@ -410,6 +421,32 @@ export const acciones: Acciones = {
         // Sin WhatsApp no pueden funcionar: quedan pausadas.
         activas: c.activas.map((a) =>
           obtenerAutomatizacion(a.tipo)?.requiereWhatsApp && a.estado === "activa"
+            ? { ...a, estado: "pausada", actualizadaEl: ahora() }
+            : a,
+        ),
+      })),
+    );
+  },
+
+  async conectarInstagram() {
+    await esperar(1200);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        instagram: { conectada: true, cuenta: "@tu.negocio", conectadaEl: ahora() },
+      })),
+    );
+  },
+
+  async desconectarInstagram() {
+    await esperar(600);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        instagram: instagramDesconectado,
+        // Sin Instagram no pueden funcionar: quedan pausadas.
+        activas: c.activas.map((a) =>
+          obtenerAutomatizacion(a.tipo)?.requiereInstagram && a.estado === "activa"
             ? { ...a, estado: "pausada", actualizadaEl: ahora() }
             : a,
         ),

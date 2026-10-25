@@ -4,23 +4,26 @@ import { nombreEmpresa } from "@/lib/datos/contexto";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
+import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { leerConexionWhatsApp, whatsappUsable } from "@/lib/whatsapp/conexion";
 import { sincronizarWorkflow, usaMotor } from "./motor";
 
 /** Lo que el workflow de n8n necesita saber de la empresa. */
 export async function empresaParaMotor(empresaId: string) {
-  const [empresa, google, mercadoPago, whatsapp] = await Promise.all([
+  const [empresa, google, mercadoPago, whatsapp, instagram] = await Promise.all([
     nombreEmpresa(empresaId),
     leerConexionGoogle(empresaId),
     leerConexionMercadoPago(empresaId),
     leerConexionWhatsApp(empresaId),
+    leerConexionInstagram(empresaId),
   ]);
   return {
     empresa,
     google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
     mercadoPago: { credencial: mercadoPago.credencial, cuenta: mercadoPago.cuenta },
     whatsapp: { credencial: whatsapp.credencial, numeroId: whatsapp.numeroId },
+    instagram: { credencial: instagram.credencial },
   };
 }
 
@@ -56,6 +59,10 @@ export async function sincronizarTodo(): Promise<ResultadoSincronizacion[]> {
     }
     if (auto?.requiereWhatsApp && !whatsappUsable(await leerConexionWhatsApp(fila.empresa_id))) {
       resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de WhatsApp" });
+      continue;
+    }
+    if (auto?.requiereInstagram && !instagramUsable(await leerConexionInstagram(fila.empresa_id))) {
+      resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de Instagram" });
       continue;
     }
     const falta = auto?.requiereGoogle ? faltaEnGoogle(await leerConexionGoogle(fila.empresa_id), fila.tipo) : null;

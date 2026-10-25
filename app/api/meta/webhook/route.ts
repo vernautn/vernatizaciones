@@ -1,8 +1,9 @@
-import { firmaValida, recibirWhatsApp } from "@/lib/whatsapp/entrantes";
+import { firmaValida, recibirMensaje } from "@/lib/mensajes/entrantes";
 
 /*
-  Webhook de la app de Meta («URL de devolución de llamada» en Meta for
-  Developers → WhatsApp → Configuración). Es público: Meta lo verifica con
+  Webhook de la app de Meta, para WhatsApp y para Instagram («URL de
+  devolución de llamada» en Meta for Developers → WhatsApp → Configuración, y
+  → Instagram → Configuración de la API). Es público: Meta lo verifica con
   META_VERIFY_TOKEN (GET) y firma cada aviso con el secreto de la app (POST).
 
   Hay que contestar 200 enseguida: si no, Meta reintenta el mismo aviso.
@@ -17,18 +18,47 @@ export function GET(request: Request) {
   return new Response("No autorizado", { status: 403 });
 }
 
+interface MensajeWhatsApp {
+  id: string;
+  from: string;
+  type: string;
+  text?: { body?: string };
+  button?: { text?: string };
+  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+}
+
 interface AvisoMeta {
   object?: string;
   entry?: {
+    id?: string;
+    // WhatsApp
     changes?: {
       field?: string;
       value?: {
         metadata?: { phone_number_id?: string };
         contacts?: { wa_id?: string; profile?: { name?: string } }[];
-        messages?: Parameters<typeof recibirWhatsApp>[1][];
+        messages?: MensajeWhatsApp[];
+      };
+    }[];
+    // Instagram
+    messaging?: {
+      sender?: { id?: string };
+      recipient?: { id?: string };
+      message?: {
+        mid?: string;
+        text?: string;
+        is_echo?: boolean;
+        is_deleted?: boolean;
+        is_self?: boolean;
+        attachments?: { type?: string }[];
       };
     }[];
   }[];
+}
+
+/** El texto de lo que escribió el cliente por WhatsApp (vacío si mandó un audio, una foto…). */
+function textoWhatsApp(m: MensajeWhatsApp) {
+  return m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? "";
 }
 
 export async function POST(request: Request) {
@@ -43,6 +73,14 @@ export async function POST(request: Request) {
     return new Response("JSON inválido", { status: 400 });
   }
 
+  const recibir = async (...args: Parameters<typeof recibirMensaje>) => {
+    try {
+      await recibirMensaje(...args);
+    } catch (e) {
+      console.error(`webhook de Meta (${args[0]})`, e);
+    }
+  };
+
   if (aviso.object === "whatsapp_business_account") {
     for (const entrada of aviso.entry ?? []) {
       for (const cambio of entrada.changes ?? []) {
@@ -50,16 +88,28 @@ export async function POST(request: Request) {
         const numeroId = valor?.metadata?.phone_number_id;
         if (cambio.field !== "messages" || !numeroId) continue;
         // Los avisos de «entregado» y «leído» (statuses) no traen mensajes.
-        for (const mensaje of valor?.messages ?? []) {
-          const nombre = valor?.contacts?.find((c) => c.wa_id === mensaje.from)?.profile?.name ?? "";
-          try {
-            await recibirWhatsApp(numeroId, mensaje, nombre);
-          } catch (e) {
-            console.error("webhook de Meta (WhatsApp)", e);
-          }
+        for (const m of valor?.messages ?? []) {
+          const nombre = valor?.contacts?.find((c) => c.wa_id === m.from)?.profile?.name ?? "";
+          await recibir("whatsapp", numeroId, { id: m.id, de: m.from, texto: textoWhatsApp(m), tipo: m.type, nombre });
         }
       }
     }
   }
+
+  if (aviso.object === "instagram") {
+    for (const entrada of aviso.entry ?? []) {
+      const cuentaId = entrada.id;
+      for (const evento of entrada.messaging ?? []) {
+        const m = evento.message;
+        const de = evento.sender?.id;
+        // Solo mensajes que recibe la cuenta: no los que manda ella (is_echo,
+        // también nuestras respuestas), los borrados ni las lecturas o reacciones.
+        if (!cuentaId || !m?.mid || !de || de === cuentaId || m.is_echo || m.is_deleted || m.is_self) continue;
+        const tipo = m.text ? "text" : (m.attachments?.[0]?.type ?? "otro");
+        await recibir("instagram", cuentaId, { id: m.mid, de, texto: m.text ?? "", tipo, nombre: "" });
+      }
+    }
+  }
+
   return Response.json({ ok: true });
 }

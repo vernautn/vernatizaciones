@@ -19,9 +19,11 @@ export type SlugAutomatizacion =
   | "resumen-diario"
   | "pago-mercadopago-venta"
   | "alerta-stock-bajo"
-  | "respuestas-ia-mensajes";
+  | "respuestas-ia-mensajes"
+  | "respuestas-ia-instagram";
 
-export type SlugProximamente = "respuestas-ia-instagram";
+/** Las de «Próximamente» (por ahora ninguna: todas se pueden activar). */
+export type SlugProximamente = never;
 
 export type ValorConfig = string | number;
 export type ConfigAutomatizacion = Record<string, ValorConfig>;
@@ -87,6 +89,13 @@ export interface ConexionWhatsApp {
   conectadaEl: string | null;
 }
 
+export interface ConexionInstagram {
+  conectada: boolean;
+  /** El @usuario de la cuenta conectada. */
+  cuenta: string | null;
+  conectadaEl: string | null;
+}
+
 /** Lo que se pega al conectar WhatsApp (de Meta for Developers → WhatsApp → Configuración de la API). */
 export interface DatosWhatsApp {
   numeroId: string;
@@ -105,6 +114,7 @@ export interface EstadoApp {
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;
+  instagram: ConexionInstagram;
   /** Automatizaciones de "Próximamente" en las que la empresa pidió aviso. */
   avisos: SlugProximamente[];
 }
@@ -134,5 +144,8 @@ export interface Acciones {
   desconectarMercadoPago(): Promise<Resultado>;
   conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado>;
   desconectarWhatsApp(): Promise<Resultado>;
+  /** Solo en la demo: la conexión real pasa por /api/instagram/conectar. */
+  conectarInstagram(): Promise<Resultado>;
+  desconectarInstagram(): Promise<Resultado>;
   avisarme(slug: SlugProximamente): Promise<Resultado>;
 }

@@ -4,55 +4,61 @@ import { ejecutarAhora } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /*
-  Mensajes que llegan por el webhook de Meta (app/api/meta/webhook). Por cada
-  uno: se busca de qué empresa es el número, se guarda en «mensajes» (Meta
-  puede mandar dos veces el mismo aviso: el id del mensaje lo frena) y se le
-  pasa al workflow de «Respuestas con IA» con lo último de la conversación.
+  Mensajes que llegan por el webhook de Meta (app/api/meta/webhook), de
+  WhatsApp o de Instagram. Por cada uno: se busca de qué empresa es la cuenta
+  que lo recibió, se guarda en «mensajes» (Meta puede mandar dos veces el
+  mismo aviso: el id del mensaje lo frena) y se le pasa al workflow de
+  Respuestas con IA de ese canal con lo último de la conversación.
 */
+
+export type Canal = "whatsapp" | "instagram";
+
+/** Qué automatización responde los mensajes de cada canal. */
+const AUTOMATIZACION: Record<Canal, string> = {
+  whatsapp: "respuestas-ia-mensajes",
+  instagram: "respuestas-ia-instagram",
+};
 
 /** Mensajes anteriores que se le pasan a la IA como contexto. */
 const HISTORIAL = 12;
 
-/** Meta firma cada aviso con el secreto de la app (header X-Hub-Signature-256). */
+/**
+ * Meta firma cada aviso con el secreto de la app (header X-Hub-Signature-256).
+ * Los de Instagram pueden venir firmados con el secreto de la app de Instagram.
+ */
 export function firmaValida(firma: string | null, cuerpo: string) {
-  const secreto = process.env.META_APP_SECRET;
-  if (!secreto || !firma?.startsWith("sha256=")) return false;
-  const esperada = Buffer.from(`sha256=${createHmac("sha256", secreto).update(cuerpo, "utf8").digest("hex")}`);
+  if (!firma?.startsWith("sha256=")) return false;
   const recibida = Buffer.from(firma);
-  return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
+  return [process.env.META_APP_SECRET, process.env.INSTAGRAM_APP_SECRET].some((secreto) => {
+    if (!secreto) return false;
+    const esperada = Buffer.from(`sha256=${createHmac("sha256", secreto).update(cuerpo, "utf8").digest("hex")}`);
+    return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
+  });
 }
 
-interface MensajeWhatsApp {
+export interface MensajeEntrante {
+  /** Id del mensaje en WhatsApp o Instagram. */
   id: string;
-  from: string;
-  type: string;
-  text?: { body?: string };
-  button?: { text?: string };
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+  /** Quién lo mandó: el número (WhatsApp) o el id del usuario de Instagram. */
+  de: string;
+  /** Vacío si no es texto (un audio, una foto…). */
+  texto: string;
+  tipo: string;
+  nombre: string;
 }
 
-/** El texto de lo que escribió el cliente (vacío si mandó un audio, una foto…). */
-function textoDe(m: MensajeWhatsApp) {
-  return (
-    m.text?.body ??
-    m.button?.text ??
-    m.interactive?.button_reply?.title ??
-    m.interactive?.list_reply?.title ??
-    ""
-  ).slice(0, 4000);
-}
-
-export async function recibirWhatsApp(numeroId: string, mensaje: MensajeWhatsApp, nombre: string) {
+/** cuentaId: el número de WhatsApp o la cuenta de Instagram de la empresa que recibió el mensaje. */
+export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: MensajeEntrante) {
   const admin = supabaseAdmin();
   const { data: conexion } = await admin
     .from("conexiones")
     .select("empresa_id")
-    .eq("proveedor", "whatsapp")
-    .eq("cuenta_id", numeroId)
+    .eq("proveedor", canal)
+    .eq("cuenta_id", cuentaId)
     .eq("conectada", true)
     .maybeSingle();
   if (!conexion) {
-    console.warn("WhatsApp: llegó un mensaje a un número que no está conectado", numeroId);
+    console.warn(`${canal}: llegó un mensaje a una cuenta que no está conectada`, cuentaId);
     return;
   }
 
@@ -60,27 +66,27 @@ export async function recibirWhatsApp(numeroId: string, mensaje: MensajeWhatsApp
     .from("automatizaciones_activas")
     .select("id")
     .eq("empresa_id", conexion.empresa_id)
-    .eq("tipo", "respuestas-ia-mensajes")
+    .eq("tipo", AUTOMATIZACION[canal])
     .eq("estado", "activa")
     .not("n8n_workflow_id", "is", null)
     .maybeSingle();
   if (!automatizacion) return;
 
-  const texto = textoDe(mensaje);
-  const contacto = String(mensaje.from).slice(0, 100);
+  const texto = mensaje.texto.slice(0, 4000);
+  const contacto = mensaje.de.slice(0, 100);
   const { error } = await admin.from("mensajes").insert({
     empresa_id: conexion.empresa_id,
     automatizacion_id: automatizacion.id,
-    canal: "whatsapp",
+    canal,
     contacto,
-    nombre: nombre.slice(0, 200) || null,
+    nombre: mensaje.nombre.slice(0, 200) || null,
     direccion: "entrante",
-    texto: texto || `[${mensaje.type}]`,
-    mensaje_id: String(mensaje.id).slice(0, 200),
+    texto: texto || `[${mensaje.tipo}]`,
+    mensaje_id: mensaje.id.slice(0, 200),
   });
   if (error) {
     // 23505: Meta repitió el aviso de un mensaje que ya se respondió.
-    if (error.code !== "23505") console.error("WhatsApp: guardar el mensaje", error);
+    if (error.code !== "23505") console.error(`${canal}: guardar el mensaje`, error);
     return;
   }
 
@@ -89,7 +95,7 @@ export async function recibirWhatsApp(numeroId: string, mensaje: MensajeWhatsApp
     .from("mensajes")
     .select("direccion, texto")
     .eq("empresa_id", conexion.empresa_id)
-    .eq("canal", "whatsapp")
+    .eq("canal", canal)
     .eq("contacto", contacto)
     .gte("fecha", new Date(Date.now() - 7 * 86400_000).toISOString())
     .order("fecha", { ascending: false })
@@ -100,10 +106,10 @@ export async function recibirWhatsApp(numeroId: string, mensaje: MensajeWhatsApp
     .map((m) => ({ rol: m.direccion === "entrante" ? "cliente" : "negocio", texto: m.texto }));
 
   await ejecutarAhora(automatizacion.id, {
-    canal: "whatsapp",
+    canal,
     contacto,
-    nombre,
-    tipo: mensaje.type,
+    nombre: mensaje.nombre,
+    tipo: mensaje.tipo,
     texto,
     historial,
   });

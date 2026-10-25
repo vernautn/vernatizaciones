@@ -74,7 +74,9 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         ? !estado.mercadoPago.conectada
         : h === "whatsapp"
           ? !estado.whatsapp.conectada
-          : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
+          : h === "instagram"
+            ? !estado.instagram.conectada
+            : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
     )
     .map((h) => nombreHerramienta[h]);
   const volver = editando ? "/activas" : "/automatizaciones";

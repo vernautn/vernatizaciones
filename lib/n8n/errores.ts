@@ -74,6 +74,14 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   "respuestas-ia-mensajes": {
     "Avisarte por mail": `Un cliente de WhatsApp necesitaba una persona, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
   },
+
+  "respuestas-ia-instagram": {
+    "Avisarte por mail": `Un cliente de Instagram necesitaba una persona, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+    "Renovar el permiso":
+      "No pudimos renovar el permiso de tu cuenta de Instagram (vence a los 60 días). Volvé a conectarla en Conexiones para que no se corten las respuestas.",
+    "Guardar el permiso nuevo":
+      "Renovamos el permiso de tu cuenta de Instagram pero no pudimos guardarlo. Lo volvemos a intentar el lunes que viene.",
+  },
 };
 
 export function detalleDeError(tipo: string, paso: string, error: string) {

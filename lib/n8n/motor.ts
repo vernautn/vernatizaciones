@@ -47,6 +47,7 @@ function valoresDelMotor(): Valores {
     "motor.callbackUrl": URL_CALLBACK,
     "motor.nuevosUrl": `${URL_API_N8N}/nuevos`,
     "motor.mensajesUrl": `${URL_API_N8N}/mensajes`,
+    "motor.instagramTokenUrl": `${URL_API_N8N}/instagram/token`,
     "motor.callbackSecreto": SECRETO,
   };
 }
@@ -94,6 +95,8 @@ export interface DatosWorkflow {
   mercadoPago: { credencial: string | null; cuenta: string | null };
   /** Credencial de WhatsApp de la empresa en n8n e identificador de su número. */
   whatsapp: { credencial: string | null; numeroId: string | null };
+  /** Credencial de Instagram de la empresa en n8n. */
+  instagram: { credencial: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -110,6 +113,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (datos.mercadoPago.credencial) credenciales["mercadopago.credencial"] = datos.mercadoPago.credencial;
   if (datos.whatsapp.credencial) credenciales["whatsapp.credencial"] = datos.whatsapp.credencial;
   if (datos.whatsapp.numeroId) credenciales["whatsapp.numeroId"] = datos.whatsapp.numeroId;
+  if (datos.instagram.credencial) credenciales["instagram.credencial"] = datos.instagram.credencial;
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
