@@ -125,4 +125,34 @@ prueba("armar el detalle", () => {
   assert.match(fallo.detalle, /^No pudimos responderle por WhatsApp a Laura .* Revisá la conexión de WhatsApp en Conexiones\.$/);
 });
 
+prueba("Instagram: el pedido, el límite de 1000 bytes, el aviso y el detalle", () => {
+  const cuerpo = { canal: "instagram", contacto: "17841400000000000", nombre: "", texto: "¿Hacen envíos?", historial: [] };
+  const pedido = correr("armar-pedido.js", {
+    nodos: { "Datos de la configuración": items(config), "Nuevo mensaje": items({ body: cuerpo }) },
+  })[0].json;
+  const sistema = pedido.pedido.system_instruction.parts[0].text;
+  assert.match(sistema, /^Sos el asistente automático que responde los mensajes de Instagram de «Ferretería Norte»/);
+  assert.match(sistema, /aclará en pocas palabras que sos el asistente automático/);
+
+  // 700 «á» son 1400 bytes: se corta antes de los 1000.
+  const larga = leer(pedido, gemini({ respuesta: "á".repeat(700), derivar: false }), "Pensar la respuesta con IA").respuesta;
+  assert.ok(encodeURIComponent(larga).replace(/%[0-9A-F]{2}/g, "x").length <= 1000);
+  assert.ok(larga.endsWith("…"));
+  // En WhatsApp no hay ese límite.
+  const enWhatsApp = leer(armar({ texto: "x", historial: [] }), gemini({ respuesta: "á".repeat(700), derivar: false }), "Pensar la respuesta con IA");
+  assert.equal(enWhatsApp.respuesta.length, 700);
+
+  const r = { ...respuesta, ...cuerpo, respuesta: "Ya te escribe alguien.", derivar: true };
+  const aviso = correr("armar-aviso.js", {
+    nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) },
+  })[0].json;
+  assert.equal(aviso.asunto, "Un cliente necesita que le respondas por Instagram");
+  assert.match(aviso.texto, /^Un cliente te escribió por Instagram/);
+  assert.match(aviso.texto, /entrá a los mensajes de tu cuenta de Instagram/);
+  assert.doesNotMatch(aviso.texto, /wa\.me|17841400000000000/);
+
+  const detalle = correr("armar-detalle.js", { nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) } })[0].json;
+  assert.equal(detalle.detalle, "Respondimos por Instagram a un cliente, que preguntó «¿Hacen envíos?». Hace falta una persona.");
+});
+
 terminar();

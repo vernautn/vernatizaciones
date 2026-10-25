@@ -19,7 +19,7 @@ const destino = process.argv[2] ?? join(aqui, "..", "..", "templates", "respuest
 // Gemini (API generateContent). Cambiar de modelo es cambiar esta línea.
 const MODELO_IA = "gemini-3.1-flash-lite";
 // Versión de la API de Meta: la misma que lib/whatsapp/api.ts.
-const VERSION_GRAPH = "v23.0";
+const VERSION_GRAPH = "v26.0";
 
 const { nodo, fila, codigoNodo, si, datos } = armador(aqui, {
   prefijoNodos: "2f6c8a15-7d3e-4b9a-c1e4",
@@ -53,7 +53,8 @@ nodos.push(
     genericAuthType: "httpHeaderAuth",
     ...cuerpoJson("={{ JSON.stringify($json.pedido) }}"),
     options: { timeout: 60000 },
-  }, { ...reintentar, onError: "continueErrorOutput", credentials: cred.ia, y: 0 }),
+    // Gemini a veces responde «alta demanda» (503): en un chat conviene insistir un poco más.
+  }, { ...reintentar, maxTries: 5, onError: "continueErrorOutput", credentials: cred.ia, y: 0 }),
   codigoNodo("Leer la respuesta", 1200, "leer-respuesta.js"),
   nodo("Responder por WhatsApp", "n8n-nodes-base.httpRequest", 4.2, 1440, {
     method: "POST",

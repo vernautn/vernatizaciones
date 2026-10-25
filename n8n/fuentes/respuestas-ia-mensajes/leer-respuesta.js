@@ -28,7 +28,16 @@ if ($prevNode.name === 'Pensar la respuesta con IA' && !salida.error) {
   }
 }
 
-const respuesta = String(leido?.respuesta ?? '').trim().slice(0, 1500);
+// Instagram no acepta mensajes de más de 1000 bytes (los acentos ocupan 2).
+const bytes = (t) => encodeURIComponent(t).replace(/%[0-9A-F]{2}/g, 'x').length;
+function recortar(t) {
+  if (contexto.canal !== 'instagram' || bytes(t) <= 1000) return t;
+  let corto = t;
+  while (bytes(corto + '…') > 1000) corto = corto.slice(0, -1);
+  return corto.trimEnd() + '…';
+}
+
+const respuesta = recortar(String(leido?.respuesta ?? '').trim().slice(0, 1500));
 if (!leido || !respuesta) {
   return [{ json: { ...contexto, respuesta: RESPALDO, derivar: true, motivo: 'La IA no pudo responder este mensaje' } }];
 }

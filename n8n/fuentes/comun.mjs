@@ -18,6 +18,7 @@ export const cred = {
   ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
   mercadoPago: { oAuth2Api: { id: "%%mercadopago.credencial%%", name: "Mercado Pago" } },
   whatsapp: { httpHeaderAuth: { id: "%%whatsapp.credencial%%", name: "WhatsApp" } },
+  instagram: { httpQueryAuth: { id: "%%instagram.credencial%%", name: "Instagram" } },
 };
 
 /** Parámetros de un nodo HTTP que llama a una API de Google con la credencial de la empresa. */
