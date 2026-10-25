@@ -32,6 +32,8 @@ Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel 
 | `N8N_API_KEY` | En n8n: **Settings → n8n API → Create an API key**. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | El cliente OAuth de Google Cloud (ver «Conexión con Google» abajo). |
 | `MERCADOPAGO_CLIENT_ID` / `MERCADOPAGO_CLIENT_SECRET` / `MERCADOPAGO_REDIRECT_URI` | La aplicación de Mercado Pago Developers (ver «Conexión con Mercado Pago» abajo). |
+| `META_APP_SECRET` / `META_VERIFY_TOKEN` | La app de Meta for Developers (ver «Conexión con WhatsApp e Instagram» abajo). |
+| `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET` / `INSTAGRAM_REDIRECT_URI` | La misma app de Meta, producto Instagram. |
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com) → **Get API key**. Para los pasos con IA. En el nivel gratis, Google puede usar los pedidos para mejorar sus productos: con clientes reales, activá la facturación del proyecto. |
 
 **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
@@ -85,6 +87,18 @@ Para que funcione hace falta una aplicación en [Mercado Pago Developers](https:
 3. Reiniciá `npm run dev`.
 
 Para probar sin plata de verdad: en la aplicación, **Cuentas de prueba → Crear cuenta de prueba**, una de **vendedor** y una de **comprador** (Argentina). La empresa conecta la del vendedor; los pagos los hace el comprador, con las [tarjetas de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/additional-content/your-integrations/test/cards) (titular `APRO` para que se aprueben).
+
+### Conexión con WhatsApp e Instagram
+
+Las «Respuestas automáticas con IA» usan una app de [Meta for Developers](https://developers.facebook.com/apps/) con los productos **WhatsApp** e **Instagram**. Los mensajes entran por el webhook `/api/meta/webhook`, que tiene que ser una dirección **https** pública (en desarrollo, un túnel como el de Mercado Pago).
+
+1. Creá la app (tipo empresa) y sumale **WhatsApp** e **Instagram**.
+2. **Configuración de la app → Básica → Clave secreta** va en `META_APP_SECRET`. En `META_VERIFY_TOKEN` poné un texto al azar.
+3. **Webhook** (en WhatsApp → Configuración y en Instagram → Configuración de la API): URL `<dirección https>/api/meta/webhook` y el mismo `META_VERIFY_TOKEN`. Suscribí el campo **messages**.
+4. **WhatsApp**: en **Configuración de la API** está el número de prueba de Meta. Agregá tu celular como destinatario (te llega un código por WhatsApp). La empresa conecta el número en **Conexiones → Conectar WhatsApp** pegando el **identificador del número** y el **token**.
+5. **Instagram** (cuenta profesional: de empresa o de creador): en **Configuración de la API con el inicio de sesión de Instagram → Configurar el inicio de sesión para empresas**, el *Instagram App ID* y el *Instagram App Secret* van en `INSTAGRAM_APP_ID` y `INSTAGRAM_APP_SECRET`, y la URL de redireccionamiento (`<dirección https>/api/instagram/callback`) en `INSTAGRAM_REDIRECT_URI`. La empresa conecta con **Conexiones → Conectar Instagram** (un botón, como Google y Mercado Pago). El permiso dura 60 días: el workflow lo renueva solo cada lunes.
+
+Mientras la app de Meta esté en modo desarrollo, solo funciona con las cuentas que tienen un rol en la app. Para clientes reales hace falta la revisión de la app y la verificación del negocio de Meta.
 
 ### Base de datos
 
@@ -171,6 +185,13 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 2. **Automatizaciones → Alerta de stock bajo → Activar**: el link, la hora y tu mail.
 3. Para no esperar la hora: `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`. Llega un mail con lo que hay que reponer, agrupado por proveedor. Si no hay nada para reponer, no llega nada y en el Historial queda «no hay nada para reponer».
 
+## Cómo probar las Respuestas con IA (WhatsApp e Instagram)
+
+1. Con la app de Meta armada (ver «Conexión con WhatsApp e Instagram») y el túnel levantado: **Conexiones → Conectar WhatsApp** (o **Conectar Instagram**).
+2. **Automatizaciones → Respuestas automáticas con IA por WhatsApp** (o **por Instagram**) **→ Activar**: la información del negocio (horarios, precios, envíos…) y tu mail.
+3. Escribile al número (o a la cuenta de Instagram) desde tu celular. Contesta la IA, presentándose como asistente automático. Si preguntás algo que no está en la información, o pedís hacer un pedido, te avisa que te escribe una persona y te llega la conversación por mail.
+4. Sin celular: `node --env-file=.env.local scripts/mensaje-simulado.mjs whatsapp <id del número> "¿Hasta qué hora abren?"` manda un mensaje firmado como los de Meta (la respuesta sale de verdad por la API de Meta).
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -188,6 +209,7 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 | `node --env-file=.env.local scripts/ejecutar-ahora.mjs <id>` | Dispara una automatización activa sin esperar su horario (el id está en **Table Editor → automatizaciones_activas**). |
 | `node --env-file=.env.local scripts/link-acceso-prueba.mjs <mail>` | Link de un solo uso para entrar con un usuario de prueba (`…@example.com`) sin contraseña. |
 | `node scripts/factura-de-prueba.mjs [destino.pdf] [factura\|catalogo]` | Genera una factura B inventada con fecha de hoy (o un catálogo, que no es factura) para probar Facturas. |
+| `node --env-file=.env.local scripts/mensaje-simulado.mjs <whatsapp\|instagram> <cuenta_id> "texto"` | Manda al webhook un mensaje entrante firmado como los de Meta, para probar las Respuestas con IA. |
 | `node --env-file=.env.local scripts/sincronizar-workflows.mjs` | Vuelve a armar todos los workflows de n8n desde las plantillas actuales (con la web levantada). Correrlo después de cambiar una plantilla. |
 
 ## Cómo está armado
@@ -229,6 +251,7 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Recordatorio de cobros**: todos los días a las 9 lee la planilla de facturas pendientes, manda los recordatorios (antes y después del vencimiento), anota cada uno en «Último recordatorio» para no repetirlo y avisa a la empresa de las vencidas.
 - **Pago de Mercado Pago → venta registrada**: cada 5 minutos busca en Mercado Pago (`/v1/payments/search`, con la credencial OAuth2 de la empresa) los pagos aprobados de los últimos 3 días (nunca antes de la activación), se queda con los cobros de la cuenta, descarta los ya registrados (`/api/n8n/nuevos`) y por cada pago carga una fila en la planilla de ventas (con fecha y hora, así el Resumen diario los cuenta) y manda el comprobante. Si la planilla falla, el pago no queda registrado y se reintenta en la vuelta siguiente.
 - **Alerta de stock bajo**: todos los días a la hora elegida lee la planilla de stock y, si algún producto está en su mínimo o por debajo, manda un aviso agrupado por proveedor.
+- **Respuestas automáticas con IA (WhatsApp e Instagram)**: Meta avisa cada mensaje al webhook `/api/meta/webhook` (con firma), que busca la empresa por la cuenta que lo recibió, lo guarda en la tabla `mensajes` y dispara el workflow con lo último de la conversación. Gemini responde solo con la información del negocio; si no sabe, se deriva a una persona y la conversación le llega por mail a la empresa. Las dos plantillas usan el mismo código de nodos (`n8n/fuentes/respuestas-ia-mensajes/`).
 - **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`.
 
 ## Etapas
