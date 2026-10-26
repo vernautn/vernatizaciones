@@ -26,7 +26,15 @@ export type NombreIcono =
   | "grafico"
   | "mensaje"
   | "billetera"
-  | "stock";
+  | "stock"
+  | "regalo"
+  | "estrella"
+  | "calendario"
+  | "usuario-ausente"
+  | "vencimiento"
+  | "reporte"
+  | "resumen"
+  | "venta-grande";
 
 export type TipoCampo =
   | "texto"

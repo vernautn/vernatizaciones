@@ -1,4 +1,4 @@
-﻿Fecha,Cliente,Detalle,Monto,Medio de pago,N° de operación
-2026-10-15,Consumidor final,Venta mostrador,18500,Efectivo,
-2026-10-15,Kiosco Don Pepe,Pedido mayorista,96000,Transferencia,
-2026-10-15 17:42,Martín Gómez,Pedido online,24300,Mercado Pago · dinero en cuenta,1234567890
+﻿Fecha,Cliente,Detalle,Monto,Medio de pago,N° de operación,Mail
+2026-10-15,Consumidor final,Venta mostrador,18500,Efectivo,,
+2026-10-15,Kiosco Don Pepe,Pedido mayorista,96000,Transferencia,,compras@kioscodonpepe.com
+2026-10-15 17:42,Martín Gómez,Pedido online,24300,Mercado Pago · dinero en cuenta,1234567890,martin.gomez@ejemplo.com

@@ -192,6 +192,18 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 3. Escribile al número (o a la cuenta de Instagram) desde tu celular. Contesta la IA, presentándose como asistente automático. Si preguntás algo que no está en la información, o pedís hacer un pedido, te avisa que te escribe una persona y te llega la conversación por mail.
 4. Sin celular: `node --env-file=.env.local scripts/mensaje-simulado.mjs whatsapp <id del número> "¿Hasta qué hora abren?"` manda un mensaje firmado como los de Meta (la respuesta sale de verdad por la API de Meta).
 
+## Cómo probar las automatizaciones nuevas (etapa 6)
+
+Todas se pueden disparar sin esperar su horario con `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`, y usan las columnas de las planillas modelo (`public/planillas-modelo/`). Para las que escriben a clientes, poné tu mail como mail de los clientes.
+
+- **Saludo de cumpleaños**: una planilla `Nombre | Mail | Cumpleaños` con alguien que cumpla hoy (`15/03` o `15/03/1990`). Saluda una sola vez por año.
+- **Pedido de reseña**: la planilla de ventas con la columna `Mail` y una venta de hace tantos días como elijas. A cada cliente se le pide una sola vez.
+- **Recordatorio de turnos**: una planilla `Fecha | Hora | Cliente | Mail | Servicio | Estado` con un turno de mañana (los cancelados no reciben nada).
+- **Clientes que dejaron de comprar**: la planilla de ventas con un cliente cuya última compra pasó el límite de días. Los lunes te llega la lista; si elegís escribirles, cada cliente recibe un mensaje por cada vez que deja de comprar.
+- **Vencimientos a proveedores**: la planilla de gastos de Facturas (con `Vencimiento` y, si querés, `Estado`) con una factura que venza dentro de los días elegidos.
+- **Reporte semanal de ventas con IA**: la planilla de ventas con ventas de la semana pasada (lunes a domingo). Llega el resumen con el comentario de la IA.
+- **Resumen mensual de Mercado Pago** y **Aviso de venta grande**: con Mercado Pago conectado. El resumen cuenta el mes anterior; el aviso llega por cada pago que supere el monto (ver «Cómo probar Pago de Mercado Pago» para hacer un pago de prueba).
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -251,8 +263,10 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Recordatorio de cobros**: todos los días a las 9 lee la planilla de facturas pendientes, manda los recordatorios (antes y después del vencimiento), anota cada uno en «Último recordatorio» para no repetirlo y avisa a la empresa de las vencidas.
 - **Pago de Mercado Pago → venta registrada**: cada 5 minutos busca en Mercado Pago (`/v1/payments/search`, con la credencial OAuth2 de la empresa) los pagos aprobados de los últimos 3 días (nunca antes de la activación), se queda con los cobros de la cuenta, descarta los ya registrados (`/api/n8n/nuevos`) y por cada pago carga una fila en la planilla de ventas (con fecha y hora, así el Resumen diario los cuenta) y manda el comprobante. Si la planilla falla, el pago no queda registrado y se reintenta en la vuelta siguiente.
 - **Alerta de stock bajo**: todos los días a la hora elegida lee la planilla de stock y, si algún producto está en su mínimo o por debajo, manda un aviso agrupado por proveedor.
+- **Las que escriben a clientes** (cumpleaños, reseña, turnos y clientes que dejaron de comprar): leen la planilla, arman la lista de a quiénes escribir, descartan a los que ya se les escribió (`/api/n8n/nuevos`) y mandan un mail a cada uno; solo los que salieron quedan anotados, así los que fallaron se reintentan. Comparten el código de `n8n/fuentes/mails-a-clientes/`.
+- **Avisos para la empresa** (vencimientos a proveedores, reporte semanal con IA, resumen mensual de Mercado Pago y aviso de venta grande): leen la planilla o Mercado Pago, calculan y mandan un mail a la empresa.
 - **Respuestas automáticas con IA (WhatsApp e Instagram)**: Meta avisa cada mensaje al webhook `/api/meta/webhook` (con firma), que busca la empresa por la cuenta que lo recibió, lo guarda en la tabla `mensajes` y dispara el workflow con lo último de la conversación. Gemini responde solo con la información del negocio; si no sabe, se deriva a una persona y la conversación le llega por mail a la empresa. Las dos plantillas usan el mismo código de nodos (`n8n/fuentes/respuestas-ia-mensajes/`).
-- **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`.
+- **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`; las de los nodos, en `n8n/fuentes/ayudas/` (se suman con una línea `// @incluir planillas`).
 
 ## Etapas
 

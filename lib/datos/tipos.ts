@@ -20,7 +20,15 @@ export type SlugAutomatizacion =
   | "pago-mercadopago-venta"
   | "alerta-stock-bajo"
   | "respuestas-ia-mensajes"
-  | "respuestas-ia-instagram";
+  | "respuestas-ia-instagram"
+  | "saludo-cumpleanos"
+  | "pedido-resena"
+  | "recordatorio-turnos"
+  | "clientes-inactivos"
+  | "vencimientos-proveedores"
+  | "reporte-semanal-ventas"
+  | "resumen-mensual-mercadopago"
+  | "aviso-venta-grande";
 
 /** Las de «Próximamente» (por ahora ninguna: todas se pueden activar). */
 export type SlugProximamente = never;

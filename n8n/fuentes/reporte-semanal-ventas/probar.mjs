@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { corredor, items, prueba, terminar } from "../prueba.mjs";
 
 const correr = corredor(dirname(fileURLToPath(import.meta.url)));
-const config = { planilla: "P1", gid: "", destinatarios: "yo@empresa.com", empresa: "Ferretería Norte" };
 const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 const dia = (n, desde = hoy) => {
   const d = new Date(`${desde}T12:00:00Z`);

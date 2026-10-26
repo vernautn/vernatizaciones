@@ -1,9 +1,15 @@
 import {
+  BadgeDollarSign,
   BellRing,
   Bot,
+  CalendarCheck,
+  CalendarClock,
+  ChartColumn,
   ChartLine,
+  ChartPie,
   ClipboardList,
   FolderOpen,
+  Gift,
   Camera,
   Mail,
   MessageCircle,
@@ -11,7 +17,9 @@ import {
   Receipt,
   Sheet,
   Sparkles,
+  Star,
   UserPlus,
+  UserX,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +34,14 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   mensaje: Bot,
   billetera: Wallet,
   stock: PackageMinus,
+  regalo: Gift,
+  estrella: Star,
+  calendario: CalendarCheck,
+  "usuario-ausente": UserX,
+  vencimiento: CalendarClock,
+  reporte: ChartColumn,
+  resumen: ChartPie,
+  "venta-grande": BadgeDollarSign,
 };
 
 export function IconoAutomatizacion({

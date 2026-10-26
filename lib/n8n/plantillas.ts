@@ -3,14 +3,22 @@ import type { AutomatizacionCatalogo } from "@/lib/catalogo";
 import { idDeCarpeta, idDePlanilla, separarEmails } from "@/lib/catalogo/validacion";
 import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
 import alertaStockBajo from "@/n8n/templates/alerta-stock-bajo.json";
+import avisoVentaGrande from "@/n8n/templates/aviso-venta-grande.json";
 import avisarErrores from "@/n8n/templates/avisar-errores.json";
+import clientesInactivos from "@/n8n/templates/clientes-inactivos.json";
 import facturasAPlanilla from "@/n8n/templates/facturas-a-planilla.json";
 import pagoMercadoPagoVenta from "@/n8n/templates/pago-mercadopago-venta.json";
+import pedidoResena from "@/n8n/templates/pedido-resena.json";
 import recordatorioCobros from "@/n8n/templates/recordatorio-cobros.json";
+import recordatorioTurnos from "@/n8n/templates/recordatorio-turnos.json";
+import reporteSemanalVentas from "@/n8n/templates/reporte-semanal-ventas.json";
 import respuestasIAInstagram from "@/n8n/templates/respuestas-ia-instagram.json";
 import respuestasIAMensajes from "@/n8n/templates/respuestas-ia-mensajes.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
+import resumenMensualMercadoPago from "@/n8n/templates/resumen-mensual-mercadopago.json";
+import saludoCumpleanos from "@/n8n/templates/saludo-cumpleanos.json";
 import seguimientoClientes from "@/n8n/templates/seguimiento-clientes.json";
+import vencimientosProveedores from "@/n8n/templates/vencimientos-proveedores.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -35,6 +43,14 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "alerta-stock-bajo.json": alertaStockBajo,
   "respuestas-ia-mensajes.json": respuestasIAMensajes,
   "respuestas-ia-instagram.json": respuestasIAInstagram,
+  "saludo-cumpleanos.json": saludoCumpleanos,
+  "pedido-resena.json": pedidoResena,
+  "recordatorio-turnos.json": recordatorioTurnos,
+  "clientes-inactivos.json": clientesInactivos,
+  "vencimientos-proveedores.json": vencimientosProveedores,
+  "reporte-semanal-ventas.json": reporteSemanalVentas,
+  "resumen-mensual-mercadopago.json": resumenMensualMercadoPago,
+  "aviso-venta-grande.json": avisoVentaGrande,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

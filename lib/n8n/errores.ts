@@ -82,6 +82,43 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Guardar el permiso nuevo":
       "Renovamos el permiso de tu cuenta de Instagram pero no pudimos guardarlo. Lo volvemos a intentar el lunes que viene.",
   },
+
+  "saludo-cumpleanos": {
+    "Leer la planilla de clientes": "No pudimos abrir tu planilla de clientes. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los clientes": "No pudimos abrir tu planilla de clientes. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
+  "pedido-resena": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
+  "recordatorio-turnos": {
+    "Leer la planilla de turnos": "No pudimos abrir tu planilla de turnos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los turnos": "No pudimos abrir tu planilla de turnos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
+  "clientes-inactivos": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Avisarte": `No pudimos mandarte la lista de clientes que dejaron de comprar. ${VOLVER_A_CONECTAR}`,
+  },
+  "vencimientos-proveedores": {
+    "Leer la planilla de gastos": "No pudimos abrir tu planilla de gastos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los gastos": "No pudimos abrir tu planilla de gastos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Avisarte": `No pudimos mandarte el aviso de vencimientos. ${VOLVER_A_CONECTAR}`,
+  },
+  "reporte-semanal-ventas": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Mandar el reporte": `No pudimos mandarte el reporte semanal. ${VOLVER_A_CONECTAR}`,
+  },
+  "resumen-mensual-mercadopago": {
+    "Buscar los pagos del mes":
+      "No pudimos ver los pagos de tu cuenta de Mercado Pago. Si sigue pasando, volvé a conectarla en Conexiones.",
+    "Mandar el resumen": `No pudimos mandarte el resumen de Mercado Pago. ${VOLVER_A_CONECTAR}`,
+  },
+  "aviso-venta-grande": {
+    "Buscar los pagos":
+      "No pudimos ver los pagos de tu cuenta de Mercado Pago. Lo volvemos a intentar en 5 minutos; si sigue pasando, volvé a conectarla en Conexiones.",
+  },
 };
 
 export function detalleDeError(tipo: string, paso: string, error: string) {
