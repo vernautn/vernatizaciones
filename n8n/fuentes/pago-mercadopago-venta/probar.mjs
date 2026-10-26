@@ -185,4 +185,73 @@ prueba("armar el detalle y el aviso", () => {
   assert.equal(aviso[0].json.resultado, "error");
 });
 
+// --- Tareas en la planilla de pendientes ---
+const unItemPorPago = (pendientes, nodosPendientes = {}) =>
+  correr("un-item-por-pago.js", {
+    nodos: {
+      "¿Hay pagos nuevos?": items({ pagos: encontrados.pagos }),
+      "Elegir la pestaña": items({ hoja: "'Ventas'" }),
+      "Leer los encabezados": items({ values: [MODELO] }),
+      "Datos de la configuración": items({ ...config, pendientes }),
+      ...nodosPendientes,
+    },
+  }).map((i) => i.json);
+
+prueba("un item por pago: con dónde anotar la tarea, o sin tareas", () => {
+  const sin = unItemPorPago("");
+  assert.equal(sin.length, 2);
+  assert.deepEqual([sin[0].encabezados, sin[0].pendientes, sin[0].pendientesFallo], [MODELO, null, false]);
+
+  const con = unItemPorPago("PEND", {
+    "Elegir la pestaña de pendientes": items({ hoja: "'Pendientes'" }),
+    "Leer los títulos de pendientes": items({ values: [["Fecha", "Detalle", "Vence", "Estado"]] }),
+  });
+  assert.deepEqual(con[1].pendientes, { hoja: "'Pendientes'", encabezados: ["Fecha", "Detalle", "Vence", "Estado"] });
+  assert.equal(con[1].pendientesFallo, false);
+
+  // Si no se pudo leer (el link, la pestaña o el permiso), la venta se carga igual.
+  const fallo = unItemPorPago("PEND", { "Leer los títulos de pendientes": items({ error: { message: "403" } }) });
+  assert.deepEqual([fallo[0].pendientes, fallo[0].pendientesFallo], [null, true]);
+  assert.equal(unItemPorPago("PEND")[0].pendientesFallo, true);
+});
+
+prueba("armar la fila: la tarea de preparar lo que pagó (con títulos solo la primera vez)", () => {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  const salida = correr("armar-fila.js", {
+    entrada: items(...encontrados.pagos.map((p) => ({ pago: p, hoja: "'Ventas'", encabezados: MODELO, pendientes: { hoja: "'Pendientes'", encabezados: [] } }))),
+    nodos: { "Datos de la configuración": items(config) },
+    porItem: true,
+  });
+  assert.deepEqual(salida[0].json.tarea, {
+    hoja: "'Pendientes'",
+    cuerpo: {
+      values: [
+        ["Fecha", "Detalle", "Vence", "Estado"],
+        [hoy, "Preparar o entregar lo que pagó Martín Gómez: Pedido online ($ 24.300, operación 1001)", hoy, "Pendiente"],
+      ],
+    },
+  });
+  assert.equal(salida[1].json.tarea.cuerpo.values.length, 1);
+  assert.equal(filaPara(encontrados.pagos[0], MODELO)[0].json.tarea, null);
+});
+
+prueba("armar el detalle: con la tarea anotada o si falló", () => {
+  const [{ json: fila }] = filaPara(encontrados.pagos[0], MODELO);
+  const detalle = (filaUsada, anotar) =>
+    correr("armar-detalle.js", {
+      entrada: items({ id: "m1" }),
+      nodos: { "Armar la fila": items(filaUsada), ...(anotar ? { "Anotar la tarea": items(anotar) } : {}) },
+      previo: "Mandar el comprobante",
+      porItem: true,
+    })[0].json;
+  const anotada = detalle(fila, { spreadsheetId: "PEND" });
+  assert.equal(anotada.resultado, "ok");
+  assert.match(anotada.detalle, /Comprobante enviado a martin@ejemplo\.com\. Tarea anotada en tu planilla de pendientes\.$/);
+  const fallo = detalle(fila, { error: { message: "403" } });
+  assert.equal(fallo.resultado, "error");
+  assert.equal(fallo.clave, "1001");
+  assert.match(fallo.detalle, /No pudimos anotar la tarea/);
+  assert.match(detalle({ ...fila, pendientesFallo: true }).detalle, /No pudimos anotar la tarea/);
+});
+
 terminar();

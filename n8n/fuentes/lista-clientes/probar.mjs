@@ -1,0 +1,152 @@
+// Prueba el código de los nodos Code con planillas y mensajes simulados.
+//   node n8n/fuentes/lista-clientes/probar.mjs
+import assert from "node:assert/strict";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { corredor, grilla, items, prueba, terminar } from "../prueba.mjs";
+
+const correr = corredor(dirname(fileURLToPath(import.meta.url)));
+const serial = (iso) => (Date.parse(`${iso}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86400000;
+const config = {
+  planillaLista: "L1",
+  gidLista: "",
+  planillaContactos: "C1",
+  gidContactos: "",
+  planillaVentas: "V1",
+  gidVentas: "",
+  incluirMensajes: "si",
+};
+
+prueba("planillas a leer: la lista y las fuentes que estén configuradas", () => {
+  const papeles = (extra) => correr("planillas-a-leer.js", { entrada: items({ ...config, ...extra }) }).map((i) => i.json.papel);
+  assert.deepEqual(papeles({}), ["lista", "contactos", "ventas"]);
+  assert.deepEqual(papeles({ planillaVentas: "" }), ["lista", "contactos"]);
+});
+
+const contactos = [
+  ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje"],
+  ["2026-10-15 10:32", "Lucía Fernández", "Lucia@Ejemplo.com", "11 5555-0142", "Presupuesto"],
+  ["2026-10-20 09:00", "Juan Pérez", "juan@ejemplo.com", "", "¿Envíos?"],
+  ["2026-10-21 09:00", "=HYPERLINK(\"x\")", "raro@ejemplo.com", "", "Hola"],
+];
+const ventas = [
+  ["Fecha", "Cliente", "Detalle", "Monto", "Mail"],
+  [serial("2026-10-18") + 0.5, "Lucía F.", "Taladro", 85000, "lucia@ejemplo.com"],
+  ["2026-10-22", "Lucía F.", "Mechas", 15000.5, "lucia@ejemplo.com"],
+  ["2026-10-22", "Consumidor final", "Clavos", 2000, ""],
+  ["2026-10-23", "Cliente de Mercado Pago", "Pedido", 5000, "mp@ejemplo.com"],
+];
+const mensajes = [
+  // Lucía también escribió por WhatsApp: es la misma (mismos últimos 10 números).
+  { canal: "whatsapp", contacto: "5491155550142", nombre: "Lu", primero: "2026-10-24T13:00:00Z", ultimo: "2026-10-25T02:30:00Z", mensajes: 3 },
+  { canal: "whatsapp", contacto: "5491166660000", nombre: "Carlos", primero: "2026-10-24T13:00:00Z", ultimo: "2026-10-24T13:00:00Z", mensajes: 1 },
+  { canal: "instagram", contacto: "17841400000000001", nombre: "", primero: "2026-10-23T13:00:00Z", ultimo: "2026-10-23T13:00:00Z", mensajes: 1 },
+];
+const calcular = ({ lista = [], extra = {}, conMensajes = true, sinVentas = false } = {}) => {
+  const conf = { ...config, ...extra, ...(sinVentas ? { planillaVentas: "" } : {}) };
+  const pedidos = correr("planillas-a-leer.js", { entrada: items(conf) });
+  const planillas = { lista: grilla({ Clientes: lista }), contactos: grilla({ Contactos: contactos }), ventas: grilla({ Ventas: ventas }) };
+  return correr("calcular-cambios.js", {
+    nodos: {
+      "Datos de la configuración": items(conf),
+      "Planillas a leer": pedidos,
+      "Leer las planillas": items(...pedidos.map((p) => planillas[p.json.papel])),
+      ...(conMensajes ? { "Contactos de los mensajes": items({ ok: true, contactos: mensajes }) } : {}),
+    },
+  })[0].json;
+};
+const MODELO = ["Nombre", "Mail", "Teléfono", "Instagram", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"];
+
+prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", () => {
+  const r = calcular();
+  assert.equal(r.hoja, "'Clientes'");
+  assert.deepEqual(r.actualizar, []);
+  assert.deepEqual(r.agregar[0], MODELO);
+  assert.equal(r.nuevos, 6);
+  const porMail = Object.fromEntries(r.agregar.slice(1).map((f) => [f[1] || f[2] || f[3], f]));
+  assert.deepEqual(porMail["lucia@ejemplo.com"], [
+    "Lucía F.", // el nombre más reciente
+    "lucia@ejemplo.com",
+    "'11 5555-0142",
+    "",
+    "Compra, Formulario, WhatsApp",
+    "2026-10-15",
+    "2026-10-24", // 25/10 a las 02:30 UTC es el 24 en Argentina
+    2,
+    100000.5,
+    "2026-10-22",
+  ]);
+  assert.deepEqual(porMail["juan@ejemplo.com"].slice(4), ["Formulario", "2026-10-20", "2026-10-20", 0, 0, ""]);
+  // Nada de fórmulas.
+  assert.equal(porMail["raro@ejemplo.com"][0], "'=HYPERLINK(\"x\")");
+  // Sin nombre: «Cliente de Mercado Pago» no es un nombre.
+  assert.deepEqual(porMail["mp@ejemplo.com"].slice(0, 2), ["", "mp@ejemplo.com"]);
+  assert.deepEqual(porMail["'+5491166660000"].slice(0, 5), ["Carlos", "", "'+5491166660000", "", "WhatsApp"]);
+  assert.deepEqual(porMail["'17841400000000001"].slice(3, 5), ["'17841400000000001", "Instagram"]);
+  // Las ventas sin mail ni teléfono no se pueden asignar a nadie.
+  assert.ok(!r.agregar.some((f) => f[0] === "Consumidor final"));
+});
+
+prueba("lista con datos: completa lo vacío, recalcula lo suyo y no toca lo demás", () => {
+  const lista = [
+    ["Nombre", "Mail", "Teléfono", "Notas", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado"],
+    ["Lucía (la de Quilmes)", "lucia@ejemplo.com", "", "Le gusta Bosch", "Feria", serial("2026-09-01"), serial("2026-10-01"), 1, 85000],
+    ["Juan Pérez", "juan@ejemplo.com", "", "", "Formulario", serial("2026-10-20"), serial("2026-10-20"), 0, 0],
+    ["Sin datos para encontrarlo", "", "", "Nota", "", "", "", "", ""],
+  ];
+  const r = calcular({ lista });
+  // Lucía: teléfono vacío → se completa; el nombre que puso la empresa se respeta; primer contacto sigue siendo septiembre.
+  assert.deepEqual(r.actualizar, [
+    { range: "'Clientes'!C2", values: [["'11 5555-0142"]] },
+    { range: "'Clientes'!E2", values: [["Compra, Feria, Formulario, WhatsApp"]] },
+    { range: "'Clientes'!G2", values: [["2026-10-24"]] },
+    { range: "'Clientes'!H2", values: [[2]] },
+    { range: "'Clientes'!I2", values: [[100000.5]] },
+  ]);
+  assert.equal(r.actualizados, 1); // Juan ya estaba al día
+  // El de Instagram no entra: sin columna «Instagram» no se lo reconocería la próxima vez (se repetiría).
+  assert.equal(r.nuevos, 3);
+  assert.ok(!r.agregar.some((f) => f[4] === "Instagram"));
+  assert.equal(r.agregar[0].length, 9); // sin títulos: la planilla ya tiene
+  assert.equal(r.agregar[0][3], ""); // «Notas» queda vacía
+  assert.equal(r.total, 5); // la fila sin mail ni teléfono no cuenta
+
+  // Una segunda vuelta con lo ya escrito no cambia nada.
+  const escrita = lista.map((f) => [...f]);
+  escrita[1][2] = "11 5555-0142";
+  escrita[1][4] = "Compra, Feria, Formulario, WhatsApp";
+  escrita[1][6] = serial("2026-10-24");
+  escrita[1][7] = 2;
+  escrita[1][8] = 100000.5;
+  for (const nueva of r.agregar) escrita.push(nueva.map((v) => (typeof v === "string" ? v.replace(/^'/, "") : v)));
+  const otra = calcular({ lista: escrita });
+  assert.deepEqual([otra.actualizar, otra.agregar, otra.nuevos, otra.actualizados], [[], [], 0, 0]);
+});
+
+prueba("sin ventas ni mensajes: no cuenta compras (las deja vacías)", () => {
+  const r = calcular({ sinVentas: true, conMensajes: false });
+  assert.equal(r.nuevos, 3);
+  assert.deepEqual(r.agregar[1].slice(7), ["", "", ""]);
+});
+
+prueba("una planilla con otras columnas no se toca", () => {
+  assert.throws(() => calcular({ lista: [["Producto", "Stock"], ["Tornillos", 4]] }), /^Error: vz: La planilla de la lista de clientes tiene que estar vacía/);
+});
+
+prueba("detalle: solo se anota si hubo cambios o si se disparó a mano", () => {
+  const detalle = (r, aMano = false) =>
+    correr("armar-detalle.js", { nodos: { "Calcular los cambios": items(r), ...(aMano ? { "Ejecutar ahora": items({}) } : {}) } })[0].json;
+  assert.deepEqual(detalle({ nuevos: 2, actualizados: 1, total: 7 }), {
+    resultado: "ok",
+    detalle: "Lista de clientes al día: 2 clientes nuevos y 1 cliente actualizado. En total, 7 clientes.",
+    registrar: true,
+  });
+  assert.equal(detalle({ nuevos: 0, actualizados: 0, total: 7 }).registrar, false);
+  assert.deepEqual(detalle({ nuevos: 0, actualizados: 0, total: 7 }, true), {
+    resultado: "ok",
+    detalle: "Tu lista de clientes ya estaba al día (7 clientes).",
+    registrar: true,
+  });
+});
+
+terminar();

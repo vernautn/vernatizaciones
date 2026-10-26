@@ -23,6 +23,8 @@ export const capacidades = {
     "reporte-semanal-ventas",
     "resumen-mensual-mercadopago",
     "aviso-venta-grande",
+    "consultas-sin-compra",
+    "lista-clientes",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

@@ -1,7 +1,9 @@
+// @incluir planillas
+// @incluir tareas
 // La fila para la planilla de ventas, siguiendo los títulos de sus columnas,
-// y el comprobante para el cliente. Si la planilla está vacía, el primer pago
-// agrega también los títulos.
-const ZONA = 'America/Argentina/Buenos_Aires';
+// el comprobante para el cliente y, si la empresa configuró la planilla de
+// pendientes, la tarea de preparar lo que pagó. Si una planilla está vacía, el
+// primer pago agrega también los títulos.
 const MODELO = ['Fecha', 'Cliente', 'Detalle', 'Monto', 'Medio de pago', 'N° de operación'];
 // Nombres de columna que se aceptan (sin mayúsculas ni tildes).
 const ALIAS = {
@@ -26,13 +28,6 @@ const MEDIOS = {
   digital_currency: 'Mercado Crédito',
   digital_wallet: 'billetera digital',
 };
-const normalizar = (texto) =>
-  String(texto ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-
 const config = $('Datos de la configuración').first().json;
 const { pago, hoja, encabezados } = $json;
 
@@ -88,23 +83,37 @@ const fila = titulos.map((titulo) => comoTexto(valores[columna(titulo)] ?? ''));
 const monto =
   (pago.moneda === 'ARS' ? '$ ' : `${pago.moneda} `) +
   pago.monto.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(pago.monto) ? 0 : 2, maximumFractionDigits: 2 });
-const fechaTexto = `${partes.day}/${partes.month}/${partes.year}`;
+const fechaPago = `${partes.day}/${partes.month}/${partes.year}`;
 const deCuentaDePrueba = /@testuser\.com$/i.test(pago.mail);
-const mailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pago.mail) && !deCuentaDePrueba;
+const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pago.mail) && !deCuentaDePrueba;
 const plantilla = String(config.texto ?? '').trim();
 const comprobante =
-  plantilla && mailValido
+  plantilla && mailOk
     ? {
         para: pago.mail,
         asunto: `Recibimos tu pago${config.empresa ? ` — ${config.empresa}` : ''}`,
         texto: plantilla
           .replace(/\{cliente\}/g, pago.cliente || 'cliente')
           .replace(/\{monto\}/g, monto)
-          .replace(/\{fecha\}/g, fechaTexto)
+          .replace(/\{fecha\}/g, fechaPago)
           .replace(/\{operacion\}/g, pago.id)
           .replace(/\{empresa\}/g, config.empresa ?? ''),
       }
     : null;
+
+// --- La tarea para la planilla de pendientes (si se pudo leer: ver «Un item por pago») ---
+const tarea = $json.pendientes
+  ? {
+      hoja: $json.pendientes.hoja,
+      cuerpo: {
+        values: filasDeTareas(
+          $json.pendientes.encabezados,
+          [{ detalle: `Preparar o entregar lo que pagó ${cliente}: ${detalle} (${monto}, operación ${pago.id})`, vence: hoyISO() }],
+          $itemIndex === 0,
+        ),
+      },
+    }
+  : null;
 
 return {
   json: {
@@ -117,5 +126,7 @@ return {
     comprobante: comprobante ?? { para: '', asunto: '', texto: '' },
     sinComprobante: comprobante ? '' : !plantilla ? 'apagado' : deCuentaDePrueba ? 'cuenta de prueba' : 'sin mail',
     cuerpo: { values: vacia && $itemIndex === 0 ? [MODELO, fila] : [fila] },
+    tarea,
+    pendientesFallo: Boolean($json.pendientesFallo),
   },
 };

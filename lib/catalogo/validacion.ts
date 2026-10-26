@@ -70,6 +70,8 @@ function esquemaCampo(campo: CampoConfig) {
         .min(min, `Tiene que ser ${min} o más.`)
         .max(max, `Tiene que ser ${max} o menos.`);
     }
+    case "opcion":
+      return z.enum((campo.opciones ?? []).map((o) => o.valor), "Elegí una opción.");
     case "texto":
     case "textoLargo":
       return z

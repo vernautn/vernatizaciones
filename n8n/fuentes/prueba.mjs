@@ -30,6 +30,31 @@ export function corredor(carpeta) {
 
 export const items = (...jsons) => jsons.map((json) => ({ json }));
 
+/**
+ * Una planilla como la devuelve «Leer las planillas» (includeGridData), a partir
+ * de { "Nombre de la pestaña": [[fila], [fila]…] }. Los números van como número.
+ */
+export function grilla(pestanias) {
+  return {
+    sheets: Object.entries(pestanias).map(([title, filas], sheetId) => ({
+      properties: { sheetId, title },
+      data: [
+        {
+          rowData: filas.map((fila) => ({
+            values: fila.map((v) =>
+              typeof v === "number"
+                ? { formattedValue: String(v), effectiveValue: { numberValue: v } }
+                : v === ""
+                  ? {}
+                  : { formattedValue: v, effectiveValue: { stringValue: v } },
+            ),
+          })),
+        },
+      ],
+    })),
+  };
+}
+
 let cantidad = 0;
 export function prueba(nombre, fn) {
   fn();

@@ -11,7 +11,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { a, alWeb, armador, config, cred, cuerpoJson, enCadena, mail, reintentar, revisar, salidas } from "../comun.mjs";
+import { a, alWeb, armador, config, datosTareas, nodosTareas, cred, cuerpoJson, enCadena, mail, reintentar, revisar, salidas } from "../comun.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const destino = process.argv[2] ?? join(aqui, "..", "..", "templates", "respuestas-ia-mensajes.json");
@@ -21,11 +21,12 @@ const MODELO_IA = "gemini-3.1-flash-lite";
 // Versión de la API de Meta: la misma que lib/whatsapp/api.ts.
 const VERSION_GRAPH = "v26.0";
 
-const { nodo, fila, codigoNodo, si, datos } = armador(aqui, {
+const constructor = armador(aqui, {
   prefijoNodos: "2f6c8a15-7d3e-4b9a-c1e4",
   prefijoCondiciones: "e8b4d2a6-1c5f-4a7e-9b3d",
   prefijoAsignaciones: "4a7e1c93-6b2d-4f8a-a5c1",
 });
+const { nodo, fila, codigoNodo, si, datos } = constructor;
 const mensaje = (campo) => `$('Leer la respuesta').first().json.${campo}`;
 
 const nodos = [
@@ -40,6 +41,8 @@ const nodos = [
     ["emailAviso", "%%config.emailAviso%%", "string"],
     ["empresa", "%%empresa.nombre%%", "string"],
     ["numeroId", "%%whatsapp.numeroId%%", "string"],
+    ["avisarNuevas", "%%config.avisarNuevas%%", "string"],
+    ...datosTareas,
   ], { y: 100 }),
 ];
 fila(100);
@@ -76,13 +79,19 @@ nodos.push(
     // Si no se guarda, la respuesta ya salió: solo se pierde contexto.
     { ...reintentar, onError: "continueRegularOutput", y: 0 }),
   si("¿Hay que avisarte?", 1920,
-    `={{ ${mensaje("derivar")} || !$('Guardar la respuesta').isExecuted }}`),
+    // Si hace falta una persona, si no se pudo responder, o si es una conversación nueva y la empresa pidió saberlo.
+    `={{ ${mensaje("derivar")} || !$('Guardar la respuesta').isExecuted || (${config("avisarNuevas")} === 'si' && ${mensaje("nueva")}) }}`),
   codigoNodo("Armar el aviso", 2160, "armar-aviso.js", false, { y: 0 }),
   nodo("Avisarte por mail", "n8n-nodes-base.gmail", 2.1, 2400,
     mail(`={{ ${config("emailAviso")} }}`, "={{ $json.asunto }}", "={{ $json.texto }}"),
     { ...reintentar, credentials: cred.gmail, y: 0 }),
-  codigoNodo("Armar el detalle", 2640, "armar-detalle.js"),
-  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 2880,
+  codigoNodo("Qué anotar", 2640, "que-anotar.js"),
+);
+const tareas = nodosTareas(constructor, { x: 2880, y: 100, despues: "Armar el detalle" });
+nodos.push(
+  ...tareas.nodos,
+  codigoNodo("Armar el detalle", 4320, "armar-detalle.js"),
+  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 4560,
     alWeb("%%motor.callbackUrl%%", {
       automatizacion_id: "%%automatizacion.id%%",
       resultado: "={{ $json.resultado }}",
@@ -92,7 +101,7 @@ nodos.push(
     reintentar),
 );
 
-const connections = { "Nuevo mensaje": salidas(a("Datos de la configuración")) };
+const connections = { "Nuevo mensaje": salidas(a("Datos de la configuración")), ...tareas.connections };
 enCadena(connections, ["Datos de la configuración", "Armar el pedido", "¿Hace falta la IA?"]);
 Object.assign(connections, {
   // IF: salida 0 = sí, salida 1 = no.
@@ -102,9 +111,10 @@ Object.assign(connections, {
   "Leer la respuesta": salidas(a("Responder por WhatsApp")),
   "Responder por WhatsApp": salidas(a("Guardar la respuesta"), a("¿Hay que avisarte?")),
   "Guardar la respuesta": salidas(a("¿Hay que avisarte?")),
-  "¿Hay que avisarte?": salidas(a("Armar el aviso"), a("Armar el detalle")),
+  "¿Hay que avisarte?": salidas(a("Armar el aviso"), a("Qué anotar")),
   "Armar el aviso": salidas(a("Avisarte por mail")),
-  "Avisarte por mail": salidas(a("Armar el detalle")),
+  "Avisarte por mail": salidas(a("Qué anotar")),
+  "Qué anotar": salidas(a("¿Anotar tareas?")),
   "Armar el detalle": salidas(a("Registrar en el historial")),
 });
 

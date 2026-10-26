@@ -80,6 +80,17 @@ export function CampoConfigurable({
         </Selector>
       );
       break;
+    case "opcion":
+      control = (
+        <Selector {...comunes} required={false} onChange={(e) => onCambio(e.target.value)}>
+          {campo.opciones?.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.etiqueta}
+            </option>
+          ))}
+        </Selector>
+      );
+      break;
     case "numero":
       control = (
         <Entrada
@@ -112,7 +123,8 @@ export function CampoConfigurable({
       etiqueta={campo.etiqueta}
       ayuda={ayuda}
       error={error}
-      opcional={!campo.requerido}
+      // Una lista de opciones siempre tiene algo elegido (la de "" es «no»).
+      opcional={!campo.requerido && campo.tipo !== "opcion"}
     >
       {control}
     </Campo>

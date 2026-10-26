@@ -22,6 +22,9 @@ const AUTOMATIZACION: Record<Canal, string> = {
 /** Mensajes anteriores que se le pasan a la IA como contexto. */
 const HISTORIAL = 12;
 
+/** Sin mensajes con el contacto durante este tiempo, el próximo empieza una conversación nueva. */
+const CONVERSACION_NUEVA = 12 * 3600_000;
+
 /**
  * Meta firma cada aviso con el secreto de la app (header X-Hub-Signature-256).
  * Los de Instagram pueden venir firmados con el secreto de la app de Instagram.
@@ -93,7 +96,7 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
   // Lo último de la conversación (de la última semana), del más viejo al más nuevo.
   const { data: anteriores } = await admin
     .from("mensajes")
-    .select("direccion, texto")
+    .select("direccion, texto, fecha")
     .eq("empresa_id", conexion.empresa_id)
     .eq("canal", canal)
     .eq("contacto", contacto)
@@ -104,6 +107,10 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
     .slice(1)
     .reverse()
     .map((m) => ({ rol: m.direccion === "entrante" ? "cliente" : "negocio", texto: m.texto }));
+  // Una conversación es nueva si con este contacto no hubo mensajes en las últimas horas
+  // (la empresa puede pedir que le avisemos de cada una).
+  const anterior = anteriores?.[1];
+  const nueva = !anterior || Date.now() - Date.parse(anterior.fecha) > CONVERSACION_NUEVA;
 
   await ejecutarAhora(automatizacion.id, {
     canal,
@@ -112,5 +119,6 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
     tipo: mensaje.tipo,
     texto,
     historial,
+    nueva,
   });
 }

@@ -39,6 +39,7 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   // Si falla la planilla, la plantilla lo anota sola (el contacto no se pierde).
   "seguimiento-clientes": {
     "Avisar al vendedor": `Llegó un cliente nuevo pero no pudimos avisarle al vendedor. ${VOLVER_A_CONECTAR}`,
+
     "Mandar la bienvenida": `Llegó un cliente nuevo y le avisamos al vendedor, pero no pudimos mandarle la bienvenida. ${VOLVER_A_CONECTAR}`,
   },
 
@@ -72,11 +73,11 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
 
   // Si fallan la IA o el envío por WhatsApp, la plantilla te avisa por mail.
   "respuestas-ia-mensajes": {
-    "Avisarte por mail": `Un cliente de WhatsApp necesitaba una persona, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+    "Avisarte por mail": `Un cliente te escribió por WhatsApp, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
   },
 
   "respuestas-ia-instagram": {
-    "Avisarte por mail": `Un cliente de Instagram necesitaba una persona, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+    "Avisarte por mail": `Un cliente te escribió por Instagram, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
     "Renovar el permiso":
       "No pudimos renovar el permiso de tu cuenta de Instagram (vence a los 60 días). Volvé a conectarla en Conexiones para que no se corten las respuestas.",
     "Guardar el permiso nuevo":
@@ -118,6 +119,20 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   "aviso-venta-grande": {
     "Buscar los pagos":
       "No pudimos ver los pagos de tu cuenta de Mercado Pago. Lo volvemos a intentar en 5 minutos; si sigue pasando, volvé a conectarla en Conexiones.",
+  },
+  "consultas-sin-compra": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de contactos o la de ventas. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Avisar al vendedor": `No pudimos mandarte la lista de consultas sin compra. ${VOLVER_A_CONECTAR}`,
+  },
+  "lista-clientes": {
+    "Leer las planillas":
+      "No pudimos abrir alguna de tus planillas (la de la lista de clientes, la de contactos o la de ventas). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Contactos de los mensajes": "No pudimos ver quiénes te escribieron por WhatsApp o Instagram. Lo volvemos a intentar en una hora.",
+    "Actualizar la lista":
+      "No pudimos actualizar tu lista de clientes. Revisá que la cuenta de Google conectada pueda editar la planilla. Lo volvemos a intentar en una hora.",
+    "Agregar los clientes nuevos":
+      "No pudimos agregar los clientes nuevos a tu lista. Revisá que la cuenta de Google conectada pueda editar la planilla. Lo volvemos a intentar en una hora.",
   },
 };
 

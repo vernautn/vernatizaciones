@@ -43,7 +43,7 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   {
     Icono: Sheet,
     nombre: "Google Sheets",
-    uso: "Ver las planillas que configures en cada automatización. Las que cargan datos (gastos, ventas, clientes, cobros) te piden además permiso para escribir en esa planilla.",
+    uso: "Ver las planillas que configures en cada automatización. Las que cargan datos (gastos, ventas, clientes, cobros, tareas) te piden además permiso para escribir en esas planillas.",
   },
   {
     Icono: Mail,

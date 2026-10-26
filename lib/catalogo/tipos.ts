@@ -34,7 +34,9 @@ export type NombreIcono =
   | "vencimiento"
   | "reporte"
   | "resumen"
-  | "venta-grande";
+  | "venta-grande"
+  | "seguimiento"
+  | "lista-clientes";
 
 export type TipoCampo =
   | "texto"
@@ -44,7 +46,8 @@ export type TipoCampo =
   | "planilla"
   | "carpeta"
   | "hora"
-  | "numero";
+  | "numero"
+  | "opcion";
 
 export interface PlanillaModelo {
   /** Archivo dentro de /public/planillas-modelo */
@@ -62,6 +65,8 @@ export interface CampoConfig {
   porDefecto?: string | number;
   min?: number;
   max?: number;
+  /** Para «opcion»: las opciones de la lista (la de valor "" es «no»). */
+  opciones?: { valor: string; etiqueta: string }[];
   /** Para textos con variables, por ejemplo {nombre}. */
   variables?: string[];
   modelo?: PlanillaModelo;

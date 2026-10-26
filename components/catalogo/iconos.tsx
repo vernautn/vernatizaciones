@@ -8,11 +8,13 @@ import {
   ChartLine,
   ChartPie,
   ClipboardList,
+  Contact,
   FolderOpen,
   Gift,
   Camera,
   Mail,
   MessageCircle,
+  MessageCircleQuestion,
   PackageMinus,
   Receipt,
   Sheet,
@@ -42,6 +44,8 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   reporte: ChartColumn,
   resumen: ChartPie,
   "venta-grande": BadgeDollarSign,
+  seguimiento: MessageCircleQuestion,
+  "lista-clientes": Contact,
 };
 
 export function IconoAutomatizacion({

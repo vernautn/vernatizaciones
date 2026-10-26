@@ -176,6 +176,21 @@ export function nodosPlanilla({ nodo, codigoNodo }, { x, leer, datos, pestania =
   ];
 }
 
+/**
+ * «Leer las planillas»: una lectura por item ({ id } de la planilla), con todas
+ * sus pestañas y valores (ver ayudas/grilla.js). Sale un item por planilla, en
+ * el mismo orden.
+ */
+export const nodoLeerPlanillas = (nodo, x, extra = {}) =>
+  nodo("Leer las planillas", "n8n-nodes-base.httpRequest", 4.2, x,
+    google("sheets", "GET", "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.id }}", {
+      ...consulta({
+        includeGridData: "true",
+        fields: "sheets(properties(sheetId,title),data(rowData(values(formattedValue,effectiveValue))))",
+      }),
+    }),
+    { ...reintentar, credentials: cred.sheets, ...extra });
+
 /** «Registrar en el historial»: manda resultado y detalle (y, si hay, las claves de lo que ya se procesó). */
 export const nodoHistorial = (nodo, x, extra = {}, campos = {}) =>
   nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, x,
@@ -265,6 +280,69 @@ export function generarMailsAClientes({ aqui, destino, nombre, prefijos, dispara
   connections["Armar el detalle"] = salidas(a("Registrar en el historial"));
   escribirPlantilla(destino, nombre, nodos, connections);
 }
+
+/**
+ * Anota tareas en la planilla de pendientes (la misma que lee el Resumen
+ * diario), si la empresa la configuró. Antes tiene que correr un nodo «Qué
+ * anotar» que devuelva { tareas: [{ detalle, vence }] }, y «Datos de la
+ * configuración» tiene que tener «pendientes» (id de la planilla) y
+ * «pendientesGid». Si algo falla, se sigue igual hacia `despues`: el detalle
+ * lo cuenta con estadoTareas() (ayudas/tareas.js). El código está en
+ * n8n/fuentes/tareas.
+ */
+export function nodosTareas({ nodo, codigoNodo, si }, { x, y = 0, despues }) {
+  const url = (resto) => `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("pendientes")}${resto} }}`;
+  const sigue = { onError: "continueErrorOutput" };
+  const nodos = [
+    si("¿Anotar tareas?", x, `={{ Boolean(${config("pendientes")}) && $('Qué anotar').first().json.tareas.length > 0 }}`, { y }),
+    nodo("Leer la planilla de pendientes", "n8n-nodes-base.httpRequest", 4.2, x + 240,
+      google("sheets", "GET", url(""), { ...consulta({ fields: "sheets.properties(sheetId,title)" }) }),
+      { ...reintentar, ...sigue, credentials: cred.sheets, y }),
+    codigoNodo("Elegir la pestaña de pendientes", x + 480, "../tareas/elegir-pestania.js", false, { ...sigue, y }),
+    nodo("Leer los títulos de pendientes", "n8n-nodes-base.httpRequest", 4.2, x + 720,
+      google("sheets", "GET", url(" + '/values/' + encodeURIComponent($json.hoja + '!1:1')")),
+      { ...reintentar, ...sigue, credentials: cred.sheets, y }),
+    codigoNodo("Armar las tareas", x + 960, "../tareas/armar-filas.js", false, { y }),
+    nodo("Anotar en pendientes", "n8n-nodes-base.httpRequest", 4.2, x + 1200,
+      google("sheets", "POST", url(" + '/values/' + encodeURIComponent($json.hoja + '!A1') + ':append'"), {
+        // USER_ENTERED: las fechas quedan como fechas (los textos van sin fórmulas, ver ayudas/tareas.js).
+        ...consulta({ valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS" }),
+        ...cuerpoJson("={{ JSON.stringify($json.cuerpo) }}"),
+      }),
+      { ...reintentar, ...sigue, credentials: cred.sheets, y }),
+    codigoNodo("Las tareas fallaron", x + 1200, "../tareas/fallaron.js", false, { y: y + 200 }),
+  ];
+  const connections = {
+    // IF: salida 0 = sí, salida 1 = no. Con «continueErrorOutput»: salida 0 = bien, salida 1 = error.
+    "¿Anotar tareas?": salidas(a("Leer la planilla de pendientes"), a(despues)),
+    "Leer la planilla de pendientes": salidas(a("Elegir la pestaña de pendientes"), a("Las tareas fallaron")),
+    "Elegir la pestaña de pendientes": salidas(a("Leer los títulos de pendientes"), a("Las tareas fallaron")),
+    "Leer los títulos de pendientes": salidas(a("Armar las tareas"), a("Las tareas fallaron")),
+    "Armar las tareas": salidas(a("Anotar en pendientes")),
+    "Anotar en pendientes": salidas(a(despues), a("Las tareas fallaron")),
+    "Las tareas fallaron": salidas(a(despues)),
+  };
+  return { nodos, connections };
+}
+
+/** Los campos de «Datos de la configuración» para nodosTareas. */
+export const datosTareas = [
+  ["pendientes", "%%config.planillaPendientes.id%%", "string"],
+  ["pendientesGid", "%%config.planillaPendientes.gid%%", "string"],
+];
+
+/** El pedido a Gemini (API generateContent) con lo que arma el nodo anterior en `campo`. */
+export const MODELO_IA = "gemini-3.1-flash-lite";
+export const nodoIA = (nodo, name, x, campo, extra = {}) =>
+  nodo(name, "n8n-nodes-base.httpRequest", 4.2, x, {
+    method: "POST",
+    url: `https://generativelanguage.googleapis.com/v1beta/models/${MODELO_IA}:generateContent`,
+    authentication: "genericCredentialType",
+    genericAuthType: "httpHeaderAuth",
+    ...cuerpoJson(`={{ JSON.stringify($json.${campo}) }}`),
+    options: { timeout: 60000 },
+    // Gemini a veces responde «alta demanda» (503): se insiste un poco más.
+  }, { ...reintentar, maxTries: 5, onError: "continueErrorOutput", credentials: cred.ia, ...extra });
 
 /**
  * Busca pagos en Mercado Pago con la credencial de la empresa, de a 50 y

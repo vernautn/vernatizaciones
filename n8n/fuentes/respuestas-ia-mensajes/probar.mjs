@@ -155,4 +155,43 @@ prueba("Instagram: el pedido, el límite de 1000 bytes, el aviso y el detalle", 
   assert.equal(detalle.detalle, "Respondimos por Instagram a un cliente, que preguntó «¿Hacen envíos?». Hace falta una persona.");
 });
 
+prueba("conversación nueva: la web la marca y, si la empresa lo pidió, le avisamos", () => {
+  assert.equal(armar({ texto: "Hola", historial: [], nueva: true }).nueva, true);
+  assert.equal(armar({ texto: "Hola", historial: [] }).nueva, false);
+
+  const nueva = { ...respuesta, derivar: false, motivo: "", nueva: true, respuesta: "¡Hola, Laura! Sí, hacemos envíos." };
+  const aviso = correr("armar-aviso.js", {
+    nodos: { "Leer la respuesta": items(nueva), "Guardar la respuesta": items({}) },
+  })[0].json;
+  assert.equal(aviso.asunto, "Nueva conversación por WhatsApp: Laura");
+  assert.match(aviso.texto, /^Laura \(\+5491155550000\) empezó una conversación por WhatsApp y le respondió la IA\. No hace falta que hagas nada/);
+  assert.match(aviso.texto, /Respuesta: ¡Hola, Laura! Sí, hacemos envíos\./);
+  assert.doesNotMatch(aviso.texto, /Motivo/);
+
+  const detalle = correr("armar-detalle.js", {
+    nodos: { "Leer la respuesta": items(nueva), "Guardar la respuesta": items({}), "Avisarte por mail": items({}) },
+  })[0].json;
+  assert.match(detalle.detalle, /Es una conversación nueva: te avisamos por mail\.$/);
+});
+
+prueba("qué anotar: una tarea solo si hace falta una persona o no se pudo responder", () => {
+  const anotar = (r, enviada = true) =>
+    correr("que-anotar.js", { nodos: { "Leer la respuesta": items(r), ...(enviada ? { "Guardar la respuesta": items({}) } : {}) } })[0].json.tareas;
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  assert.deepEqual(anotar(respuesta), [{ detalle: "Responderle a Laura (+5491155550000) por WhatsApp: Quiere hacer un pedido", vence: hoy }]);
+  assert.deepEqual(anotar({ ...respuesta, derivar: false }), []);
+  assert.equal(anotar({ ...respuesta, derivar: false, motivo: "" }, false)[0].detalle, "Responderle a Laura (+5491155550000) por WhatsApp: no le pudimos responder");
+  const ig = anotar({ ...respuesta, canal: "instagram", nombre: "", contacto: "1784" });
+  assert.equal(ig[0].detalle, "Responderle a un cliente por Instagram: Quiere hacer un pedido");
+
+  const detalle = (nodos) =>
+    correr("armar-detalle.js", {
+      nodos: { "Leer la respuesta": items(respuesta), "Guardar la respuesta": items({}), "Qué anotar": items({ tareas: [{}] }), ...nodos },
+    })[0].json;
+  assert.match(detalle({ "Anotar en pendientes": items({}) }).detalle, /Tarea anotada en tu planilla de pendientes\.$/);
+  const fallo = detalle({ "Anotar en pendientes": items({}), "Las tareas fallaron": items({}) });
+  assert.equal(fallo.resultado, "error");
+  assert.match(fallo.detalle, /No pudimos anotar la tarea/);
+});
+
 terminar();

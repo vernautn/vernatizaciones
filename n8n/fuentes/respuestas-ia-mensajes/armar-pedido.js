@@ -8,7 +8,8 @@ const texto = String(mensaje.texto ?? '').trim();
 const nombre = String(mensaje.nombre ?? '').trim();
 const historial = Array.isArray(mensaje.historial) ? mensaje.historial : [];
 
-const base = { canal: mensaje.canal || 'whatsapp', contacto: String(mensaje.contacto ?? ''), nombre, texto, historial };
+// nueva: la web avisa si es el primer mensaje de la conversación (para avisarle a la empresa, si lo pidió).
+const base = { canal: mensaje.canal || 'whatsapp', contacto: String(mensaje.contacto ?? ''), nombre, texto, historial, nueva: mensaje.nueva === true };
 
 if (!texto) {
   return [

@@ -5,14 +5,17 @@
 //
 // Recorrido: cada 5 minutos busca en Mercado Pago los pagos aprobados de los
 // últimos días → descarta los ya registrados → (una vez) elige la pestaña de
-// la planilla de ventas → por cada pago: carga la fila → manda el comprobante
-// al cliente (si hay mail y texto) → Historial. Si la planilla falla, el pago
-// no queda registrado y se reintenta en la vuelta siguiente.
+// la planilla de ventas (y la de pendientes, si la configuró) → por cada pago:
+// carga la fila → anota la tarea de prepararlo (si hay planilla de pendientes)
+// → manda el comprobante al cliente (si hay mail y texto) → Historial. Si la
+// planilla de ventas falla, el pago no queda registrado y se reintenta en la
+// vuelta siguiente; si falla la tarea, la venta queda y se avisa.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  a, alWeb, armador, config, consulta, cred, cuerpoJson, deAUno, enCadena, google, mail, reintentar, revisar, salidas,
+  a, alWeb, armador, config, consulta, cred, cuerpoJson, datosTareas, deAUno, enCadena, google, mail, reintentar, revisar,
+  salidas,
 } from "../comun.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -24,6 +27,7 @@ const { nodo, fila, codigoNodo, si, datos } = armador(aqui, {
   prefijoAsignaciones: "6f3a9c12-4e8d-4b1a-9e7f",
 });
 const planilla = (resto) => `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("planilla")}${resto} }}`;
+const pendientes = (resto) => `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("pendientes")}${resto} }}`;
 const PAGINA = 50;
 
 // --- Disparadores y configuración ---
@@ -44,6 +48,7 @@ const nodos = [
     ["gid", "%%config.planillaVentas.gid%%", "string"],
     ["texto", "%%config.textoComprobante%%", "string"],
     ["empresa", "%%empresa.nombre%%", "string"],
+    ...datosTareas,
   ], { y: 100 }),
 ];
 fila(100);
@@ -96,7 +101,16 @@ nodos.push(
   nodo("Leer los encabezados", "n8n-nodes-base.httpRequest", 4.2, 480,
     google("sheets", "GET", planilla(" + '/values/' + encodeURIComponent($json.hoja + '!1:1')")),
     { ...reintentar, credentials: cred.sheets }),
-  codigoNodo("Un item por pago", 720, "un-item-por-pago.js"),
+  // Si configuró la planilla de pendientes: dónde anotar las tareas. Si falla, las ventas se cargan igual.
+  si("¿Anotar tareas?", 720, `={{ Boolean(${config("pendientes")}) }}`),
+  nodo("Leer la planilla de pendientes", "n8n-nodes-base.httpRequest", 4.2, 960,
+    google("sheets", "GET", pendientes(""), { ...consulta({ fields: "sheets.properties(sheetId,title)" }) }),
+    { ...reintentar, onError: "continueErrorOutput", credentials: cred.sheets, y: 250 }),
+  codigoNodo("Elegir la pestaña de pendientes", 1200, "../tareas/elegir-pestania.js", false, { onError: "continueErrorOutput", y: 250 }),
+  nodo("Leer los títulos de pendientes", "n8n-nodes-base.httpRequest", 4.2, 1440,
+    google("sheets", "GET", pendientes(" + '/values/' + encodeURIComponent($json.hoja + '!1:1')")),
+    { ...reintentar, onError: "continueErrorOutput", credentials: cred.sheets, y: 250 }),
+  codigoNodo("Un item por pago", 1680, "un-item-por-pago.js"),
 );
 
 // --- Por cada pago ---
@@ -110,15 +124,26 @@ nodos.push(
       options: deAUno(500),
     }),
     { ...reintentar, onError: "continueErrorOutput", credentials: cred.sheets }),
-  si("¿Mandar el comprobante?", 480, "={{ $('Armar la fila').item.json.mandar }}"),
-  nodo("Mandar el comprobante", "n8n-nodes-base.gmail", 2.1, 720,
+  si("¿Anotar la tarea?", 480, "={{ Boolean($('Armar la fila').item.json.tarea) }}"),
+  nodo("Anotar la tarea", "n8n-nodes-base.httpRequest", 4.2, 720,
+    google("sheets", "POST",
+      `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("pendientes")} + '/values/' + encodeURIComponent($('Armar la fila').item.json.tarea.hoja + '!A1') + ':append' }}`,
+      {
+        ...consulta({ valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS" }),
+        ...cuerpoJson("={{ JSON.stringify($('Armar la fila').item.json.tarea.cuerpo) }}"),
+        options: deAUno(500),
+      }),
+    // Si falla, la venta igual quedó cargada: se avisa en el Historial.
+    { ...reintentar, onError: "continueRegularOutput", credentials: cred.sheets, y: 600 }),
+  si("¿Mandar el comprobante?", 960, "={{ $('Armar la fila').item.json.mandar }}"),
+  nodo("Mandar el comprobante", "n8n-nodes-base.gmail", 2.1, 1200,
     mail("={{ $('Armar la fila').item.json.comprobante.para }}", "={{ $('Armar la fila').item.json.comprobante.asunto }}",
       "={{ $('Armar la fila').item.json.comprobante.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
     // Si falla, la venta igual quedó cargada: se avisa en el Historial.
     { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: 600 }),
-  codigoNodo("Armar el detalle", 960, "armar-detalle.js", true),
-  codigoNodo("Armar el aviso", 960, "armar-aviso.js", false, { y: 900 }),
-  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 1200,
+  codigoNodo("Armar el detalle", 1440, "armar-detalle.js", true),
+  codigoNodo("Armar el aviso", 1440, "armar-aviso.js", false, { y: 900 }),
+  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 1680,
     alWeb("%%motor.callbackUrl%%", {
       automatizacion_id: "%%automatizacion.id%%",
       resultado: "={{ $json.resultado }}",
@@ -137,12 +162,18 @@ const connections = {
 enCadena(connections, [
   "Datos de la configuración", "Armar la búsqueda", "Buscar los pagos", "Pagos encontrados",
   "Filtrar los ya registrados", "¿Hay pagos nuevos?", "Leer la planilla de ventas", "Elegir la pestaña",
-  "Leer los encabezados", "Un item por pago", "Armar la fila", "Cargar en la planilla",
+  "Leer los encabezados", "¿Anotar tareas?",
 ]);
+enCadena(connections, ["Un item por pago", "Armar la fila", "Cargar en la planilla"]);
 Object.assign(connections, {
-  // Nodos con «continueErrorOutput»: salida 0 = bien, salida 1 = error.
-  "Cargar en la planilla": salidas(a("¿Mandar el comprobante?"), a("Armar el aviso")),
-  // IF: salida 0 = sí, salida 1 = no.
+  // Nodos con «continueErrorOutput»: salida 0 = bien, salida 1 = error. IF: salida 0 = sí, salida 1 = no.
+  "¿Anotar tareas?": salidas(a("Leer la planilla de pendientes"), a("Un item por pago")),
+  "Leer la planilla de pendientes": salidas(a("Elegir la pestaña de pendientes"), a("Un item por pago")),
+  "Elegir la pestaña de pendientes": salidas(a("Leer los títulos de pendientes"), a("Un item por pago")),
+  "Leer los títulos de pendientes": salidas(a("Un item por pago"), a("Un item por pago")),
+  "Cargar en la planilla": salidas(a("¿Anotar la tarea?"), a("Armar el aviso")),
+  "¿Anotar la tarea?": salidas(a("Anotar la tarea"), a("¿Mandar el comprobante?")),
+  "Anotar la tarea": salidas(a("¿Mandar el comprobante?")),
   "¿Mandar el comprobante?": salidas(a("Mandar el comprobante"), a("Armar el detalle")),
   "Mandar el comprobante": salidas(a("Armar el detalle")),
   "Armar el detalle": salidas(a("Registrar en el historial")),

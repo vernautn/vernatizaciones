@@ -33,6 +33,12 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "recordatorio-cobros": [ALCANCES.editarPlanillas],
   // Carga cada pago en la planilla de ventas.
   "pago-mercadopago-venta": [ALCANCES.editarPlanillas],
+  // Anotan tareas en la planilla de pendientes (si la configuran).
+  "respuestas-ia-mensajes": [ALCANCES.editarPlanillas],
+  "respuestas-ia-instagram": [ALCANCES.editarPlanillas],
+  "consultas-sin-compra": [ALCANCES.editarPlanillas],
+  // Agrega y actualiza clientes en la lista.
+  "lista-clientes": [ALCANCES.editarPlanillas],
 };
 
 /** Un permiso más amplio también cubre al más chico. */

@@ -1,9 +1,36 @@
-import type { AutomatizacionCatalogo, ProximamenteCatalogo } from "./tipos";
+import type { AutomatizacionCatalogo, CampoConfig, ProximamenteCatalogo } from "./tipos";
 
 /*
   Catálogo de automatizaciones. Vive en el código: para sumar una nueva,
   se agrega acá, se crea su plantilla en /n8n/templates y listo.
 */
+
+/** Opcional: anotar una tarea en la planilla de pendientes (la misma que lee el Resumen diario). */
+function campoPendientes(para: string): CampoConfig {
+  return {
+    id: "planillaPendientes",
+    tipo: "planilla",
+    etiqueta: "Planilla de pendientes",
+    ayuda: `Si pegás el link, se anota una tarea ${para}. Puede ser la planilla de pendientes del Resumen diario: así también la ves en el resumen.`,
+    placeholder: "https://docs.google.com/spreadsheets/d/…",
+    requerido: false,
+    modelo: { archivo: "pendientes.csv", columnas: ["Fecha", "Detalle", "Vence", "Estado"] },
+  };
+}
+
+/** Opción de las Respuestas con IA: avisar también de cada conversación nueva. */
+const campoAvisarNuevas: CampoConfig = {
+  id: "avisarNuevas",
+  tipo: "opcion",
+  etiqueta: "Avisarte de cada conversación nueva",
+  ayuda:
+    "Además de cuando hace falta una persona, te llega un mail cada vez que alguien empieza a escribirte (uno por conversación, no por mensaje).",
+  requerido: false,
+  opciones: [
+    { valor: "", etiqueta: "No, solo cuando haga falta una persona" },
+    { valor: "si", etiqueta: "Sí, avisame de cada conversación nueva" },
+  ],
+};
 
 export const automatizaciones: AutomatizacionCatalogo[] = [
   {
@@ -16,9 +43,10 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "Se guarda en tu planilla de clientes",
       "Le llega un mail de bienvenida",
-      "Se avisa al vendedor",
+      "Se avisa al vendedor (si querés, con la consulta analizada por IA y una respuesta sugerida)",
+      "Si querés, queda anotada la tarea de responderle",
     ],
-    herramientas: ["formulario", "sheets", "gmail"],
+    herramientas: ["formulario", "sheets", "gmail", "ia"],
     rubros: ["comercio", "servicios", "industria"],
     usaHerramientas: ["gmail", "sheets"],
     requiereGoogle: true,
@@ -61,6 +89,19 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         porDefecto:
           "Hola {nombre}:\n\nGracias por contactarte con {empresa}. Recibimos tu consulta y en breve te escribimos para ayudarte.\n\n¡Saludos!",
       },
+      {
+        id: "analizarIA",
+        tipo: "opcion",
+        etiqueta: "Analizar cada consulta con IA",
+        ayuda:
+          "La IA te dice qué tipo de consulta es (presupuesto, pedido, reclamo…), qué tan urgente es y te sugiere una respuesta para que la revises. Al cliente no le llega nada escrito por la IA. Si tu planilla tiene columnas «Categoría» y «Prioridad», también se completan.",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No" },
+          { valor: "si", etiqueta: "Sí, analizarlas con IA" },
+        ],
+      },
+      campoPendientes("para responderle a cada contacto (vence mañana, o hoy si la IA dice que es urgente)"),
     ],
     prueba: {
       evento: {
@@ -427,6 +468,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "Se registra la venta en tu planilla",
       "Le llega el comprobante al cliente (si Mercado Pago nos pasa su mail)",
+      "Si querés, queda anotada la tarea de preparar o entregar lo que pagó",
     ],
     herramientas: ["mercadopago", "sheets", "gmail"],
     rubros: ["comercio", "gastronomia", "servicios"],
@@ -459,6 +501,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         porDefecto:
           "Hola {cliente}:\n\nRecibimos tu pago de {monto} del {fecha} (operación de Mercado Pago {operacion}). ¡Gracias por tu compra!\n\n{empresa}",
       },
+      campoPendientes("para preparar o entregar cada venta"),
     ],
     prueba: {
       evento: {
@@ -565,6 +608,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "La IA responde con la información de tu negocio",
       "Si no sabe qué contestar, te pasa la conversación por mail",
+      "Si querés, te avisa de cada conversación nueva y anota la tarea de seguir las que necesitan una persona",
     ],
     herramientas: ["whatsapp", "ia", "gmail"],
     rubros: ["comercio", "gastronomia", "servicios"],
@@ -592,6 +636,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         placeholder: "vos@tuempresa.com",
         requerido: true,
       },
+      campoAvisarNuevas,
+      campoPendientes("cada vez que haga falta una persona (un pedido, una reserva, un reclamo)"),
     ],
     prueba: {
       evento: {
@@ -629,6 +675,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "La IA responde con la información de tu negocio",
       "Si no sabe qué contestar, te pasa la conversación por mail",
+      "Si querés, te avisa de cada conversación nueva y anota la tarea de seguir las que necesitan una persona",
     ],
     herramientas: ["instagram", "ia", "gmail"],
     rubros: ["comercio", "gastronomia", "servicios"],
@@ -656,6 +703,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         placeholder: "vos@tuempresa.com",
         requerido: true,
       },
+      campoAvisarNuevas,
+      campoPendientes("cada vez que haga falta una persona (un pedido, una reserva, un reclamo)"),
     ],
     prueba: {
       evento: {
@@ -1172,6 +1221,199 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Te avisamos de una venta grande: $ 350.000 de Martín Gómez.",
   },
+  {
+    slug: "consultas-sin-compra",
+    area: "ventas",
+    icono: "seguimiento",
+    titulo: "Consultas que no terminaron en compra",
+    beneficio: "Volvé a contactar a quien te consultó y no compró, antes de que se enfríe.",
+    cuando: "Todos los días, a la hora que elijas, se cruzan las consultas con tus ventas",
+    entonces: [
+      "Te llega la lista de quienes consultaron hace unos días y todavía no compraron",
+      "Si querés, les llega un mensaje tuyo de seguimiento",
+      "Si querés, queda anotada la tarea de contactarlos",
+    ],
+    herramientas: ["formulario", "sheets", "gmail"],
+    rubros: ["comercio", "servicios", "industria"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "consultas-sin-compra.json",
+    campos: [
+      {
+        id: "planillaContactos",
+        tipo: "planilla",
+        etiqueta: "Planilla de contactos",
+        ayuda: "La que llena el Seguimiento de clientes nuevos con cada consulta del formulario.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "clientes.csv", columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje"] },
+      },
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda: "Sabemos quién compró por el mail: la planilla tiene que tener la columna «Mail».",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "ventas.csv", columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Mail"] },
+      },
+      {
+        id: "dias",
+        tipo: "numero",
+        etiqueta: "Días desde la consulta",
+        ayuda: "Cuántos días después de la consulta, si todavía no compró, te avisamos.",
+        requerido: true,
+        porDefecto: 7,
+        min: 1,
+        max: 90,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del aviso", ayuda: "Hora de Argentina.", requerido: true, porDefecto: "10:00" },
+      {
+        id: "emailVendedor",
+        tipo: "email",
+        etiqueta: "Mail del vendedor",
+        ayuda: "A este mail le llega la lista.",
+        placeholder: "ventas@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto del mail de seguimiento",
+        requerido: false,
+        variables: ["nombre", "empresa"],
+        porDefecto: "¿Te quedó alguna duda, {nombre}?",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Mensaje de seguimiento (opcional)",
+        ayuda: "Se le manda una sola vez a cada persona. Si lo dejás vacío, solo te llega la lista a vos.",
+        requerido: false,
+        variables: ["nombre", "empresa"],
+        porDefecto:
+          "Hola {nombre}:\n\nHace unos días nos escribiste y queríamos saber si te quedó alguna duda. Si querés, respondé este mail y te ayudamos.\n\n¡Saludos!\n{empresa}",
+      },
+      campoPendientes("para contactar a cada persona"),
+    ],
+    prueba: {
+      evento: {
+        titulo: "Es la hora del aviso",
+        descripcion: "Se cruzan las consultas del formulario con tus ventas.",
+        datos: [
+          { etiqueta: "Consultas", valor: "23" },
+          { etiqueta: "Sin compra hace 7 días o más", valor: "2 nuevas" },
+        ],
+      },
+      pasos: [
+        { titulo: "Buscar a quienes no compraron", resultado: "Lucía Fernández y Juan Pérez consultaron hace 8 días." },
+        { titulo: "Mandarte la lista", resultado: "Lista enviada a ventas@tuempresa.com." },
+        { titulo: "Escribirles", resultado: "Mensaje de seguimiento enviado a los 2." },
+      ],
+    },
+    detalleDemo: "Consultaron y todavía no compraron: Lucía Fernández, Juan Pérez. Te mandamos la lista. Les escribimos a los 2.",
+  },
+  {
+    slug: "lista-clientes",
+    area: "ventas",
+    icono: "lista-clientes",
+    titulo: "Lista de clientes al día",
+    beneficio: "Todos tus clientes en una sola planilla, sin cargarlos a mano.",
+    cuando: "Cada una hora",
+    entonces: [
+      "Se juntan los contactos del formulario, los que te compraron y los que te escribieron por WhatsApp o Instagram",
+      "Se agregan los clientes nuevos y se actualizan sus datos, sin repetir a nadie",
+      "Lo que escribas vos en la planilla no se toca",
+    ],
+    herramientas: ["sheets", "formulario", "whatsapp", "instagram"],
+    rubros: ["comercio", "gastronomia", "servicios", "industria"],
+    usaHerramientas: ["sheets"],
+    requiereGoogle: true,
+    plantillaN8n: "lista-clientes.json",
+    campos: [
+      {
+        id: "planillaLista",
+        tipo: "planilla",
+        etiqueta: "Planilla de la lista de clientes",
+        ayuda:
+          "Una planilla vacía (o con las columnas del modelo). Podés sumarle columnas tuyas, como «Notas»: no las tocamos. Si corregís un nombre o un mail, se respeta. Si borrás una fila, la persona vuelve a aparecer.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "lista-clientes.csv",
+          columnas: ["Nombre", "Mail", "Teléfono", "Instagram", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"],
+        },
+      },
+      {
+        id: "planillaContactos",
+        tipo: "planilla",
+        etiqueta: "Planilla de contactos del formulario",
+        ayuda: "La que llena el Seguimiento de clientes nuevos.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: { archivo: "clientes.csv", columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje"] },
+      },
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda: "Para contar las compras de cada cliente. Las ventas sin mail ni teléfono no se pueden asignar a nadie.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: { archivo: "ventas.csv", columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Mail"] },
+      },
+      {
+        id: "incluirMensajes",
+        tipo: "opcion",
+        etiqueta: "Sumar a quienes te escriben por WhatsApp e Instagram",
+        ayuda:
+          "Hace falta tener activas las Respuestas con IA de ese canal (son las que reciben los mensajes). Para los de Instagram, la planilla necesita la columna «Instagram».",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No" },
+          { valor: "si", etiqueta: "Sí, sumarlos" },
+        ],
+      },
+    ],
+    alMenosUno: {
+      campos: ["planillaContactos", "planillaVentas", "incluirMensajes"],
+      mensaje: "Elegí de dónde salen los clientes: la planilla de contactos, la de ventas o los mensajes.",
+    },
+    prueba: {
+      evento: {
+        titulo: "Pasó una hora",
+        descripcion: "Se revisan tus contactos, tus ventas y tus mensajes.",
+        datos: [
+          { etiqueta: "Contactos del formulario", valor: "23" },
+          { etiqueta: "Ventas con mail", valor: "41" },
+          { etiqueta: "Conversaciones de WhatsApp", valor: "12" },
+        ],
+      },
+      pasos: [
+        { titulo: "Juntar a cada persona una sola vez", resultado: "Lucía escribió por WhatsApp y compró: es la misma clienta." },
+        { titulo: "Agregar los nuevos", resultado: "2 clientes nuevos en tu lista." },
+        { titulo: "Actualizar los datos", resultado: "A Lucía se le sumó una compra y su teléfono." },
+      ],
+    },
+    detalleDemo: "Lista de clientes al día: 2 clientes nuevos y 1 cliente actualizado. En total, 58 clientes.",
+  },
 ];
 
-export const proximamente: ProximamenteCatalogo[] = [];
+export const proximamente: ProximamenteCatalogo[] = [
+  {
+    slug: "reserva-turnos",
+    area: "atencion",
+    icono: "calendario",
+    titulo: "Reserva de turnos",
+    beneficio: "Tus clientes reservan solos y el turno queda en tu calendario.",
+    cuando: "Alguien pide un turno desde tu web",
+    entonces: [
+      "Se revisa que el horario esté libre",
+      "Se anota en tu planilla de turnos y en tu Google Calendar",
+      "Le llega la confirmación al cliente, y a vos el aviso",
+    ],
+    herramientas: ["formulario", "sheets", "gmail"],
+    rubros: ["servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+  },
+];

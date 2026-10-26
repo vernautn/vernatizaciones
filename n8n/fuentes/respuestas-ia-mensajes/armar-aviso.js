@@ -1,5 +1,6 @@
-// El mail para la empresa cuando hace falta una persona: la IA no tenía la
-// respuesta, el cliente pidió hablar con alguien, o no se le pudo responder.
+// El mail para la empresa: cuando hace falta una persona (la IA no tenía la
+// respuesta, el cliente pidió hablar con alguien, o no se le pudo responder),
+// o cuando empieza una conversación y la empresa pidió que le avisemos.
 const r = $('Leer la respuesta').first().json;
 const enviada = $('Guardar la respuesta').isExecuted;
 const instagram = r.canal === 'instagram';
@@ -11,13 +12,20 @@ const linea = ({ rol, texto }) => `${rol === 'negocio' ? 'Respuesta' : 'Cliente'
 const conversacion = [...r.historial, { rol: 'cliente', texto: r.texto || '(mandó algo que no es texto)' }];
 if (enviada) conversacion.push({ rol: 'negocio', texto: r.respuesta });
 
-const asunto = enviada
-  ? `${r.nombre || 'Un cliente'} necesita que le respondas por ${canal}`
-  : `No pudimos responderle a ${r.nombre || 'un cliente'} por ${canal}`;
+// Solo para avisar: la IA ya respondió y no hace falta nadie.
+const soloAviso = enviada && !r.derivar;
+const asunto = !enviada
+  ? `No pudimos responderle a ${r.nombre || 'un cliente'} por ${canal}`
+  : soloAviso
+    ? `Nueva conversación por ${canal}: ${r.nombre || 'un cliente'}`
+    : `${r.nombre || 'Un cliente'} necesita que le respondas por ${canal}`;
+const primera = !enviada
+  ? `${cliente} te escribió por ${canal} y no pudimos mandarle la respuesta. Revisá la conexión de ${canal} en Conexiones y respondele vos.`
+  : soloAviso
+    ? `${cliente} empezó una conversación por ${canal} y le respondió la IA. No hace falta que hagas nada; si querés, podés seguirla vos.`
+    : `${cliente} te escribió por ${canal} y hace falta que sigas vos la conversación.`;
 const texto = [
-  enviada
-    ? `${cliente} te escribió por ${canal} y hace falta que sigas vos la conversación.`
-    : `${cliente} te escribió por ${canal} y no pudimos mandarle la respuesta. Revisá la conexión de ${canal} en Conexiones y respondele vos.`,
+  primera,
   r.motivo ? `Motivo: ${r.motivo}.` : '',
   '',
   'La conversación:',

@@ -48,6 +48,7 @@ function valoresDelMotor(): Valores {
     "motor.nuevosUrl": `${URL_API_N8N}/nuevos`,
     "motor.mensajesUrl": `${URL_API_N8N}/mensajes`,
     "motor.instagramTokenUrl": `${URL_API_N8N}/instagram/token`,
+    "motor.contactosUrl": `${URL_API_N8N}/contactos`,
     "motor.callbackSecreto": SECRETO,
   };
 }
