@@ -1,5 +1,16 @@
 # Cambios
 
+## Versión 5 — 2026-10-25 — PC escritorio
+
+Etapa 5: las automatizaciones que estaban en «Próximamente». Ya no queda ninguna en «Próximamente».
+
+- **Pago de Mercado Pago → venta registrada** (el fuerte del producto): la empresa conecta su cuenta con un botón (OAuth; el permiso queda como credencial de n8n, que lo renueva sola). Cada 5 minutos busca los pagos aprobados que cobró la cuenta, carga cada venta en la planilla de ventas (fecha y hora, cliente, detalle, monto, medio de pago y N° de operación, así el Resumen diario también la cuenta) y le manda el comprobante al cliente. No registra dos veces el mismo pago y, si la planilla falla, lo reintenta. Probada de punta a punta con cuentas de prueba de Mercado Pago.
+- **Alerta de stock bajo**: a la hora elegida revisa la planilla de stock y, si algún producto llegó a su mínimo, manda un aviso agrupado por proveedor (si no hay nada para reponer, no manda nada). Probada de punta a punta.
+- **Respuestas automáticas con IA por WhatsApp y por Instagram**: Gemini contesta los mensajes de los clientes solo con la información del negocio que carga la empresa, se presenta como asistente automático, sabe la fecha y la hora y tiene en cuenta lo que se venía hablando. Si no sabe o el cliente quiere hacer un pedido, le dice que le escribe una persona y la conversación le llega por mail a la empresa. WhatsApp se conecta con los datos de Meta y Instagram con un botón (el permiso se renueva solo cada lunes). Los mensajes entran por un webhook con firma (`/api/meta/webhook`) y quedan en la tabla `mensajes`. **Probadas de punta a punta con mensajes simulados (`scripts/mensaje-simulado.mjs`); falta la prueba con la app de Meta y cuentas reales, que queda para el final** (Facebook no dejó registrar la cuenta de desarrollador desde un dispositivo nuevo).
+- Conexiones suma Mercado Pago, WhatsApp e Instagram, cada una con su «Para qué la usamos» y desconectar (que pone en pausa las automatizaciones que la usan). Las pantallas piden las cuentas que le faltan a cada automatización.
+- `/api/n8n/nuevos` y la tabla `elementos_vistos` sirven para los mails de Facturas y los pagos de Mercado Pago.
+- Pruebas con datos simulados para las plantillas nuevas (Mercado Pago 10, Stock 6, Respuestas con IA 6) y un caso más de RLS.
+
 ## Versión 4 — 2026-10-21 — PC escritorio
 
 Etapa 4: las otras tres automatizaciones, reales y probadas de punta a punta.
