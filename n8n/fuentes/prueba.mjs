@@ -1,6 +1,5 @@
 // Ayudas para probar el código de los nodos Code fuera de n8n (n8n/fuentes/*/probar.mjs).
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { leerCodigo } from "./codigo.mjs";
 
 /**
  * Devuelve correr(archivo, opciones), que corre el cuerpo de un nodo Code como
@@ -22,7 +21,7 @@ export function corredor(carpeta) {
       };
     };
     const $input = { all: () => entrada, first: () => entrada[0] };
-    const codigo = readFileSync(join(carpeta, archivo), "utf8");
+    const codigo = leerCodigo(carpeta, archivo);
     const fn = new Function("$input", "$", "$json", "$itemIndex", "$prevNode", codigo);
     if (!porItem) return fn($input, (n) => ref(n), undefined, 0, { name: previo });
     return entrada.map((item, i) => fn({ ...$input, item }, (n) => ref(n, i), item.json, i, { name: previo }));

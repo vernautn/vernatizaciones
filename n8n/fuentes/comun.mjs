@@ -1,6 +1,6 @@
 // Ayudas compartidas por los generadores de plantillas (n8n/fuentes/*/generar.mjs).
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { writeFileSync } from "node:fs";
+import { leerCodigo } from "./codigo.mjs";
 
 export const reintentar = { retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 };
 
@@ -78,7 +78,7 @@ export function enCadena(connections, nombres) {
 export function armador(carpeta, { prefijoNodos, prefijoCondiciones, prefijoAsignaciones }) {
   let n = 0;
   let filaY = 0;
-  const codigo = (archivo) => readFileSync(join(carpeta, archivo), "utf8").trim();
+  const codigo = (archivo) => leerCodigo(carpeta, archivo);
 
   const nodo = (name, type, typeVersion, x, parameters, extra = {}) => ({
     id: `${prefijoNodos}-${String(++n).padStart(12, "0")}`,
@@ -143,4 +143,152 @@ export function revisar(nodos, connections) {
       if (!nombres.has(destino.node)) throw new Error(`Conexión a un nodo que no existe: ${destino.node}`);
     }
   }
+}
+
+// --- Piezas que se repiten en las plantillas ---
+
+/** El webhook «Ejecutar ahora» (lo usa la web para disparar la automatización sin esperar el horario). */
+export const nodoEjecutarAhora = (nodo, extra = {}) =>
+  nodo("Ejecutar ahora", "n8n-nodes-base.webhook", 2, 0, {
+    httpMethod: "POST",
+    path: "%%motor.webhookRuta%%",
+    responseMode: "onReceived",
+    options: {},
+  }, { y: 200, webhookId: "%%automatizacion.id%%", ...extra });
+
+/**
+ * Los tres nodos para leer una planilla: sus pestañas, «Elegir la pestaña»
+ * (archivo propio de cada plantilla) y los valores, con fechas como número de
+ * serie y montos como número. Usa «planilla» de «Datos de la configuración».
+ */
+export function nodosPlanilla({ nodo, codigoNodo }, { x, leer, datos, pestania = "elegir-pestania.js" }) {
+  const url = (resto) => `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("planilla")}${resto} }}`;
+  return [
+    nodo(leer, "n8n-nodes-base.httpRequest", 4.2, x,
+      google("sheets", "GET", url(""), { ...consulta({ fields: "sheets.properties(sheetId,title)" }) }),
+      { ...reintentar, credentials: cred.sheets }),
+    codigoNodo("Elegir la pestaña", x + 240, pestania),
+    nodo(datos, "n8n-nodes-base.httpRequest", 4.2, x + 480,
+      google("sheets", "GET", url(" + '/values/' + encodeURIComponent($json.hoja + '!A1:Z5000')"), {
+        ...consulta({ valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" }),
+      }),
+      { ...reintentar, credentials: cred.sheets }),
+  ];
+}
+
+/** «Registrar en el historial»: manda resultado y detalle (y, si hay, las claves de lo que ya se procesó). */
+export const nodoHistorial = (nodo, x, extra = {}, campos = {}) =>
+  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, x,
+    alWeb("%%motor.callbackUrl%%", {
+      automatizacion_id: "%%automatizacion.id%%",
+      resultado: "={{ $json.resultado }}",
+      detalle: "={{ $json.detalle }}",
+      n8n_ejecucion_id: "={{ $execution.id }}",
+      ...campos,
+    }),
+    { ...reintentar, ...extra });
+
+/** Revisa la plantilla y la escribe en n8n/templates. */
+export function escribirPlantilla(destino, name, nodos, connections) {
+  revisar(nodos, connections);
+  const plantilla = { name, nodes: nodos, connections, settings: { executionOrder: "v1", timezone: "America/Argentina/Buenos_Aires" } };
+  writeFileSync(destino, JSON.stringify(plantilla, null, 2) + "\n", "utf8");
+  console.log(`Escrita ${destino}: ${nodos.length} nodos`);
+}
+
+/**
+ * Para las automatizaciones que escriben a clientes: después de «A quiénes
+ * escribirles» (un item con candidatos: [{ clave, para, asunto, texto, nombre }]
+ * e ids: las claves separadas por comas), se descartan los que ya se mandaron
+ * (/api/n8n/nuevos), sale un mail por cliente con el nombre de la empresa como
+ * remitente y se junta el resultado. El código compartido está en
+ * n8n/fuentes/mails-a-clientes. Devuelve los nodos y sus conexiones; el «no» del
+ * IF y «Resultado de los envíos» siguen hacia `despues`.
+ */
+export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
+  const nodos = [
+    si("¿Hay a quién escribirle?", x, "={{ $('A quiénes escribirles').first().json.candidatos.length > 0 }}"),
+    nodo("Filtrar los ya enviados", "n8n-nodes-base.httpRequest", 4.2, x + 240,
+      alWeb("%%motor.nuevosUrl%%", {
+        automatizacion_id: "%%automatizacion.id%%",
+        claves: "={{ $('A quiénes escribirles').first().json.ids }}",
+      }),
+      { ...reintentar, y: 0 }),
+    codigoNodo("Un mail por cliente", x + 480, "../mails-a-clientes/un-mail-por-cliente.js", false, { y: 0 }),
+    nodo("Mandar los mails", "n8n-nodes-base.gmail", 2.1, x + 720,
+      mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
+      // Si falla uno, siguen los demás (y ese se reintenta en la vuelta siguiente).
+      { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: 0 }),
+    codigoNodo("Resultado de los envíos", x + 960, "../mails-a-clientes/resultado-envios.js", false, { y: 0 }),
+  ];
+  const connections = {
+    // IF: salida 0 = sí, salida 1 = no.
+    "¿Hay a quién escribirle?": salidas(a("Filtrar los ya enviados"), a(despues)),
+    "Filtrar los ya enviados": salidas(a("Un mail por cliente")),
+    "Un mail por cliente": salidas(a("Mandar los mails")),
+    "Mandar los mails": salidas(a("Resultado de los envíos")),
+    "Resultado de los envíos": salidas(a(despues)),
+  };
+  return { nodos, connections };
+}
+
+/**
+ * Arma una plantilla que, según un horario, lee una planilla, elige a quiénes
+ * escribirles («a-quienes-escribirles.js» de la carpeta), les manda un mail a
+ * cada uno (sin repetir) y anota el resultado («armar-detalle.js»).
+ */
+export function generarMailsAClientes({ aqui, destino, nombre, prefijos, disparador, campos, leer, datosLeer }) {
+  const constructor = armador(aqui, prefijos);
+  const { nodo, fila, codigoNodo, datos } = constructor;
+  const nodos = [
+    nodo(disparador.nombre, "n8n-nodes-base.scheduleTrigger", 1.2, 0, { rule: { interval: [disparador.regla] } }, { y: 0 }),
+    nodoEjecutarAhora(nodo),
+    datos(240, campos, { y: 100 }),
+  ];
+  fila(100);
+  nodos.push(
+    ...nodosPlanilla(constructor, { x: 480, leer, datos: datosLeer }),
+    codigoNodo("A quiénes escribirles", 1200, "a-quienes-escribirles.js"),
+  );
+  const mails = nodosMailsAClientes(constructor, { x: 1440, despues: "Armar el detalle" });
+  nodos.push(
+    ...mails.nodos,
+    codigoNodo("Armar el detalle", 2640, "armar-detalle.js"),
+    nodoHistorial(nodo, 2880, {}, { claves: "={{ $json.claves }}" }),
+  );
+  const connections = {
+    [disparador.nombre]: salidas(a("Datos de la configuración")),
+    "Ejecutar ahora": salidas(a("Datos de la configuración")),
+    ...mails.connections,
+  };
+  enCadena(connections, ["Datos de la configuración", leer, "Elegir la pestaña", datosLeer, "A quiénes escribirles", "¿Hay a quién escribirle?"]);
+  connections["Armar el detalle"] = salidas(a("Registrar en el historial"));
+  escribirPlantilla(destino, nombre, nodos, connections);
+}
+
+/**
+ * Busca pagos en Mercado Pago con la credencial de la empresa, de a 50 y
+ * hasta `paginas` páginas (sale una página de resultados por item).
+ */
+export function nodoBuscarPagosMP(nodo, { nombre, x, consulta: pares, paginas = 10, extra = {} }) {
+  const PAGINA = 50;
+  return nodo(nombre, "n8n-nodes-base.httpRequest", 4.2, x, {
+    method: "GET",
+    url: "https://api.mercadopago.com/v1/payments/search",
+    authentication: "genericCredentialType",
+    genericAuthType: "oAuth2Api",
+    ...consulta({ ...pares, limit: String(PAGINA) }),
+    options: {
+      pagination: {
+        pagination: {
+          paginationMode: "updateAParameterInEachRequest",
+          parameters: { parameters: [{ type: "qs", name: "offset", value: `={{ $pageCount * ${PAGINA} }}` }] },
+          paginationCompleteWhen: "other",
+          completeExpression: `={{ ($response.body.results ?? []).length < ${PAGINA} }}`,
+          limitPagesFetched: true,
+          maxRequests: paginas,
+        },
+      },
+    },
+  }, { ...reintentar, credentials: cred.mercadoPago, ...extra });
 }

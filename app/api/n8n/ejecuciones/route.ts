@@ -19,7 +19,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   se arma acá (lib/n8n/errores.ts).
 
   clave: lo que se procesó (un mail de Facturas, un pago de Mercado Pago) y no
-  se vuelve a procesar (ver /api/n8n/nuevos).
+  se vuelve a procesar (ver /api/n8n/nuevos). claves: varias juntas, separadas
+  por comas (por ejemplo, los clientes que se saludaron en una vuelta).
 
   Las automatizaciones que revisan cada pocos minutos (Facturas) repetirían el
   mismo error en cada vuelta: si el último registro es ese mismo error y es de
@@ -36,6 +37,12 @@ const Cuerpo = z
     error: z.string().max(5000).optional(),
     n8n_ejecucion_id: z.coerce.string().max(100).optional(),
     clave: z.string().trim().max(100).optional(),
+    claves: z
+      .string()
+      .max(20_000)
+      .optional()
+      .transform((t) => (t ?? "").split(",").map((c) => c.trim()).filter(Boolean))
+      .pipe(z.array(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)).max(500)),
   })
   .refine((c) => c.automatizacion_id || c.n8n_workflow_id, {
     message: "Falta automatizacion_id o n8n_workflow_id",
@@ -79,10 +86,14 @@ export async function POST(request: Request) {
       : datos.data.detalle;
   const n8nEjecucionId = datos.data.n8n_ejecucion_id || null;
 
-  if (datos.data.clave) {
+  const vistos = [...new Set([datos.data.clave, ...datos.data.claves].filter((c): c is string => Boolean(c)))];
+  if (vistos.length > 0) {
     const { error } = await admin
       .from("elementos_vistos")
-      .upsert({ automatizacion_id: automatizacion.id, clave: datos.data.clave }, { ignoreDuplicates: true });
+      .upsert(
+        vistos.map((clave) => ({ automatizacion_id: automatizacion.id, clave })),
+        { ignoreDuplicates: true },
+      );
     if (error) console.error("marcar como visto", error);
   }
 
