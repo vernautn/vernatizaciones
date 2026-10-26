@@ -10,7 +10,7 @@ const nuevos = plan.candidatos.filter((c) => nuevas.has(c.clave)).slice(0, 50);
 const corto = (t) => (t.length > 100 ? t.slice(0, 97) + '…' : t);
 const linea = (c) =>
   `• ${c.nombre || c.mail} — ${[c.mail, c.telefono].filter(Boolean).join(', ')}. ` +
-  `Consultó el ${fechaTexto(c.fecha)} (hace ${c.dias} días)${c.mensaje ? `: «${corto(c.mensaje)}»` : '.'}`;
+  `Consultó el ${fechaTexto(c.fecha)} (hace ${plural(c.dias, 'día', 'días')})${c.mensaje ? `: «${corto(c.mensaje)}»` : '.'}`;
 const mensaje = texto(config.texto);
 const aviso = {
   asunto:
@@ -18,13 +18,13 @@ const aviso = {
       ? `${nuevos[0].nombre || 'Un contacto'} consultó y todavía no compró`
       : `${nuevos.length} contactos consultaron y todavía no compraron`,
   texto: [
-    `${nuevos.length === 1 ? 'Esta persona consultó' : 'Estas personas consultaron'} hace ${plan.dias} días o más y no aparecen en tu planilla de ventas:`,
+    `${nuevos.length === 1 ? 'Esta persona consultó' : 'Estas personas consultaron'} hace ${plural(plan.dias, 'día', 'días')} o más y no ${nuevos.length === 1 ? 'aparece' : 'aparecen'} en tu planilla de ventas:`,
     '',
     ...nuevos.map(linea),
     '',
     mensaje
-      ? 'Les mandamos tu mensaje de seguimiento. Igual, un llamado o un mensaje tuyo suele ayudar a cerrar la venta.'
-      : 'Un llamado o un mensaje para saber si les quedó alguna duda suele ayudar a cerrar la venta.',
+      ? `${nuevos.length === 1 ? 'Le mandamos' : 'Les mandamos'} tu mensaje de seguimiento. Igual, un llamado o un mensaje tuyo suele ayudar a cerrar la venta.`
+      : `Un llamado o un mensaje para saber si ${nuevos.length === 1 ? 'le' : 'les'} quedó alguna duda suele ayudar a cerrar la venta.`,
   ].join('\n'),
 };
 

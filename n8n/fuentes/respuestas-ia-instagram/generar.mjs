@@ -5,7 +5,8 @@
 //
 // Recorrido: igual que WhatsApp (la web recibe el mensaje directo por el
 // webhook de Meta y dispara este workflow → Gemini → se responde por la API de
-// Instagram → si hace falta una persona, mail a la empresa → Historial). Además,
+// Instagram → si hace falta una persona o es una conversación nueva, mail a la
+// empresa → tarea en la planilla de pendientes → Historial). Además,
 // cada lunes renueva el permiso de Instagram (dura 60 días) y le pasa el nuevo
 // a la web, que actualiza la credencial.
 import { writeFileSync } from "node:fs";

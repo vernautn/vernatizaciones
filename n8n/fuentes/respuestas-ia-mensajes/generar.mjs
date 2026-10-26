@@ -6,8 +6,10 @@
 // Recorrido: la web recibe el mensaje de WhatsApp (webhook de Meta) y dispara
 // este workflow con el mensaje y lo último de la conversación → Gemini piensa
 // la respuesta con la información del negocio → se responde por WhatsApp → se
-// guarda la respuesta → si hace falta una persona (o no se pudo responder),
-// se le manda la conversación por mail a la empresa → Historial.
+// guarda la respuesta → si hace falta una persona (o no se pudo responder, o
+// es una conversación nueva y la empresa pidió saberlo), se le manda la
+// conversación por mail a la empresa → (si configuró la planilla de
+// pendientes y hace falta una persona) se anota la tarea → Historial.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

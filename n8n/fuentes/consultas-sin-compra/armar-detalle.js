@@ -17,7 +17,7 @@ const tareas = estadoTareas();
 
 let detalle;
 if (!nuevos.length) {
-  detalle = `Revisamos ${plural(plan.contactos, 'contacto', 'contactos')}: hoy no hay nadie nuevo que haya consultado hace ${plan.dias} días o más sin comprar.`;
+  detalle = `Revisamos ${plural(plan.contactos, 'contacto', 'contactos')}: hoy no hay nadie nuevo que haya consultado hace ${plural(plan.dias, 'día', 'días')} o más sin comprar.`;
 } else {
   detalle = `Consultaron y todavía no compraron: ${lista(nuevos.map((c) => c.nombre || c.mail))}. Te mandamos la lista.`;
   if (enviados.length) detalle += ` Les escribimos a ${lista(enviados)}.`;

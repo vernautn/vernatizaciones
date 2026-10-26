@@ -203,6 +203,10 @@ Todas se pueden disparar sin esperar su horario con `node --env-file=.env.local 
 - **Vencimientos a proveedores**: la planilla de gastos de Facturas (con `Vencimiento` y, si querés, `Estado`) con una factura que venza dentro de los días elegidos.
 - **Reporte semanal de ventas con IA**: la planilla de ventas con ventas de la semana pasada (lunes a domingo). Llega el resumen con el comentario de la IA.
 - **Resumen mensual de Mercado Pago** y **Aviso de venta grande**: con Mercado Pago conectado. El resumen cuenta el mes anterior; el aviso llega por cada pago que supere el monto (ver «Cómo probar Pago de Mercado Pago» para hacer un pago de prueba).
+- **Consultas que no terminaron en compra**: la planilla de contactos del Seguimiento y una de ventas con la columna `Mail`. Con «Días desde la consulta» en 1, avisa de quien consultó ayer o antes y no tiene una venta con su mail desde ese día. Si la volvés a disparar, no repite el aviso.
+- **Lista de clientes al día**: una planilla vacía para la lista y, como fuentes, la de contactos y/o la de ventas. Dispará dos veces: la primera agrega a los clientes (juntando a la misma persona aunque venga del formulario y de una venta) y la segunda dice «ya estaba al día».
+- **Tareas automáticas**: en Seguimiento de clientes, Pago de Mercado Pago, Respuestas con IA o Consultas sin compra, pegá el link de tu planilla de pendientes (`Fecha | Detalle | Vence | Estado`, o la pestaña de pendientes del Resumen diario). Cada caso deja una fila «Pendiente».
+- **Seguimiento con IA**: en su configuración, «Analizar cada consulta con IA» → Sí. Mandá una consulta por el formulario: el aviso al vendedor trae el tipo de consulta, la prioridad y una respuesta sugerida.
 
 ## Scripts
 
@@ -236,7 +240,7 @@ app/                       pantallas (App Router)
   api/n8n/ejecuciones/     n8n registra acá cada ejecución (con secreto compartido)
   api/google/              ida y vuelta con la pantalla de permisos de Google
   api/formularios/         recibe el formulario de la web de cada empresa (público, por token)
-  api/n8n/                 endpoints para n8n: ejecuciones, facturas nuevas y sincronizar
+  api/n8n/                 endpoints para n8n: ejecuciones, lo ya procesado, mensajes, contactos y sincronizar
   formulario-enviado/      el «¡Gracias por escribir!» que ve quien completa el formulario
 components/                componentes de la interfaz (ui/ son los genéricos)
 lib/
@@ -265,6 +269,9 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Alerta de stock bajo**: todos los días a la hora elegida lee la planilla de stock y, si algún producto está en su mínimo o por debajo, manda un aviso agrupado por proveedor.
 - **Las que escriben a clientes** (cumpleaños, reseña, turnos y clientes que dejaron de comprar): leen la planilla, arman la lista de a quiénes escribir, descartan a los que ya se les escribió (`/api/n8n/nuevos`) y mandan un mail a cada uno; solo los que salieron quedan anotados, así los que fallaron se reintentan. Comparten el código de `n8n/fuentes/mails-a-clientes/`.
 - **Avisos para la empresa** (vencimientos a proveedores, reporte semanal con IA, resumen mensual de Mercado Pago y aviso de venta grande): leen la planilla o Mercado Pago, calculan y mandan un mail a la empresa.
+- **Tareas automáticas**: las automatizaciones que reciben consultas, pedidos o pagos pueden anotar una tarea en la planilla de pendientes (la misma que lee el Resumen diario). El código compartido está en `n8n/fuentes/tareas/` y `nodosTareas` de `comun.mjs`.
+- **Consultas que no terminaron en compra**: cruza los contactos del formulario con las ventas (por mail) y avisa una sola vez de quienes consultaron hace unos días y no compraron.
+- **Lista de clientes al día**: cada hora junta en una planilla a los clientes del formulario, de las ventas y de WhatsApp/Instagram (`/api/n8n/contactos`), sin repetir a nadie ni tocar lo que escribió la empresa.
 - **Respuestas automáticas con IA (WhatsApp e Instagram)**: Meta avisa cada mensaje al webhook `/api/meta/webhook` (con firma), que busca la empresa por la cuenta que lo recibió, lo guarda en la tabla `mensajes` y dispara el workflow con lo último de la conversación. Gemini responde solo con la información del negocio; si no sabe, se deriva a una persona y la conversación le llega por mail a la empresa. Las dos plantillas usan el mismo código de nodos (`n8n/fuentes/respuestas-ia-mensajes/`).
 - **Cambiar una plantilla**: editá el código en `n8n/fuentes/<automatización>/`, corré su `probar.mjs` y `generar.mjs`, y después `scripts/sincronizar-workflows.mjs` para que los workflows que ya existen en n8n tomen la versión nueva. Las ayudas compartidas de los generadores y las pruebas están en `n8n/fuentes/comun.mjs` y `prueba.mjs`; las de los nodos, en `n8n/fuentes/ayudas/` (se suman con una línea `// @incluir planillas`).
 
