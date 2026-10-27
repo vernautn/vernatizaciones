@@ -83,6 +83,8 @@ export interface ConexionGoogle {
   conectadaEl: string | null;
   /** Permisos (scopes) de Google que dio la empresa. Ver lib/google/permisos.ts. */
   permisos: string[];
+  /** Desde cuándo Google dejó de darnos permiso (hay que volver a conectarla). null si anda. */
+  vencidaEl: string | null;
 }
 
 export interface ConexionMercadoPago {
@@ -90,6 +92,8 @@ export interface ConexionMercadoPago {
   /** Mail o nombre de usuario de la cuenta de Mercado Pago. */
   cuenta: string | null;
   conectadaEl: string | null;
+  /** Desde cuándo Mercado Pago dejó de darnos permiso (hay que volver a conectarla). null si anda. */
+  vencidaEl: string | null;
 }
 
 export interface ConexionWhatsApp {
@@ -131,6 +135,15 @@ export interface EstadoApp {
 
 export type Resultado = { ok: true } | { ok: false; error: string };
 
+/** Cómo terminó «Probar ahora». */
+export type ResultadoPrueba =
+  /** Lo que quedó anotado en el Historial. */
+  | { estado: "ok" | "error"; detalle: string }
+  /** Terminó sin nada nuevo para hacer (también queda en el Historial). */
+  | { estado: "sinNovedades" }
+  /** Sigue trabajando más de lo que la pantalla espera: el resultado va a aparecer en el Historial. */
+  | { estado: "sigue" };
+
 export interface Acciones {
   ingresar(email: string, contrasena: string): Promise<Resultado>;
   /** Si la cuenta necesita confirmar el mail, vuelve requiereConfirmacion. */
@@ -147,6 +160,8 @@ export interface Acciones {
   actualizarConfig(id: string, config: ConfigAutomatizacion): Promise<Resultado>;
   pausar(id: string): Promise<Resultado>;
   reanudar(id: string): Promise<Resultado>;
+  /** La ejecuta ya mismo, con su configuración, y espera a que termine. */
+  probarAhora(id: string): Promise<Resultado & { prueba?: ResultadoPrueba }>;
   conectarGoogle(): Promise<Resultado>;
   desconectarGoogle(): Promise<Resultado>;
   /** Solo en la demo: la conexión real pasa por /api/mercadopago/conectar. */

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { detalleDeError } from "@/lib/n8n/errores";
+import { cuentaVencida, detalleDeError } from "@/lib/n8n/errores";
 import { secretoValido } from "@/lib/n8n/secreto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -25,6 +25,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   Las automatizaciones que revisan cada pocos minutos (Facturas) repetirían el
   mismo error en cada vuelta: si el último registro es ese mismo error y es de
   las últimas 24 horas, se le actualiza la fecha en lugar de sumar otro.
+
+  Si el error dice que Google o Mercado Pago dejaron de dar permiso, la
+  conexión queda marcada (conexiones.vencida_el) y el panel avisa que hay que
+  volver a conectarla.
 */
 
 const Cuerpo = z
@@ -140,6 +144,17 @@ export async function POST(request: Request) {
     .from("automatizaciones_activas")
     .update({ ultima_ejecucion_el: fecha })
     .eq("id", automatizacion.id);
+
+  const vencida = datos.data.resultado === "error" ? cuentaVencida(datos.data.error ?? "") : null;
+  if (vencida) {
+    const { error } = await admin
+      .from("conexiones")
+      .update({ vencida_el: fecha })
+      .eq("empresa_id", automatizacion.empresa_id)
+      .eq("proveedor", vencida)
+      .is("vencida_el", null);
+    if (error) console.error("marcar conexión vencida", error);
+  }
 
   return Response.json({ ok: true, id }, { status: 201 });
 }

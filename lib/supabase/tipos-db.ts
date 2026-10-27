@@ -89,6 +89,7 @@ export type Database = {
           n8n_credencial_sheets: string | null;
           permisos: string;
           proveedor: string;
+          vencida_el: string | null;
         };
         Insert: {
           conectada?: boolean;
@@ -102,6 +103,7 @@ export type Database = {
           n8n_credencial_sheets?: string | null;
           permisos?: string;
           proveedor: string;
+          vencida_el?: string | null;
         };
         Update: {
           conectada?: boolean;
@@ -115,6 +117,7 @@ export type Database = {
           n8n_credencial_sheets?: string | null;
           permisos?: string;
           proveedor?: string;
+          vencida_el?: string | null;
         };
         Relationships: [
           {

@@ -48,9 +48,15 @@ const googleDesconectado: ConexionGoogle = {
   email: null,
   conectadaEl: null,
   permisos: [],
+  vencidaEl: null,
 };
 
-const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
+const mercadoPagoDesconectado: ConexionMercadoPago = {
+  conectada: false,
+  cuenta: null,
+  conectadaEl: null,
+  vencidaEl: null,
+};
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
 
@@ -350,12 +356,40 @@ export const acciones: Acciones = {
     );
   },
 
+  async probarAhora(idActiva) {
+    await esperar(2500);
+    let detalle = "";
+    const error = conCuenta((c) => {
+      const activa = c.activas.find((a) => a.id === idActiva);
+      const auto = obtenerAutomatizacion(activa?.tipo ?? "");
+      if (!activa || !auto) return "No encontramos esa automatización.";
+      if (activa.estado !== "activa") return "Para probarla, primero reanudala.";
+      detalle = auto.detalleDemo;
+      const fecha = ahora();
+      return {
+        ...c,
+        activas: c.activas.map((a) => (a.id === idActiva ? { ...a, ultimaEjecucionEl: fecha } : a)),
+        ejecuciones: [
+          { id: id(), automatizacionId: idActiva, tipo: activa.tipo, fecha, resultado: "ok", detalle },
+          ...c.ejecuciones,
+        ],
+      };
+    });
+    return error ? resultado(error) : { ok: true, prueba: { estado: "ok", detalle } };
+  },
+
   async conectarGoogle() {
     await esperar(1200);
     return resultado(
       conCuenta((c) => ({
         ...c,
-        google: { conectada: true, email: c.usuario.email, conectadaEl: ahora(), permisos: todosLosPermisos },
+        google: {
+          conectada: true,
+          email: c.usuario.email,
+          conectadaEl: ahora(),
+          permisos: todosLosPermisos,
+          vencidaEl: null,
+        },
       })),
     );
   },
@@ -381,7 +415,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => ({
         ...c,
-        mercadoPago: { conectada: true, cuenta: c.usuario.email, conectadaEl: ahora() },
+        mercadoPago: { conectada: true, cuenta: c.usuario.email, conectadaEl: ahora(), vencidaEl: null },
       })),
     );
   },

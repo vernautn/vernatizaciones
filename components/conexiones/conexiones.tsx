@@ -12,6 +12,7 @@ import {
   Plug,
   Receipt,
   Sheet,
+  TriangleAlert,
   Unplug,
   Wallet,
   type LucideIcon,
@@ -56,6 +57,39 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
     uso: `Solo si activás ${FACTURAS}: guardar los PDF en una carpeta «Facturas recibidas» que creamos en tu Drive. No ve el resto de tus archivos.`,
   },
 ];
+
+/** Conectada, sin conectar o vencida (Google o Mercado Pago dejaron de darnos permiso). */
+function InsigniaConexion({ conectada, vencida }: { conectada: boolean; vencida: boolean }) {
+  if (conectada && vencida) {
+    return (
+      <Insignia tono="alerta" icono={<TriangleAlert aria-hidden className="size-3.5" />}>
+        Hay que volver a conectarla
+      </Insignia>
+    );
+  }
+  return conectada ? (
+    <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+      Conectada
+    </Insignia>
+  ) : (
+    <Insignia tono="neutro">Sin conectar</Insignia>
+  );
+}
+
+function TextoVencida({ nombre, email, desde }: { nombre: string; email: string | null; desde: string }) {
+  return (
+    <>
+      {nombre} dejó de darnos permiso el {fechaLarga(desde)}. Volvé a conectar la misma cuenta
+      {email && (
+        <>
+          {" "}
+          (<strong className="font-semibold text-texto">{email}</strong>)
+        </>
+      )}{" "}
+      y tus automatizaciones siguen como antes.
+    </>
+  );
+}
 
 const usaGoogle = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereGoogle);
 const usaMercadoPago = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoPago);
@@ -139,16 +173,12 @@ export function Conexiones() {
           <div className="flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold">Cuenta de Google</h2>
-              {google.conectada ? (
-                <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-                  Conectada
-                </Insignia>
-              ) : (
-                <Insignia tono="neutro">Sin conectar</Insignia>
-              )}
+              <InsigniaConexion conectada={google.conectada} vencida={Boolean(google.vencidaEl)} />
             </div>
             <p className="text-texto-2">
-              {google.conectada && google.email ? (
+              {google.conectada && google.vencidaEl ? (
+                <TextoVencida nombre="Google" email={google.email} desde={google.vencidaEl} />
+              ) : google.conectada && google.email ? (
                 <>
                   Conectada como <strong className="font-semibold text-texto">{google.email}</strong>
                   {google.conectadaEl && <> desde el {fechaLarga(google.conectadaEl)}</>}.
@@ -158,7 +188,12 @@ export function Conexiones() {
               )}
             </p>
           </div>
-          <div className="sm:shrink-0">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            {google.conectada && google.vencidaEl && (
+              <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+                {conectando ? "Conectando…" : "Volver a conectar"}
+              </Boton>
+            )}
             {google.conectada ? (
               <Boton
                 variante="secundario"
@@ -254,16 +289,12 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold">Mercado Pago</h2>
-            {mercadoPago.conectada ? (
-              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-                Conectada
-              </Insignia>
-            ) : (
-              <Insignia tono="neutro">Sin conectar</Insignia>
-            )}
+            <InsigniaConexion conectada={mercadoPago.conectada} vencida={Boolean(mercadoPago.vencidaEl)} />
           </div>
           <p className="text-texto-2">
-            {mercadoPago.conectada && mercadoPago.cuenta ? (
+            {mercadoPago.conectada && mercadoPago.vencidaEl ? (
+              <TextoVencida nombre="Mercado Pago" email={mercadoPago.cuenta} desde={mercadoPago.vencidaEl} />
+            ) : mercadoPago.conectada && mercadoPago.cuenta ? (
               <>
                 Conectada como <strong className="font-semibold text-texto">{mercadoPago.cuenta}</strong>
                 {mercadoPago.conectadaEl && <> desde el {fechaLarga(mercadoPago.conectadaEl)}</>}.
@@ -275,7 +306,12 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
             )}
           </p>
         </div>
-        <div className="sm:shrink-0">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
+          {mercadoPago.conectada && mercadoPago.vencidaEl && (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Volver a conectar"}
+            </Boton>
+          )}
           {mercadoPago.conectada ? (
             <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
               Desconectar

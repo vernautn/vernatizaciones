@@ -40,3 +40,18 @@ export const capacidades = {
 export function seEjecuta(tipo: SlugAutomatizacion) {
   return capacidades.motor.includes(tipo);
 }
+
+/**
+ * Las que arrancan con algo que llega (un formulario, un mensaje): no tienen el
+ * webhook «Ejecutar ahora» de las demás, así que no se pueden probar desde Activas.
+ */
+const conEvento: readonly SlugAutomatizacion[] = [
+  "seguimiento-clientes",
+  "respuestas-ia-mensajes",
+  "respuestas-ia-instagram",
+];
+
+/** Si se puede disparar ya mismo con el botón «Probar ahora» de Activas. */
+export function sePuedeProbarAhora(tipo: SlugAutomatizacion) {
+  return seEjecuta(tipo) && !conEvento.includes(tipo);
+}

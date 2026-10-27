@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { IconoAutomatizacion } from "@/components/catalogo/iconos";
 import { Boton, BotonLink } from "@/components/ui/boton";
+import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
 import { EstadoVacio } from "@/components/ui/estado-vacio";
 import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
@@ -28,10 +29,12 @@ import {
   cuentasFaltantes,
   nombreCuenta,
   seEjecuta,
+  sePuedeProbarAhora,
   useEstado,
   type AutomatizacionActiva,
   type Cuenta,
   type EstadoApp,
+  type ResultadoPrueba,
 } from "@/lib/datos";
 import { fechaLarga, haceCuanto } from "@/lib/formato";
 import { FormularioWeb } from "./formulario-web";
@@ -124,6 +127,50 @@ function MensajeNueva() {
   );
 }
 
+const textosPrueba: Record<ResultadoPrueba["estado"], { tono: "exito" | "error" | "info"; titulo: string }> = {
+  ok: { tono: "exito", titulo: "La prueba terminó bien" },
+  error: { tono: "error", titulo: "La prueba encontró un problema" },
+  sinNovedades: { tono: "info", titulo: "La prueba terminó sin novedades" },
+  sigue: { tono: "info", titulo: "La prueba sigue trabajando" },
+};
+
+/** Cómo terminó «Probar ahora», adentro de la tarjeta (hasta que se cierra). */
+function ResultadoDePrueba({
+  prueba,
+  tipo,
+  onCerrar,
+}: {
+  prueba: ResultadoPrueba;
+  tipo: AutomatizacionActiva["tipo"];
+  onCerrar: () => void;
+}) {
+  const { tono, titulo } = textosPrueba[prueba.estado];
+  return (
+    <Mensaje
+      tono={tono}
+      titulo={titulo}
+      role={prueba.estado === "error" ? "alert" : "status"}
+      className="mt-4"
+      acciones={
+        <>
+          <BotonLink href={`/historial?automatizacion=${tipo}`} variante="secundario">
+            Ver historial
+          </BotonLink>
+          <Boton variante="fantasma" onClick={onCerrar}>
+            Cerrar
+          </Boton>
+        </>
+      }
+    >
+      {prueba.estado === "sinNovedades"
+        ? "No había nada nuevo para hacer en este momento. Cuando haya, lo va a hacer sola."
+        : prueba.estado === "sigue"
+          ? "Está tardando más de lo normal. Cuando termine, el resultado va a aparecer en el Historial."
+          : prueba.detalle}
+    </Mensaje>
+  );
+}
+
 function ItemActivaConParams(props: { activa: AutomatizacionActiva; estado: EstadoApp }) {
   const params = useSearchParams();
   return <ItemActiva {...props} nueva={params.get("nueva") === props.activa.tipo} />;
@@ -142,11 +189,28 @@ function ItemActiva({
   const notificar = useNotificar();
   const [cambiando, setCambiando] = useState(false);
   const [verFormulario, setVerFormulario] = useState(nueva);
+  const [confirmarPrueba, setConfirmarPrueba] = useState(false);
+  const [probando, setProbando] = useState(false);
+  const [prueba, setPrueba] = useState<ResultadoPrueba | null>(null);
   if (!auto) return null;
 
   const ultima = estado.ejecuciones.find((e) => e.automatizacionId === activa.id);
   const faltaCuenta = cuentasFaltantes(estado, auto)[0];
   const titulo = tituloDe(activa.tipo);
+  const sePuedeProbar = sePuedeProbarAhora(activa.tipo) && activa.estado === "activa" && !faltaCuenta;
+
+  async function probar() {
+    setConfirmarPrueba(false);
+    setPrueba(null);
+    setProbando(true);
+    const r = await acciones.probarAhora(activa.id);
+    setProbando(false);
+    if (!r.ok) {
+      notificar(r.error, "error");
+      return;
+    }
+    if (r.prueba) setPrueba(r.prueba);
+  }
 
   async function alternar() {
     setCambiando(true);
@@ -184,7 +248,7 @@ function ItemActiva({
 
   return (
     <article className="rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
-      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex flex-1 gap-4">
           <IconoAutomatizacion nombre={auto.icono} />
           <div className="min-w-0 flex-1 space-y-2">
@@ -222,7 +286,19 @@ function ItemActiva({
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap xl:shrink-0 xl:flex-nowrap">
+          {sePuedeProbar && (
+            <Boton
+              variante="suave"
+              className="col-span-2"
+              onClick={() => setConfirmarPrueba(true)}
+              cargando={probando}
+              icono={<Zap aria-hidden className="size-4" />}
+              aria-label={`Probar ahora ${auto.titulo}`}
+            >
+              {probando ? "Probando…" : "Probar ahora"}
+            </Boton>
+          )}
           {faltaCuenta && activa.estado !== "activa" ? (
             <BotonLink href="/conexiones" variante="secundario" icono={<Plug aria-hidden className="size-4" />}>
               Conectar {nombreCuenta[faltaCuenta]}
@@ -248,6 +324,33 @@ function ItemActiva({
           </BotonLink>
         </div>
       </div>
+
+      {probando && (
+        <p role="status" className="mt-4 text-sm text-texto-2">
+          Se está ejecutando con tu configuración. Puede tardar hasta un par de minutos: te mostramos el resultado acá.
+        </p>
+      )}
+      {prueba && (
+        <ResultadoDePrueba prueba={prueba} tipo={activa.tipo} onCerrar={() => setPrueba(null)} />
+      )}
+
+      <DialogoConfirmar
+        abierto={confirmarPrueba}
+        titulo={`¿Probar «${auto.titulo}» ahora?`}
+        textoConfirmar="Probar ahora"
+        onConfirmar={probar}
+        onCancelar={() => setConfirmarPrueba(false)}
+      >
+        <p>
+          Se ejecuta ya mismo con tu configuración, sin esperar a su horario. No es una simulación: si hay algo
+          para hacer, lo hace de verdad.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          {auto.entonces.map((paso) => (
+            <li key={paso}>{paso}</li>
+          ))}
+        </ul>
+      </DialogoConfirmar>
 
       {activa.tokenFormulario && (
         <div className="mt-5 border-t border-borde pt-4">

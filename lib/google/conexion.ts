@@ -69,6 +69,7 @@ export async function guardarConexionGoogle(
     n8n_credencial_sheets: ids.sheets,
     n8n_credencial_gmail: ids.gmail,
     n8n_credencial_drive: ids.drive,
+    vencida_el: null,
   });
   if (error) {
     // Las credenciales nuevas quedarían huérfanas en n8n.

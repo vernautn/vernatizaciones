@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FlaskConical } from "lucide-react";
 import { tituloDe } from "@/lib/catalogo";
 import { seEjecuta, useEstado } from "@/lib/datos";
+import { AvisoCuentasVencidas } from "./aviso-cuentas-vencidas";
 import { BarraLateral } from "./barra-lateral";
 import { Cargando } from "./cargando";
 
@@ -65,6 +66,7 @@ export function MarcoPanel({ children }: { children: ReactNode }) {
                 )}
               </p>
             )}
+            <AvisoCuentasVencidas estado={estado} />
             <Fragment key={listo ? "listo" : "cargando"}>{children}</Fragment>
           </div>
         </main>

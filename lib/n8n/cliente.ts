@@ -28,6 +28,16 @@ export class ErrorMotor extends Error {
   }
 }
 
+/** Una ejecución, como la lista la API (sin los datos de cada nodo). */
+export interface EjecucionN8n {
+  id: string;
+  /** "webhook" si se disparó por su webhook (por ejemplo «Ejecutar ahora»), "trigger" si fue por horario. */
+  mode: string;
+  status: "canceled" | "crashed" | "error" | "new" | "running" | "success" | "unknown" | "waiting";
+  startedAt: string;
+  stoppedAt: string | null;
+}
+
 /** Credencial de n8n. data son los secretos: la API nunca los devuelve. */
 export interface CredencialN8n {
   name: string;
@@ -87,6 +97,12 @@ export const n8n = {
   publicar: (id: string) => pedir<unknown>("POST", `/workflows/${enRuta(id)}/publish`, {}),
   despublicar: (id: string) => pedir<unknown>("POST", `/workflows/${enRuta(id)}/unpublish`),
   borrar: (id: string) => pedir<unknown>("DELETE", `/workflows/${enRuta(id)}`),
+  /** Las últimas ejecuciones del workflow, de la más nueva a la más vieja. */
+  ejecuciones: (workflowId: string, limite: number) =>
+    pedir<{ data: EjecucionN8n[] }>("GET", "/executions", undefined, {
+      workflowId,
+      limit: String(limite),
+    }),
 
   listarCredenciales: () =>
     pedir<{ data: { id: string; name: string; type: string }[] }>("GET", "/credentials", undefined, {

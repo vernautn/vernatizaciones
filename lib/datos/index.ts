@@ -16,7 +16,7 @@ const implementacion = supabaseConfigurado ? real : demo;
 
 export const useEstado = implementacion.useEstado;
 export const acciones = implementacion.acciones;
-export { capacidades, seEjecuta } from "./capacidades";
+export { capacidades, seEjecuta, sePuedeProbarAhora } from "./capacidades";
 
 export function activaDe(estado: EstadoApp, tipo: SlugAutomatizacion) {
   return estado.activas.find((a) => a.tipo === tipo);

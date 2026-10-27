@@ -34,9 +34,15 @@ const googleDesconectado: ConexionGoogle = {
   email: null,
   conectadaEl: null,
   permisos: [],
+  vencidaEl: null,
 };
 
-const mercadoPagoDesconectado: ConexionMercadoPago = { conectada: false, cuenta: null, conectadaEl: null };
+const mercadoPagoDesconectado: ConexionMercadoPago = {
+  conectada: false,
+  cuenta: null,
+  conectadaEl: null,
+  vencidaEl: null,
+};
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
 
@@ -133,7 +139,9 @@ async function recargar() {
       .limit(200),
     supabase
       .from("conexiones")
-      .select("proveedor, conectada, email, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail"),
+      .select(
+        "proveedor, conectada, email, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail, vencida_el",
+      ),
     supabase.from("avisos").select("slug"),
   ]);
   for (const r of [activas, ejecuciones, conexiones, avisos]) {
@@ -182,6 +190,7 @@ async function recargar() {
           email: google.email,
           conectadaEl: google.conectada_el,
           permisos: separarPermisos(google.permisos),
+          vencidaEl: google.vencida_el,
         }
       : googleDesconectado,
     mercadoPago: mercadoPago
@@ -189,6 +198,7 @@ async function recargar() {
           conectada: mercadoPago.conectada && (!capacidades.mercadoPagoReal || Boolean(mercadoPago.n8n_credencial)),
           cuenta: mercadoPago.email,
           conectadaEl: mercadoPago.conectada_el,
+          vencidaEl: mercadoPago.vencida_el,
         }
       : mercadoPagoDesconectado,
     whatsapp: whatsapp
@@ -321,6 +331,27 @@ export const acciones: Acciones = {
     yRecargar(() => servidor.actualizarConfigAutomatizacion(id, config)),
   pausar: (id) => yRecargar(() => servidor.pausarAutomatizacion(id)),
   reanudar: (id) => yRecargar(() => servidor.reanudarAutomatizacion(id)),
+
+  async probarAhora(id) {
+    try {
+      const r = await servidor.probarAhora(id);
+      if (!r.ok) return r;
+      // Pregunta cada 3 segundos, hasta 2 minutos, cómo terminó.
+      for (let vuelta = 0; vuelta < 40; vuelta++) {
+        await new Promise((listo) => setTimeout(listo, 3000));
+        const prueba = await servidor.resultadoPrueba(id, r.desde!);
+        if (prueba) {
+          await recargar();
+          return { ok: true, prueba };
+        }
+      }
+      await recargar();
+      return { ok: true, prueba: { estado: "sigue" } };
+    } catch (e) {
+      console.error(e);
+      return { ok: false, error: ERROR_RED };
+    }
+  },
   conectarGoogle: () => yRecargar(() => servidor.conectarGoogle()),
   desconectarGoogle: () => yRecargar(() => servidor.desconectarGoogle()),
   conectarMercadoPago: () => yRecargar(() => servidor.conectarMercadoPago()),

@@ -136,7 +136,34 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   },
 };
 
+/*
+  Cuando Google o Mercado Pago dejan de renovar el permiso (lo revocaron,
+  cambió la contraseña o venció), n8n 2.x falla con «The credential "<nombre>"
+  needs to be reconnected». El nombre lo pone lib/n8n/credenciales.ts y dice de
+  qué cuenta es.
+*/
+const CREDENCIAL_VENCIDA = /The credential "([^"]+)" needs to be reconnected/;
+
+export type CuentaQueVence = "google" | "mercadopago";
+
+/** La cuenta que hay que volver a conectar, si el error es ese. */
+export function cuentaVencida(error: string): CuentaQueVence | null {
+  const nombre = error.match(CREDENCIAL_VENCIDA)?.[1] ?? "";
+  if (/^(Google Sheets|Gmail|Google Drive) · /.test(nombre)) return "google";
+  if (nombre.startsWith("Mercado Pago · ")) return "mercadopago";
+  return null;
+}
+
+export const DETALLE_CUENTA_VENCIDA: Record<CuentaQueVence, string> = {
+  google:
+    "Tu cuenta de Google se desconectó: Google dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
+  mercadopago:
+    "Tu cuenta de Mercado Pago se desconectó: Mercado Pago dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
+};
+
 export function detalleDeError(tipo: string, paso: string, error: string) {
+  const vencida = cuentaVencida(error);
+  if (vencida) return DETALLE_CUENTA_VENCIDA[vencida];
   // n8n agrega al final de los errores de un nodo Code algo como " [line 12]".
   const propio = error.match(/^vz: ([\s\S]*?)(?:\s*\[line \d+[^\]]*\])?$/);
   if (propio) return propio[1].trim();

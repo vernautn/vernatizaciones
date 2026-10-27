@@ -20,13 +20,21 @@ import { instagramConfigurado } from "@/lib/instagram/oauth";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago/oauth";
 import { borrarCredenciales } from "@/lib/n8n/credenciales";
-import { borrarWorkflow, despublicar, sincronizarWorkflow, usaMotor } from "@/lib/n8n/motor";
+import {
+  borrarWorkflow,
+  despublicar,
+  ejecucionAMano,
+  ejecutarAhora,
+  seEjecutaAMano,
+  sincronizarWorkflow,
+  usaMotor,
+} from "@/lib/n8n/motor";
 import { empresaParaMotor } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { datosDelNumero, ErrorWhatsApp } from "@/lib/whatsapp/api";
 import { guardarConexionWhatsApp, leerConexionWhatsApp, whatsappUsable } from "@/lib/whatsapp/conexion";
 import { contexto } from "./contexto";
-import type { ConfigAutomatizacion, DatosWhatsApp, Resultado } from "./tipos";
+import type { ConfigAutomatizacion, DatosWhatsApp, Resultado, ResultadoPrueba } from "./tipos";
 
 const SIN_SESION = { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." } as const;
 const ERROR_GENERAL = {
@@ -262,6 +270,127 @@ export async function reanudarAutomatizacion(id: string) {
   return cambiarEstado(id, "activa");
 }
 
+/*
+  «Probar ahora» (Activas): la ejecuta ya mismo con su configuración, igual que
+  en su horario. Después la pantalla pregunta con resultadoPrueba hasta que
+  termina. Entre una prueba y otra de la misma automatización tiene que pasar
+  un minuto, para no llenar de mails a nadie ni gastar la IA de más (se guarda
+  en memoria: alcanza con un solo servidor).
+*/
+const ENTRE_PRUEBAS_MS = 60_000;
+const ultimaPrueba = new Map<string, number>();
+
+export async function probarAhora(id: string): Promise<Resultado & { desde?: number }> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  const { data: fila } = await supabaseAdmin()
+    .from("automatizaciones_activas")
+    .select("tipo, estado, n8n_workflow_id")
+    .eq("id", id)
+    .eq("empresa_id", ctx.empresaId)
+    .maybeSingle();
+  if (!fila) return NO_ENCONTRADA;
+  if (!seEjecutaAMano(fila.tipo) || !fila.n8n_workflow_id) {
+    return { ok: false, error: "Esta automatización no se puede probar desde acá." };
+  }
+  if (fila.estado !== "activa") return { ok: false, error: "Para probarla, primero reanudala." };
+  const problema = await problemaConCuentas(ctx.empresaId, fila.tipo);
+  if (problema) return { ok: false, error: problema };
+
+  const desde = Date.now();
+  if (desde - (ultimaPrueba.get(id) ?? 0) < ENTRE_PRUEBAS_MS) {
+    return { ok: false, error: "La acabás de probar. Esperá un minuto para volver a probarla." };
+  }
+  ultimaPrueba.set(id, desde);
+  try {
+    await ejecutarAhora(id);
+  } catch (e) {
+    ultimaPrueba.delete(id);
+    console.error("probarAhora (n8n)", e);
+    return ERROR_MOTOR;
+  }
+  return { ok: true, desde };
+}
+
+/** Lo que queda en el Historial cuando la prueba termina sin nada nuevo para hacer. */
+const PRUEBA_SIN_NOVEDADES = "La probaste: no había nada nuevo para hacer.";
+/** Lo que espera a que el workflow de errores anote una falla antes de dar un mensaje general. */
+const ESPERA_ERROR_MS = 30_000;
+
+/**
+ * Cómo terminó la prueba que empezó en `desde` (lo devuelve probarAhora), o
+ * null si todavía está trabajando.
+ */
+export async function resultadoPrueba(id: string, desde: number): Promise<ResultadoPrueba | null> {
+  const ctx = await contexto();
+  if (!ctx) return null;
+  // Solo se sigue una prueba recién empezada.
+  if (!Number.isFinite(desde) || Date.now() - desde > 10 * 60_000) return { estado: "sigue" };
+
+  const admin = supabaseAdmin();
+  const { data: fila } = await admin
+    .from("automatizaciones_activas")
+    .select("empresa_id, n8n_workflow_id")
+    .eq("id", id)
+    .eq("empresa_id", ctx.empresaId)
+    .maybeSingle();
+  if (!fila?.n8n_workflow_id) return { estado: "sigue" };
+
+  let ejecucion;
+  try {
+    ejecucion = await ejecucionAMano(fila.n8n_workflow_id, desde);
+  } catch (e) {
+    console.error("resultadoPrueba (n8n)", e);
+    return null;
+  }
+  if (!ejecucion?.stoppedAt || ["new", "running", "waiting"].includes(ejecucion.status)) return null;
+
+  // Lo que anotó en el Historial (Facturas, por ejemplo, anota una fila por factura).
+  const { data: anotadas } = await admin
+    .from("ejecuciones")
+    .select("resultado, detalle")
+    .eq("automatizacion_id", id)
+    .eq("n8n_ejecucion_id", ejecucion.id)
+    .order("fecha", { ascending: true })
+    .limit(20);
+  if (anotadas?.length) {
+    const conError = anotadas.find((e) => e.resultado === "error");
+    const detalle = (conError ?? anotadas[0]).detalle;
+    return {
+      estado: conError ? "error" : "ok",
+      detalle: anotadas.length > 1 ? `${detalle} (y ${anotadas.length - 1} más en el Historial)` : detalle,
+    };
+  }
+
+  if (ejecucion.status === "success") {
+    // Terminó sin anotar nada: las que revisan seguido (Facturas, Mercado Pago…)
+    // no anotan las vueltas sin novedades. La prueba sí queda en el Historial.
+    const fecha = new Date().toISOString();
+    const { error } = await admin.from("ejecuciones").insert({
+      automatizacion_id: id,
+      empresa_id: fila.empresa_id,
+      fecha,
+      resultado: "ok",
+      detalle: PRUEBA_SIN_NOVEDADES,
+      n8n_ejecucion_id: ejecucion.id,
+    });
+    if (error) console.error("resultadoPrueba", error);
+    else {
+      await admin
+        .from("automatizaciones_activas")
+        .update({ ultima_ejecucion_el: fecha })
+        .eq("id", id)
+        .eq("empresa_id", ctx.empresaId);
+    }
+    return { estado: "sinNovedades" };
+  }
+
+  // Falló: el workflow de errores la anota en el Historial en unos segundos.
+  if (Date.now() - Date.parse(ejecucion.stoppedAt) < ESPERA_ERROR_MS) return null;
+  return { estado: "error", detalle: "La prueba no pudo terminar. Probá de nuevo en un rato." };
+}
+
 /**
  * Conexión simulada (etapa 2), solo cuando no hay OAuth de Google configurado.
  * La real pasa por /api/google/conectar y /api/google/callback.
@@ -346,6 +475,7 @@ export async function desconectarGoogle(): Promise<Resultado> {
       n8n_credencial_gmail: null,
       n8n_credencial_drive: null,
       permisos: "",
+      vencida_el: null,
     })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "google");
@@ -398,7 +528,14 @@ export async function desconectarMercadoPago(): Promise<Resultado> {
 
   const { error } = await supabaseAdmin()
     .from("conexiones")
-    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null })
+    .update({
+      conectada: false,
+      email: null,
+      cuenta_id: null,
+      conectada_el: null,
+      n8n_credencial: null,
+      vencida_el: null,
+    })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "mercadopago");
   if (error) {

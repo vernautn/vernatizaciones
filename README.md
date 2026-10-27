@@ -194,7 +194,11 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 
 ## Cómo probar las automatizaciones nuevas (etapa 6)
 
-Todas se pueden disparar sin esperar su horario con `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`, y usan las columnas de las planillas modelo (`public/planillas-modelo/`). Para las que escriben a clientes, poné tu mail como mail de los clientes.
+Todas se pueden disparar sin esperar su horario con el botón **«Probar ahora»** de Activas (o `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`), y usan las columnas de las planillas modelo (`public/planillas-modelo/`). Para las que escriben a clientes, poné tu mail como mail de los clientes.
+
+**«Probar ahora»** (Activas, solo en las que están funcionando y no arrancan con un formulario o un mensaje): pide confirmación, porque no es una simulación, y la ejecuta con la configuración real. Al terminar muestra en la tarjeta lo que quedó en el Historial, o «terminó sin novedades» si no había nada nuevo (eso también queda anotado). Entre una prueba y otra de la misma automatización tiene que pasar un minuto.
+
+**Aviso de cuenta desconectada**: si Google o Mercado Pago dejan de dar permiso, n8n falla con «needs to be reconnected»; la conexión queda marcada y el panel muestra «Tu cuenta de … se desconectó» con «Volver a conectar». Para verlo sin esperar a que venza, mandá al endpoint de ejecuciones (con el secreto) un error con `paso` y `error: 'The credential "Google Sheets · <empresa> · <id>" needs to be reconnected.'`, y después poné `vencida_el` en null.
 
 - **Saludo de cumpleaños**: una planilla `Nombre | Mail | Cumpleaños` con alguien que cumpla hoy (`15/03` o `15/03/1990`). Saluda una sola vez por año.
 - **Pedido de reseña**: la planilla de ventas con la columna `Mail` y una venta de hace tantos días como elijas. A cada cliente se le pide una sola vez.

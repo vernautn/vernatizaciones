@@ -48,6 +48,7 @@ export async function guardarConexionMercadoPago(ctx: Contexto, tokens: TokensMe
     cuenta_id: String(tokens.user_id),
     conectada_el: new Date().toISOString(),
     n8n_credencial: credencial,
+    vencida_el: null,
   });
   if (error) {
     // La credencial nueva quedaría huérfana en n8n.

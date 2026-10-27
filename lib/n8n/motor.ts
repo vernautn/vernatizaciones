@@ -34,6 +34,16 @@ export function usaMotor(tipo: string) {
 }
 
 /**
+ * Si se puede disparar a mano: su plantilla tiene el webhook «Ejecutar ahora».
+ * Las que arrancan con un formulario o un mensaje usan esa ruta para recibirlo.
+ */
+export function seEjecutaAMano(tipo: string) {
+  const auto = obtenerAutomatizacion(tipo);
+  const plantilla = motorConfigurado && auto && plantillaDe(auto);
+  return Boolean(plantilla && plantilla.nodes.some((n) => (n as { name?: string }).name === "Ejecutar ahora"));
+}
+
+/**
  * Ruta del webhook «Ejecutar ahora». Lleva una firma con el secreto, así nadie
  * puede adivinarla sin guardar nada extra en la base.
  */
@@ -218,4 +228,15 @@ export async function ejecutarAhora(automatizacionId: string, datos?: Record<str
     }
     await esperar(500);
   }
+}
+
+/**
+ * La ejecución disparada a mano que empezó después de `desde` (ms), o
+ * undefined si n8n todavía no la muestra. Las de horario no cuentan.
+ */
+export async function ejecucionAMano(workflowId: string, desde: number) {
+  const { data } = await n8n.ejecuciones(workflowId, 10);
+  // Unos segundos de margen por si el reloj de n8n no coincide con el de la web.
+  const deEsta = data.filter((e) => e.mode === "webhook" && Date.parse(e.startedAt) >= desde - 5000);
+  return deEsta.at(-1);
 }
