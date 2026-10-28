@@ -38,6 +38,7 @@ import {
 } from "@/lib/datos";
 import { fechaLarga, haceCuanto } from "@/lib/formato";
 import { FormularioWeb } from "./formulario-web";
+import { LinkReservas } from "./link-reservas";
 
 /** Cuando una cuenta que usan las automatizaciones de la empresa está desconectada. */
 function AvisoDesconectada({ cuenta, estado }: { cuenta: Cuenta; estado: EstadoApp }) {
@@ -122,7 +123,9 @@ function MensajeNueva() {
         ? "Quedó guardada con tu configuración. Va a empezar a ejecutarse en la próxima versión."
         : auto.slug === "seguimiento-clientes"
           ? "Ahora pegá el formulario en tu web: abajo tenés el link y el código."
-          : "Desde ahora trabaja sola. Cada vez que se ejecute lo vas a ver en el Historial."}
+          : auto.slug === "reserva-turnos"
+            ? "Ahora compartí tu página de reservas: abajo tenés el link."
+            : "Desde ahora trabaja sola. Cada vez que se ejecute lo vas a ver en el Historial."}
     </Mensaje>
   );
 }
@@ -365,10 +368,14 @@ function ItemActiva({
               aria-hidden
               className={`size-4 transition-transform ${verFormulario ? "rotate-180" : ""}`}
             />
-            Formulario para tu web
+            {activa.tipo === "reserva-turnos" ? "Tu página de reservas" : "Formulario para tu web"}
           </button>
           <div id={idFormulario} hidden={!verFormulario} className="pt-3">
-            <FormularioWeb token={activa.tokenFormulario} pendiente={!capacidades.formularioWeb} />
+            {activa.tipo === "reserva-turnos" ? (
+              <LinkReservas token={activa.tokenFormulario} />
+            ) : (
+              <FormularioWeb token={activa.tokenFormulario} pendiente={!capacidades.formularioWeb} />
+            )}
           </div>
         </div>
       )}

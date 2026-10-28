@@ -37,6 +37,7 @@ export const nombreHerramienta: Record<Herramienta, string> = {
   gmail: "Gmail",
   sheets: "Google Sheets",
   drive: "Google Drive",
+  calendar: "Google Calendar",
   ia: "IA",
   whatsapp: "WhatsApp",
   instagram: "Instagram",
@@ -61,6 +62,14 @@ export const herramientasEmpresa: { id: HerramientaEmpresa; nombre: string }[] =
 
 export function obtenerAutomatizacion(slug: string): AutomatizacionCatalogo | undefined {
   return automatizaciones.find((a) => a.slug === slug);
+}
+
+/**
+ * Las que tienen un link público con su token (automatizaciones_activas.token_formulario):
+ * el formulario de Seguimiento y la página de reservas.
+ */
+export function conLinkPublico(slug: string) {
+  return slug === "seguimiento-clientes" || slug === "reserva-turnos";
 }
 
 export function tituloDe(slug: SlugAutomatizacion) {

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  CalendarCheck,
   CircleCheck,
   FolderOpen,
   Mail,
@@ -55,6 +56,11 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
     Icono: FolderOpen,
     nombre: "Google Drive",
     uso: `Solo si activás ${FACTURAS}: guardar los PDF en una carpeta «Facturas recibidas» que creamos en tu Drive. No ve el resto de tus archivos.`,
+  },
+  {
+    Icono: CalendarCheck,
+    nombre: "Google Calendar",
+    uso: "Solo si activás «Reserva de turnos»: ver qué horarios tenés ocupados en tu calendario y agendar los turnos que reservan tus clientes.",
   },
 ];
 
@@ -212,7 +218,7 @@ export function Conexiones() {
 
         <div className="border-t border-borde pt-5">
           <h3 className="text-sm font-semibold">Para qué la usamos</h3>
-          <ul className="mt-3 grid gap-4 md:grid-cols-3">
+          <ul className="mt-3 grid gap-4 md:grid-cols-2">
             {permisos.map(({ Icono, nombre, uso }) => (
               <li key={nombre} className="flex gap-3">
                 <Icono aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" strokeWidth={1.75} />

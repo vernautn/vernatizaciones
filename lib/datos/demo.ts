@@ -6,7 +6,7 @@
 */
 
 import { useSyncExternalStore } from "react";
-import { obtenerAutomatizacion } from "@/lib/catalogo";
+import { conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
 import { ALCANCES } from "@/lib/google/permisos";
 import type {
   Acciones,
@@ -272,7 +272,7 @@ export const acciones: Acciones = {
         actualizadaEl: fecha,
         ultimaEjecucionEl: fecha,
         n8nWorkflowId: null,
-        tokenFormulario: tipo === "seguimiento-clientes" ? id().replaceAll("-", "") : null,
+        tokenFormulario: conLinkPublico(tipo) ? id().replaceAll("-", "") : null,
       };
       // Ejecuciones de ejemplo para que el Historial muestre cómo se ve.
       const ejemplos: Ejecucion[] = [

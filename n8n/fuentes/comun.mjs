@@ -15,6 +15,7 @@ export const cred = {
   gmail: { gmailOAuth2: { id: "%%google.credencialGmail%%", name: "Gmail" } },
   sheets: { googleSheetsOAuth2Api: { id: "%%google.credencialSheets%%", name: "Google Sheets" } },
   drive: { googleDriveOAuth2Api: { id: "%%google.credencialDrive%%", name: "Google Drive" } },
+  calendar: { googleCalendarOAuth2Api: { id: "%%google.credencialCalendar%%", name: "Google Calendar" } },
   ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
   mercadoPago: { oAuth2Api: { id: "%%mercadopago.credencial%%", name: "Mercado Pago" } },
   whatsapp: { httpHeaderAuth: { id: "%%whatsapp.credencial%%", name: "WhatsApp" } },
@@ -27,7 +28,12 @@ export function google(tipo, metodo, url, extra = {}) {
     method: metodo,
     url,
     authentication: "predefinedCredentialType",
-    nodeCredentialType: { gmail: "gmailOAuth2", sheets: "googleSheetsOAuth2Api", drive: "googleDriveOAuth2Api" }[tipo],
+    nodeCredentialType: {
+      gmail: "gmailOAuth2",
+      sheets: "googleSheetsOAuth2Api",
+      drive: "googleDriveOAuth2Api",
+      calendar: "googleCalendarOAuth2Api",
+    }[tipo],
     ...extra,
     options: extra.options ?? {},
   };

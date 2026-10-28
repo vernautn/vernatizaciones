@@ -74,6 +74,7 @@ export const iconoHerramienta: Record<Herramienta, LucideIcon> = {
   gmail: Mail,
   sheets: Sheet,
   drive: FolderOpen,
+  calendar: CalendarCheck,
   ia: Sparkles,
   whatsapp: MessageCircle,
   instagram: Camera,

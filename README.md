@@ -63,13 +63,13 @@ Los datos de n8n quedan en el volumen de Docker `vernatizaciones_n8n_data`: sobr
 
 ### Conexión con Google
 
-Cada empresa conecta su propia cuenta de Google desde **Conexiones**. La web hace el ida y vuelta con Google y guarda los permisos como credenciales de esa empresa en n8n (cifradas por n8n; en la base solo quedan sus ids). Al conectar se piden solo dos permisos: **ver planillas** y **enviar mails**. Las automatizaciones que necesitan más los piden recién al activarse, con un botón «Dar permisos» (ver `lib/google/permisos.ts`): Facturas pide **leer mails**, **editar planillas** y **guardar archivos que crea la app en Drive**.
+Cada empresa conecta su propia cuenta de Google desde **Conexiones**. La web hace el ida y vuelta con Google y guarda los permisos como credenciales de esa empresa en n8n (cifradas por n8n; en la base solo quedan sus ids). Al conectar se piden solo dos permisos: **ver planillas** y **enviar mails**. Las automatizaciones que necesitan más los piden recién al activarse, con un botón «Dar permisos» (ver `lib/google/permisos.ts`): Facturas pide **leer mails**, **editar planillas** y **guardar archivos que crea la app en Drive**; Reserva de turnos, **editar planillas** y **ver y agendar eventos en Google Calendar**.
 
 > **Leer mails es un permiso «restringido» de Google.** En modo Prueba funciona gratis, pero para clientes reales exige, además de la verificación, una auditoría de seguridad anual paga. La decisión de pagarla está pendiente; si no, la entrada de las facturas se puede cambiar (reenvío a una casilla propia o subirlas en la web) sin tocar el resto.
 
 Para que funcione hace falta un cliente OAuth en [Google Cloud](https://console.cloud.google.com):
 
-1. Creá un proyecto y habilitá **Google Sheets API**, **Gmail API** y **Google Drive API** (APIs y servicios → Biblioteca).
+1. Creá un proyecto y habilitá **Google Sheets API**, **Gmail API**, **Google Drive API** y **Google Calendar API** (APIs y servicios → Biblioteca).
 2. En **Google Auth Platform**, configurá la app (público **Externo**) y agregá como **usuarios de prueba** las cuentas de Google con las que vas a probar.
 3. En **Clientes → Crear cliente**: tipo **Aplicación web**, con `http://localhost:3000/api/google/callback` como URI de redireccionamiento autorizado.
 4. Pegá el ID y el secreto en `.env.local` (`GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`) y reiniciá `npm run dev`.
@@ -211,6 +211,15 @@ Todas se pueden disparar sin esperar su horario con el botón **«Probar ahora»
 - **Lista de clientes al día**: una planilla vacía para la lista y, como fuentes, la de contactos y/o la de ventas. Dispará dos veces: la primera agrega a los clientes (juntando a la misma persona aunque venga del formulario y de una venta) y la segunda dice «ya estaba al día».
 - **Tareas automáticas**: en Seguimiento de clientes, Pago de Mercado Pago, Respuestas con IA o Consultas sin compra, pegá el link de tu planilla de pendientes (`Fecha | Detalle | Vence | Estado`, o la pestaña de pendientes del Resumen diario). Cada caso deja una fila «Pendiente».
 - **Seguimiento con IA**: en su configuración, «Analizar cada consulta con IA» → Sí. Mandá una consulta por el formulario: el aviso al vendedor trae el tipo de consulta, la prioridad y una respuesta sugerida.
+
+## Cómo probar Reserva de turnos
+
+1. En Google Cloud tiene que estar habilitada la **Google Calendar API**.
+2. Activala con una planilla de turnos (la planilla modelo `turnos.csv`, o una vacía: se completan los títulos con la primera reserva) y tocá **Dar permisos** (Google suma el permiso de Calendar).
+3. En **Activas**, abrí «Tu página de reservas» y reservá un turno con tu mail. Tiene que aparecer en la planilla y en tu Google Calendar, llegarte la confirmación y el aviso, y quedar en el Historial.
+4. Volvé a abrir la página: ese horario ya no aparece. Agendá algo en tu Google Calendar (marcado como «ocupado») y ese horario tampoco aparece. Poné «Cancelado» en «Estado» y se libera.
+
+Los horarios libres salen de la configuración (días, desde, hasta, duración, anticipación y días para adelante) menos lo ocupado, que n8n lee de la planilla y del calendario (`lib/reservas/horarios.ts`). La página es pública (`/reservar/<token>`), no se indexa y limita los pedidos por IP y por mail.
 
 ## Scripts
 

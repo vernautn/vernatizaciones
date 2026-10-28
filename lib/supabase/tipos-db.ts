@@ -84,6 +84,7 @@ export type Database = {
           email: string | null;
           empresa_id: string;
           n8n_credencial: string | null;
+          n8n_credencial_calendar: string | null;
           n8n_credencial_drive: string | null;
           n8n_credencial_gmail: string | null;
           n8n_credencial_sheets: string | null;
@@ -98,6 +99,7 @@ export type Database = {
           email?: string | null;
           empresa_id: string;
           n8n_credencial?: string | null;
+          n8n_credencial_calendar?: string | null;
           n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;
@@ -112,6 +114,7 @@ export type Database = {
           email?: string | null;
           empresa_id?: string;
           n8n_credencial?: string | null;
+          n8n_credencial_calendar?: string | null;
           n8n_credencial_drive?: string | null;
           n8n_credencial_gmail?: string | null;
           n8n_credencial_sheets?: string | null;

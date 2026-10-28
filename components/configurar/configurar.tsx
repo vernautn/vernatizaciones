@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plug, Zap } from "lucide-react";
 import { FormularioWeb } from "@/components/activas/formulario-web";
+import { LinkReservas } from "@/components/activas/link-reservas";
 import { ChipsHerramientas, CuandoEntonces } from "@/components/catalogo/partes";
 import { IconoAutomatizacion } from "@/components/catalogo/iconos";
 import { Boton, BotonLink } from "@/components/ui/boton";
@@ -268,13 +269,27 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
               Cuando la actives, te damos el link y el código del formulario para pegar en tu web.
             </Tarjeta>
           )}
+          {slug === "reserva-turnos" && !editando && (
+            <Tarjeta className="p-5 text-sm text-texto-2">
+              Cuando la actives, te damos el link de tu página de reservas para compartir con tus clientes.
+            </Tarjeta>
+          )}
         </aside>
       </div>
 
       {editando && existente?.tokenFormulario && (
         <Tarjeta>
-          <h2 className="mb-4 text-lg font-semibold">Formulario para tu web</h2>
-          <FormularioWeb token={existente.tokenFormulario} pendiente={!capacidades.formularioWeb} />
+          {slug === "reserva-turnos" ? (
+            <>
+              <h2 className="mb-4 text-lg font-semibold">Tu página de reservas</h2>
+              <LinkReservas token={existente.tokenFormulario} />
+            </>
+          ) : (
+            <>
+              <h2 className="mb-4 text-lg font-semibold">Formulario para tu web</h2>
+              <FormularioWeb token={existente.tokenFormulario} pendiente={!capacidades.formularioWeb} />
+            </>
+          )}
         </Tarjeta>
       )}
     </div>

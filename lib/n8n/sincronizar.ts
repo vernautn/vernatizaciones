@@ -20,7 +20,12 @@ export async function empresaParaMotor(empresaId: string) {
   ]);
   return {
     empresa,
-    google: { sheets: google.credencialSheets, gmail: google.credencialGmail, drive: google.credencialDrive },
+    google: {
+      sheets: google.credencialSheets,
+      gmail: google.credencialGmail,
+      drive: google.credencialDrive,
+      calendar: google.credencialCalendar,
+    },
     mercadoPago: { credencial: mercadoPago.credencial, cuenta: mercadoPago.cuenta },
     whatsapp: { credencial: whatsapp.credencial, numeroId: whatsapp.numeroId },
     instagram: { credencial: instagram.credencial },

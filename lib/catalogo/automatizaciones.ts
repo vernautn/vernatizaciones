@@ -888,7 +888,10 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         ayuda: "Una fila por turno. Si en «Estado» ponés «Cancelado», no se recuerda.",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
-        modelo: { archivo: "turnos.csv", columnas: ["Fecha", "Hora", "Cliente", "Mail", "Servicio", "Estado"] },
+        modelo: {
+          archivo: "turnos.csv",
+          columnas: ["Fecha", "Hora", "Cliente", "Mail", "Teléfono", "Servicio", "Estado", "Comentario"],
+        },
       },
       {
         id: "hora",
@@ -1397,23 +1400,158 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Lista de clientes al día: 2 clientes nuevos y 1 cliente actualizado. En total, 58 clientes.",
   },
-];
-
-export const proximamente: ProximamenteCatalogo[] = [
   {
     slug: "reserva-turnos",
     area: "atencion",
     icono: "calendario",
     titulo: "Reserva de turnos",
     beneficio: "Tus clientes reservan solos y el turno queda en tu calendario.",
-    cuando: "Alguien pide un turno desde tu web",
+    cuando: "Alguien reserva un turno en tu página de reservas",
     entonces: [
-      "Se revisa que el horario esté libre",
-      "Se anota en tu planilla de turnos y en tu Google Calendar",
+      "Solo ve los horarios libres: según tu horario, tu planilla de turnos y tu Google Calendar",
+      "El turno se anota en tu planilla de turnos y en tu Google Calendar",
       "Le llega la confirmación al cliente, y a vos el aviso",
     ],
-    herramientas: ["formulario", "sheets", "gmail"],
+    herramientas: ["formulario", "sheets", "calendar", "gmail"],
     rubros: ["servicios"],
     usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "reserva-turnos.json",
+    campos: [
+      {
+        id: "planillaTurnos",
+        tipo: "planilla",
+        etiqueta: "Planilla de turnos",
+        ayuda:
+          "Ahí se anota cada turno. Es la misma que usa «Recordatorio de turnos»: si también la activás, el día anterior le llega un recordatorio a cada cliente. Para liberar un horario, poné «Cancelado» en «Estado».",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "turnos.csv",
+          columnas: ["Fecha", "Hora", "Cliente", "Mail", "Teléfono", "Servicio", "Estado", "Comentario"],
+        },
+      },
+      {
+        id: "servicios",
+        tipo: "textoLargo",
+        etiqueta: "Servicios que se pueden reservar",
+        ayuda: "Uno por renglón. Si lo dejás vacío, el cliente reserva un turno sin elegir servicio.",
+        placeholder: "Corte de pelo\nColor\nPeinado",
+        requerido: false,
+      },
+      {
+        id: "dias",
+        tipo: "opcion",
+        etiqueta: "Días que atendés",
+        requerido: true,
+        porDefecto: "lv",
+        opciones: [
+          { valor: "lv", etiqueta: "De lunes a viernes" },
+          { valor: "ls", etiqueta: "De lunes a sábado" },
+          { valor: "ms", etiqueta: "De martes a sábado" },
+          { valor: "todos", etiqueta: "Todos los días" },
+        ],
+      },
+      {
+        id: "desde",
+        tipo: "hora",
+        etiqueta: "Desde",
+        ayuda: "El primer turno del día (hora de Argentina).",
+        requerido: true,
+        porDefecto: "09:00",
+      },
+      {
+        id: "hasta",
+        tipo: "hora",
+        etiqueta: "Hasta",
+        ayuda: "A esta hora tiene que terminar el último turno.",
+        requerido: true,
+        porDefecto: "18:00",
+      },
+      {
+        id: "duracion",
+        tipo: "numero",
+        etiqueta: "Duración de cada turno (minutos)",
+        requerido: true,
+        porDefecto: 30,
+        min: 10,
+        max: 240,
+      },
+      {
+        id: "anticipacion",
+        tipo: "numero",
+        etiqueta: "Horas de anticipación para reservar",
+        ayuda: "Por ejemplo, con 2 nadie puede reservar un turno que empieza dentro de menos de 2 horas.",
+        requerido: true,
+        porDefecto: 2,
+        min: 0,
+        max: 72,
+      },
+      {
+        id: "diasAdelante",
+        tipo: "numero",
+        etiqueta: "Hasta cuántos días para adelante",
+        requerido: true,
+        porDefecto: 30,
+        min: 1,
+        max: 90,
+      },
+      {
+        id: "emailAviso",
+        tipo: "emails",
+        etiqueta: "Mails que reciben el aviso de cada turno",
+        placeholder: "turnos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto de la confirmación",
+        requerido: true,
+        variables: ["cliente", "fecha", "hora", "servicio", "empresa"],
+        porDefecto: "Tu turno quedó reservado: {fecha} a las {hora}",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Confirmación para el cliente",
+        requerido: true,
+        variables: ["cliente", "fecha", "hora", "servicio", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTu turno quedó reservado para el {fecha} a las {hora} ({servicio}).\n\nSi no podés venir, avisanos respondiendo este mail así le damos el lugar a otra persona.\n\n¡Te esperamos!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Un cliente reservó un turno",
+        descripcion: "Eligió un horario libre en tu página de reservas.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Ana López" },
+          { etiqueta: "Mail", valor: "ana.lopez@ejemplo.com" },
+          { etiqueta: "Servicio", valor: "Corte de pelo" },
+          { etiqueta: "Turno", valor: "Jueves 30/10 a las 10:30" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Revisar que el horario esté libre",
+          resultado: "El jueves a las 10:30 está libre en tu planilla y en tu calendario.",
+        },
+        {
+          titulo: "Anotar el turno",
+          resultado: "Se agregó en tu planilla de turnos y en tu Google Calendar.",
+        },
+        {
+          titulo: "Mandar la confirmación",
+          resultado: "Le llegó «Tu turno quedó reservado» a ana.lopez@ejemplo.com.",
+        },
+        { titulo: "Avisarte", resultado: "Te llegó el aviso del turno nuevo." },
+      ],
+    },
+    detalleDemo:
+      "Turno reservado: Ana López, jueves 30/10 a las 10:30 (Corte de pelo). Anotado en tu planilla y en tu calendario.",
   },
 ];
+
+/** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */
+export const proximamente: ProximamenteCatalogo[] = [];

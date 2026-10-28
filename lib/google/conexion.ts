@@ -12,12 +12,13 @@ export interface ConexionGoogleServidor {
   credencialSheets: string | null;
   credencialGmail: string | null;
   credencialDrive: string | null;
+  credencialCalendar: string | null;
 }
 
 export async function leerConexionGoogle(empresaId: string): Promise<ConexionGoogleServidor> {
   const { data } = await supabaseAdmin()
     .from("conexiones")
-    .select("conectada, permisos, n8n_credencial_sheets, n8n_credencial_gmail, n8n_credencial_drive")
+    .select("conectada, permisos, n8n_credencial_sheets, n8n_credencial_gmail, n8n_credencial_drive, n8n_credencial_calendar")
     .eq("empresa_id", empresaId)
     .eq("proveedor", "google")
     .maybeSingle();
@@ -27,6 +28,7 @@ export async function leerConexionGoogle(empresaId: string): Promise<ConexionGoo
     credencialSheets: data?.n8n_credencial_sheets ?? null,
     credencialGmail: data?.n8n_credencial_gmail ?? null,
     credencialDrive: data?.n8n_credencial_drive ?? null,
+    credencialCalendar: data?.n8n_credencial_calendar ?? null,
   };
 }
 
@@ -56,7 +58,12 @@ export async function guardarConexionGoogle(
     empresa: await nombreEmpresa(ctx.empresaId),
     empresaId: ctx.empresaId,
     datos: () => datosCredencialN8n(tokens),
-    previas: { sheets: previa.credencialSheets, gmail: previa.credencialGmail, drive: previa.credencialDrive },
+    previas: {
+      sheets: previa.credencialSheets,
+      gmail: previa.credencialGmail,
+      drive: previa.credencialDrive,
+      calendar: previa.credencialCalendar,
+    },
   });
 
   const { error } = await supabaseAdmin().from("conexiones").upsert({
@@ -69,11 +76,17 @@ export async function guardarConexionGoogle(
     n8n_credencial_sheets: ids.sheets,
     n8n_credencial_gmail: ids.gmail,
     n8n_credencial_drive: ids.drive,
+    n8n_credencial_calendar: ids.calendar,
     vencida_el: null,
   });
   if (error) {
     // Las credenciales nuevas quedarían huérfanas en n8n.
-    const anteriores = new Set([previa.credencialSheets, previa.credencialGmail, previa.credencialDrive]);
+    const anteriores = new Set([
+      previa.credencialSheets,
+      previa.credencialGmail,
+      previa.credencialDrive,
+      previa.credencialCalendar,
+    ]);
     const nuevas = Object.values(ids).filter((id) => !anteriores.has(id));
     await borrarCredenciales(nuevas).catch((e) => console.error("guardarConexionGoogle (limpiar)", e));
     throw error;

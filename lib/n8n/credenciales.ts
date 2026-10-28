@@ -3,13 +3,19 @@ import { ErrorMotor, n8n, type CredencialN8n } from "./cliente";
 
 /*
   Credenciales de cada empresa en n8n. De Google, una para Google Sheets, otra
-  para Gmail y otra para Drive (cada nodo de n8n pide su tipo), las tres con
-  los mismos tokens; de Mercado Pago, una OAuth2 genérica. n8n las guarda
-  cifradas y renueva el token cuando vence.
+  para Gmail, otra para Drive y otra para Calendar (cada nodo de n8n pide su
+  tipo), las cuatro con los mismos tokens; de Mercado Pago, una OAuth2
+  genérica. n8n las guarda cifradas y renueva el token cuando vence. Los
+  nombres los usa lib/n8n/errores.ts para saber qué cuenta se desconectó.
 */
 
-const TIPOS = { sheets: "googleSheetsOAuth2Api", gmail: "gmailOAuth2", drive: "googleDriveOAuth2Api" } as const;
-const NOMBRES = { sheets: "Google Sheets", gmail: "Gmail", drive: "Google Drive" } as const;
+const TIPOS = {
+  sheets: "googleSheetsOAuth2Api",
+  gmail: "gmailOAuth2",
+  drive: "googleDriveOAuth2Api",
+  calendar: "googleCalendarOAuth2Api",
+} as const;
+const NOMBRES = { sheets: "Google Sheets", gmail: "Gmail", drive: "Google Drive", calendar: "Google Calendar" } as const;
 
 export type TipoCredencialGoogle = keyof typeof TIPOS;
 export type CredencialesGoogle = Record<TipoCredencialGoogle, string>;

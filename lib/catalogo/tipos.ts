@@ -13,6 +13,7 @@ export type Herramienta =
   | "gmail"
   | "sheets"
   | "drive"
+  | "calendar"
   | "ia"
   | "whatsapp"
   | "instagram"

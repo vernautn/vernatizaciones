@@ -30,10 +30,14 @@ export type SlugAutomatizacion =
   | "resumen-mensual-mercadopago"
   | "aviso-venta-grande"
   | "consultas-sin-compra"
-  | "lista-clientes";
+  | "lista-clientes"
+  | "reserva-turnos";
 
-/** Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden activar. */
-export type SlugProximamente = "reserva-turnos";
+/**
+ * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
+ * activar. Hoy no hay ninguna (la última, «Reserva de turnos», ya funciona).
+ */
+export type SlugProximamente = never;
 
 export type ValorConfig = string | number;
 export type ConfigAutomatizacion = Record<string, ValorConfig>;

@@ -17,6 +17,8 @@ export const ALCANCES = {
   enviarMails: "https://www.googleapis.com/auth/gmail.send",
   leerMails: "https://www.googleapis.com/auth/gmail.readonly",
   archivosDeLaApp: "https://www.googleapis.com/auth/drive.file",
+  // Ver los eventos (para saber qué horarios están ocupados) y crear los turnos. Es «sensible», sin auditoría.
+  calendario: "https://www.googleapis.com/auth/calendar.events",
 } as const;
 
 export type Alcance = (typeof ALCANCES)[keyof typeof ALCANCES];
@@ -39,6 +41,8 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "consultas-sin-compra": [ALCANCES.editarPlanillas],
   // Agrega y actualiza clientes en la lista.
   "lista-clientes": [ALCANCES.editarPlanillas],
+  // Anota cada turno en la planilla y en el Google Calendar (y mira qué horarios están ocupados).
+  "reserva-turnos": [ALCANCES.editarPlanillas, ALCANCES.calendario],
 };
 
 /** Un permiso más amplio también cubre al más chico. */
@@ -53,6 +57,7 @@ export const DESCRIPCION: Record<Alcance, string> = {
   [ALCANCES.enviarMails]: "enviar mails en tu nombre",
   [ALCANCES.leerMails]: "leer los mails de tus proveedores para encontrar las facturas",
   [ALCANCES.archivosDeLaApp]: "guardar los PDF en una carpeta que creamos en tu Drive",
+  [ALCANCES.calendario]: "ver qué horarios tenés ocupados en tu Google Calendar y agendar los turnos",
 };
 
 /** Todo lo que hay que pedirle a Google para esta automatización (o solo los básicos). */

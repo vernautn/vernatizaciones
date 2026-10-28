@@ -25,6 +25,7 @@ export const capacidades = {
     "aviso-venta-grande",
     "consultas-sin-compra",
     "lista-clientes",
+    "reserva-turnos",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
@@ -42,13 +43,14 @@ export function seEjecuta(tipo: SlugAutomatizacion) {
 }
 
 /**
- * Las que arrancan con algo que llega (un formulario, un mensaje): no tienen el
+ * Las que arrancan con algo que llega (un formulario, un mensaje, una reserva): no tienen el
  * webhook «Ejecutar ahora» de las demás, así que no se pueden probar desde Activas.
  */
 const conEvento: readonly SlugAutomatizacion[] = [
   "seguimiento-clientes",
   "respuestas-ia-mensajes",
   "respuestas-ia-instagram",
+  "reserva-turnos",
 ];
 
 /** Si se puede disparar ya mismo con el botón «Probar ahora» de Activas. */

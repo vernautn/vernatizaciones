@@ -11,7 +11,7 @@
 */
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { automatizaciones, obtenerAutomatizacion } from "@/lib/catalogo";
+import { automatizaciones, conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
@@ -140,7 +140,7 @@ export async function activarAutomatizacion(
     estado: "activa",
     n8n_workflow_id: workflowId,
     creada_el: creadaEl,
-    token_formulario: auto.slug === "seguimiento-clientes" ? randomBytes(16).toString("hex") : null,
+    token_formulario: conLinkPublico(auto.slug) ? randomBytes(16).toString("hex") : null,
   });
 
   if (error) {
@@ -459,7 +459,12 @@ export async function desconectarGoogle(): Promise<Resultado> {
   // conexión sigue figurando para poder reintentar.
   const conexion = await leerConexionGoogle(ctx.empresaId);
   try {
-    await borrarCredenciales([conexion.credencialSheets, conexion.credencialGmail, conexion.credencialDrive]);
+    await borrarCredenciales([
+      conexion.credencialSheets,
+      conexion.credencialGmail,
+      conexion.credencialDrive,
+      conexion.credencialCalendar,
+    ]);
   } catch (e) {
     console.error("desconectarGoogle (credenciales)", e);
     return ERROR_MOTOR;
@@ -474,6 +479,7 @@ export async function desconectarGoogle(): Promise<Resultado> {
       n8n_credencial_sheets: null,
       n8n_credencial_gmail: null,
       n8n_credencial_drive: null,
+      n8n_credencial_calendar: null,
       permisos: "",
       vencida_el: null,
     })

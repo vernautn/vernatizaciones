@@ -1,0 +1,775 @@
+{
+  "name": "Reserva de turnos",
+  "nodes": [
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000001",
+      "name": "Pedido de reserva",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000002",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000001",
+              "name": "planilla",
+              "value": "%%config.planillaTurnos.id%%",
+              "type": "string"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000002",
+              "name": "gid",
+              "value": "%%config.planillaTurnos.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000003",
+              "name": "duracion",
+              "value": "%%config.duracion%%",
+              "type": "number"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000004",
+              "name": "emailAviso",
+              "value": "%%config.emailAviso.lista%%",
+              "type": "string"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000005",
+              "name": "asunto",
+              "value": "%%config.asunto%%",
+              "type": "string"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000006",
+              "name": "texto",
+              "value": "%%config.texto%%",
+              "type": "string"
+            },
+            {
+              "id": "9a1d6e38-4c7b-4f2e-a6d9-000000000007",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000003",
+      "name": "Leer la planilla de turnos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties(sheetId,title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000004",
+      "name": "Elegir la pestaña",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// La pestaña de los turnos: la del link, una que se llame «Turnos», «Agenda» o «Reservas», o la primera.\nconst hojas = ($input.first().json.sheets ?? []).map((h) => h.properties ?? {});\nconst hoja = elegirHoja(hojas, $('Datos de la configuración').first().json.gid, [/turno/, /agenda/, /reserva/]);\nif (!hoja) throw new Error('vz: La planilla de turnos no tiene ninguna pestaña.');\nreturn [{ json: { hoja: rangoHoja(hoja.title), titulo: hoja.title } }];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000005",
+      "name": "Leer los turnos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1:Z5000') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueRenderOption",
+              "value": "UNFORMATTED_VALUE"
+            },
+            {
+              "name": "dateTimeRenderOption",
+              "value": "SERIAL_NUMBER"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000006",
+      "name": "Leer tu calendario",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeMin",
+              "value": "={{ $('Pedido de reserva').first().json.body.desde }}"
+            },
+            {
+              "name": "timeMax",
+              "value": "={{ $('Pedido de reserva').first().json.body.hasta }}"
+            },
+            {
+              "name": "singleEvents",
+              "value": "true"
+            },
+            {
+              "name": "maxResults",
+              "value": "2500"
+            },
+            {
+              "name": "fields",
+              "value": "items(status,transparency,start,end)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "%%google.credencialCalendar%%",
+          "name": "Google Calendar"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000007",
+      "name": "Horarios ocupados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Los horarios ocupados entre «desde» y «hasta» (los manda la web): los turnos\n// de la planilla que no están cancelados y los eventos de tu Google Calendar\n// que te marcan como ocupado. Cada uno es { inicio, fin } en milisegundos; los\n// horarios libres los calcula la web con tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst pedido = $('Pedido de reserva').first().json.body ?? {};\nconst desde = Date.parse(pedido.desde);\nconst hasta = Date.parse(pedido.hasta);\nif (!Number.isFinite(desde) || !Number.isFinite(hasta)) throw new Error('El pedido no dice «desde» y «hasta».');\nconst duracion = (Number(config.duracion) || 30) * 60000;\n\nconst filas = $('Leer los turnos').first().json.values ?? [];\nconst col = columnas(filas[0], ALIAS_TURNOS);\nif (filas.length > 1 && col.fecha === undefined) {\n  throw new Error('vz: En tu planilla de turnos falta la columna «Fecha». Fijate en la planilla modelo qué columnas lleva.');\n}\n\nconst ocupados = [];\nconst sumar = (inicio, fin) => {\n  if (Number.isFinite(inicio) && Number.isFinite(fin) && fin > desde && inicio < hasta) ocupados.push({ inicio, fin });\n};\n\nfor (const fila of filas.slice(1)) {\n  const celda = (c) => (col[c] === undefined ? '' : fila[col[c]]);\n  const fecha = fechaISO(celda('fecha'));\n  if (!fecha || CANCELADO.test(normalizar(celda('estado')))) continue;\n  // La hora puede venir en su columna o junto con la fecha. Sin hora no se sabe qué horario ocupa.\n  const hora = horaDe(col.hora === undefined ? celda('fecha') : celda('hora'));\n  if (!hora) continue;\n  const inicio = enArgentinaMs(fecha, hora);\n  sumar(inicio, inicio + duracion);\n}\n\n// Los eventos que se muestran como «disponible» (por ejemplo, los de todo el día, si no los cambiaste) no ocupan.\nconst momento = (cuando) => (cuando?.dateTime ? Date.parse(cuando.dateTime) : cuando?.date ? enArgentinaMs(cuando.date, '00:00') : NaN);\nfor (const evento of $input.first().json.items ?? []) {\n  if (evento.status === 'cancelled' || evento.transparency === 'transparent') continue;\n  sumar(momento(evento.start), momento(evento.end));\n}\n\nocupados.sort((a, b) => a.inicio - b.inicio);\nreturn [{ json: { accion: pedido.accion === 'reservar' ? 'reservar' : 'horarios', ocupados } }];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000008",
+      "name": "¿Es una reserva?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000008",
+              "leftValue": "={{ $json.accion === 'reservar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000009",
+      "name": "Responder los horarios",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, ocupados: $json.ocupados }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000010",
+      "name": "Revisar el turno",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Una reserva: si el horario sigue libre (entre que el cliente lo vio y que\n// confirmó, otro lo pudo haber tomado) y, si lo está, todo lo que hace falta\n// para anotarlo: la fila de la planilla, el evento del calendario y la\n// confirmación para el cliente. La web ya revisó los datos y que el horario\n// esté dentro de tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst t = $('Pedido de reserva').first().json.body?.turno ?? {};\nconst una = (v, max) => texto(v).replace(/\\s+/g, ' ').slice(0, max);\nconst turno = {\n  fecha: texto(t.fecha),\n  hora: texto(t.hora),\n  servicio: una(t.servicio, 120),\n  nombre: una(t.nombre, 120),\n  mail: texto(t.mail),\n  telefono: una(t.telefono, 40),\n  comentario: una(t.comentario, 500),\n};\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(turno.fecha) || !/^\\d{2}:\\d{2}$/.test(turno.hora) || !turno.nombre || !mailValido(turno.mail)) {\n  throw new Error('El pedido de reserva no trae fecha, hora, nombre y mail.');\n}\n\nconst inicio = enArgentinaMs(turno.fecha, turno.hora);\nconst fin = inicio + (Number(config.duracion) || 30) * 60000;\nif ($input.first().json.ocupados.some((o) => o.inicio < fin && inicio < o.fin)) return [{ json: { libre: false } }];\n\n/**\n * Se carga «como si lo escribiera el usuario» (así la fecha y la hora quedan\n * como fecha y hora): un texto que empiece con =, +, - o @ se tomaría como\n * fórmula, y el apóstrofo adelante lo deja como texto.\n */\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\n\n// La fila, siguiendo los títulos de la planilla. Si está vacía, primero los títulos del modelo.\nconst encabezados = ($('Leer los turnos').first().json.values?.[0] ?? []).map(texto);\nconst vacia = encabezados.every((e) => !e);\nconst titulos = vacia || encabezados.filter((e) => claveTurno(e)).length < 2 ? MODELO_TURNOS : encabezados;\nconst valores = {\n  fecha: turno.fecha,\n  hora: turno.hora,\n  cliente: turno.nombre,\n  mail: turno.mail,\n  // Con apóstrofo, para que el teléfono quede como texto y no como número.\n  telefono: turno.telefono ? `'${turno.telefono}` : '',\n  servicio: turno.servicio,\n  estado: 'Reservado',\n  comentario: turno.comentario,\n};\nconst fila = titulos.map((titulo) => sinFormula(valores[claveTurno(titulo)] ?? ''));\n\nconst conZona = (ms) => `${new Date(ms - 3 * 3600000).toISOString().slice(0, 19)}-03:00`;\nconst evento = {\n  summary: `${turno.servicio || 'Turno'}: ${turno.nombre}`,\n  description: [\n    'Reservado desde tu página de reservas.',\n    `Cliente: ${turno.nombre}`,\n    `Mail: ${turno.mail}`,\n    turno.telefono && `Teléfono: ${turno.telefono}`,\n    turno.comentario && `Comentario: ${turno.comentario}`,\n  ]\n    .filter(Boolean)\n    .join('\\n'),\n  start: { dateTime: conZona(inicio), timeZone: ZONA },\n  end: { dateTime: conZona(fin), timeZone: ZONA },\n};\n\nconst fecha = fechaLinda(turno.fecha);\nconst completar = (plantilla) =>\n  String(plantilla ?? '')\n    .replace(/\\{cliente\\}/g, turno.nombre.split(' ')[0])\n    .replace(/\\{fecha\\}/g, fecha)\n    .replace(/\\{hora\\}/g, turno.hora)\n    .replace(/\\{servicio\\}/g, turno.servicio || 'tu turno')\n    .replace(/\\{empresa\\}/g, config.empresa ?? '');\n\nreturn [\n  {\n    json: {\n      libre: true,\n      turno,\n      fecha,\n      hoja: $('Elegir la pestaña').first().json.hoja,\n      cuerpo: { values: vacia ? [MODELO_TURNOS, fila] : [fila] },\n      evento,\n      confirmacion: { para: turno.mail, asunto: completar(config.asunto), texto: completar(config.texto) },\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000011",
+      "name": "¿Está libre?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000011",
+              "leftValue": "={{ $json.libre }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000012",
+      "name": "Responder: ocupado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, motivo: 'ocupado' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000013",
+      "name": "Anotar el turno",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1') + ':append' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "USER_ENTERED"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000014",
+      "name": "Agendar en tu calendario",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Revisar el turno').first().json.evento) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "%%google.credencialCalendar%%",
+          "name": "Google Calendar"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000015",
+      "name": "Responder: reservado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, calendario: !$('Agendar en tu calendario').first().json.error }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000016",
+      "name": "Confirmar al cliente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3120,
+        -100
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Revisar el turno').first().json.confirmacion.para }}",
+        "subject": "={{ $('Revisar el turno').first().json.confirmacion.asunto }}",
+        "emailType": "text",
+        "message": "={{ $('Revisar el turno').first().json.confirmacion.texto }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000017",
+      "name": "Preparar el aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// El aviso para la empresa, con lo que pasó con el calendario y la confirmación\n// (los dos nodos siguen aunque fallen: el turno ya quedó en la planilla).\nconst r = $('Revisar el turno').first().json;\nconst t = r.turno;\nconst calendario = !$('Agendar en tu calendario').first().json.error;\nconst confirmo = !$('Confirmar al cliente').first().json.error;\n\nconst datos = [\n  `Día: ${r.fecha}`,\n  `Hora: ${t.hora}`,\n  t.servicio ? `Servicio: ${t.servicio}` : null,\n  `Mail: ${t.mail}`,\n  t.telefono ? `Teléfono: ${t.telefono}` : null,\n  t.comentario ? `Comentario: ${t.comentario}` : null,\n].filter(Boolean);\n\nconst texto = [\n  `${t.nombre} reservó un turno en tu página de reservas.`,\n  '',\n  ...datos,\n  '',\n  calendario\n    ? 'Ya está en tu planilla de turnos y en tu Google Calendar.'\n    : 'Ya está en tu planilla de turnos, pero no pudimos agregarlo a tu Google Calendar: agendalo a mano.',\n  confirmo ? 'Le mandamos la confirmación por mail.' : `No pudimos mandarle la confirmación: avisale vos (${t.mail}).`,\n].join('\\n');\n\nreturn [{ json: { calendario, confirmo, asunto: `Turno nuevo: ${t.nombre}, ${r.fecha} a las ${t.hora}`, texto } }];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000018",
+      "name": "Avisarte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3600,
+        -100
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.emailAviso }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $('Revisar el turno').first().json.turno.mail }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000019",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que queda en el Historial: el turno y, si algo falló, qué hay que hacer a mano.\nconst r = $('Revisar el turno').first().json;\nconst t = r.turno;\nconst { calendario, confirmo } = $('Preparar el aviso').first().json;\nconst avisado = !$('Avisarte').first().json.error;\n\nlet detalle = `Turno reservado: ${t.nombre}, ${r.fecha} a las ${t.hora}${t.servicio ? ` (${t.servicio})` : ''}. `;\ndetalle += calendario ? 'Anotado en tu planilla y en tu calendario.' : 'Anotado en tu planilla.';\nif (!calendario) detalle += ' No pudimos agregarlo a tu Google Calendar: agendalo a mano.';\nif (!confirmo) detalle += ` No pudimos mandarle la confirmación a ${t.mail}: avisale vos.`;\nif (!avisado) detalle += ' No pudimos mandarte el aviso por mail.';\n\nreturn [{ json: { resultado: calendario && confirmo && avisado ? 'ok' : 'error', detalle } }];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000020",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "¿Es una reserva?": {
+      "main": [
+        [
+          {
+            "node": "Revisar el turno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder los horarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Está libre?": {
+      "main": [
+        [
+          {
+            "node": "Anotar el turno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: ocupado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido de reserva": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla de turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla de turnos": {
+      "main": [
+        [
+          {
+            "node": "Elegir la pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer los turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer los turnos": {
+      "main": [
+        [
+          {
+            "node": "Leer tu calendario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tu calendario": {
+      "main": [
+        [
+          {
+            "node": "Horarios ocupados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horarios ocupados": {
+      "main": [
+        [
+          {
+            "node": "¿Es una reserva?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar el turno": {
+      "main": [
+        [
+          {
+            "node": "¿Está libre?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar el turno": {
+      "main": [
+        [
+          {
+            "node": "Agendar en tu calendario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agendar en tu calendario": {
+      "main": [
+        [
+          {
+            "node": "Responder: reservado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: reservado": {
+      "main": [
+        [
+          {
+            "node": "Confirmar al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar al cliente": {
+      "main": [
+        [
+          {
+            "node": "Preparar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar el aviso": {
+      "main": [
+        [
+          {
+            "node": "Avisarte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisarte": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

@@ -14,6 +14,7 @@ import pedidoResena from "@/n8n/templates/pedido-resena.json";
 import recordatorioCobros from "@/n8n/templates/recordatorio-cobros.json";
 import recordatorioTurnos from "@/n8n/templates/recordatorio-turnos.json";
 import reporteSemanalVentas from "@/n8n/templates/reporte-semanal-ventas.json";
+import reservaTurnos from "@/n8n/templates/reserva-turnos.json";
 import respuestasIAInstagram from "@/n8n/templates/respuestas-ia-instagram.json";
 import respuestasIAMensajes from "@/n8n/templates/respuestas-ia-mensajes.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
@@ -55,6 +56,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "aviso-venta-grande.json": avisoVentaGrande,
   "consultas-sin-compra.json": consultasSinCompra,
   "lista-clientes.json": listaClientes,
+  "reserva-turnos.json": reservaTurnos,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

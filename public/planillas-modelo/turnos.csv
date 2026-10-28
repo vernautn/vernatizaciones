@@ -1,4 +1,4 @@
-﻿Fecha,Hora,Cliente,Mail,Servicio,Estado
-2026-10-30,10:00,Ana López,ana.lopez@ejemplo.com,Corte y peinado,Confirmado
-2026-10-30,11:30,Juan Pérez,juan.perez@ejemplo.com,Color,
-2026-10-30,16:00,Lucía Fernández,lucia.fernandez@ejemplo.com,Corte,Cancelado
+﻿Fecha,Hora,Cliente,Mail,Teléfono,Servicio,Estado,Comentario
+2026-10-30,10:00,Ana López,ana.lopez@ejemplo.com,11 5555-0101,Corte y peinado,Confirmado,
+2026-10-30,11:30,Juan Pérez,juan.perez@ejemplo.com,,Color,,Primera vez
+2026-10-30,16:00,Lucía Fernández,lucia.fernandez@ejemplo.com,11 5555-0142,Corte,Cancelado,

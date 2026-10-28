@@ -101,7 +101,7 @@ export interface DatosWorkflow {
   creadaEl: string;
   empresa: string;
   /** Ids de las credenciales de Google de la empresa en n8n (null si no conectó). */
-  google: { sheets: string | null; gmail: string | null; drive: string | null };
+  google: { sheets: string | null; gmail: string | null; drive: string | null; calendar: string | null };
   /** Credencial de Mercado Pago de la empresa en n8n e id de su cuenta (null si no conectó). */
   mercadoPago: { credencial: string | null; cuenta: string | null };
   /** Credencial de WhatsApp de la empresa en n8n e identificador de su número. */
@@ -121,6 +121,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (datos.google.sheets) credenciales["google.credencialSheets"] = datos.google.sheets;
   if (datos.google.gmail) credenciales["google.credencialGmail"] = datos.google.gmail;
   if (datos.google.drive) credenciales["google.credencialDrive"] = datos.google.drive;
+  if (datos.google.calendar) credenciales["google.credencialCalendar"] = datos.google.calendar;
   if (datos.mercadoPago.credencial) credenciales["mercadopago.credencial"] = datos.mercadoPago.credencial;
   if (datos.whatsapp.credencial) credenciales["whatsapp.credencial"] = datos.whatsapp.credencial;
   if (datos.whatsapp.numeroId) credenciales["whatsapp.numeroId"] = datos.whatsapp.numeroId;
@@ -210,6 +211,23 @@ export async function borrarWorkflow(workflowId: string) {
  * tarda un momento en quedar registrado (responde 404).
  */
 export async function ejecutarAhora(automatizacionId: string, datos?: Record<string, unknown>) {
+  await llamarWebhook(automatizacionId, datos, 15_000);
+}
+
+/**
+ * Para los workflows que contestan (la página de reservas): llama al webhook
+ * con los datos, espera a que n8n responda y devuelve lo que respondió.
+ */
+export async function consultarMotor(automatizacionId: string, datos: Record<string, unknown>, esperaMs = 30_000) {
+  const respuesta = await llamarWebhook(automatizacionId, datos, esperaMs);
+  try {
+    return (await respuesta.json()) as unknown;
+  } catch (e) {
+    throw new ErrorMotor("n8n no respondió JSON", respuesta.status, { cause: e });
+  }
+}
+
+async function llamarWebhook(automatizacionId: string, datos: Record<string, unknown> | undefined, esperaMs: number) {
   const url = `${N8N_URL}/webhook/${rutaEjecutarAhora(automatizacionId)}`;
   for (let intento = 1; ; intento++) {
     let respuesta: Response;
@@ -217,14 +235,14 @@ export async function ejecutarAhora(automatizacionId: string, datos?: Record<str
       respuesta = await fetch(url, {
         method: "POST",
         ...(datos ? { headers: { "content-type": "application/json" }, body: JSON.stringify(datos) } : {}),
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(esperaMs),
       });
     } catch (e) {
       throw new ErrorMotor(`n8n no responde en ${N8N_URL}`, undefined, { cause: e });
     }
-    if (respuesta.ok) return;
+    if (respuesta.ok) return respuesta;
     if (respuesta.status !== 404 || intento === 10) {
-      throw new ErrorMotor(`n8n respondió ${respuesta.status} al ejecutar ahora`, respuesta.status);
+      throw new ErrorMotor(`n8n respondió ${respuesta.status} al webhook`, respuesta.status);
     }
     await esperar(500);
   }

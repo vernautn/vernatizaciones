@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 
-function urlFormulario(token: string) {
+/** La dirección de la web para los links públicos (formulario, página de reservas). */
+export function urlPublica(ruta: string) {
   const base =
     process.env.NEXT_PUBLIC_URL_APP ??
     (typeof window !== "undefined" ? window.location.origin : "");
-  return `${base}/api/formularios/${token}`;
+  return `${base}${ruta}`;
 }
+
+const urlFormulario = (token: string) => urlPublica(`/api/formularios/${token}`);
 
 // «sitio_web» es una trampa para robots: queda oculto y vacío (ver app/api/formularios).
 function snippet(url: string) {
@@ -23,7 +26,7 @@ function snippet(url: string) {
 </form>`;
 }
 
-function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
+export function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     try {

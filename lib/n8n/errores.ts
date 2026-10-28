@@ -125,6 +125,16 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos abrir tu planilla de contactos o la de ventas. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
     "Avisar al vendedor": `No pudimos mandarte la lista de consultas sin compra. ${VOLVER_A_CONECTAR}`,
   },
+  // Si fallan el calendario o los mails de un turno, lo anota la plantilla (el turno igual queda).
+  "reserva-turnos": {
+    "Leer la planilla de turnos":
+      "No pudimos abrir tu planilla de turnos, así que tu página de reservas no puede mostrar horarios. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.",
+    "Leer los turnos":
+      "No pudimos leer tu planilla de turnos, así que tu página de reservas no puede mostrar horarios. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.",
+    "Leer tu calendario": `No pudimos ver tu Google Calendar, así que tu página de reservas no puede mostrar horarios. Entrá a la configuración de «Reserva de turnos» y fijate si te pide «Dar permisos». ${VOLVER_A_CONECTAR}`,
+    "Anotar el turno":
+      "Un cliente quiso reservar un turno pero no pudimos anotarlo en tu planilla, así que no quedó reservado. Revisá que la cuenta de Google conectada pueda editarla.",
+  },
   "lista-clientes": {
     "Leer las planillas":
       "No pudimos abrir alguna de tus planillas (la de la lista de clientes, la de contactos o la de ventas). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
@@ -149,7 +159,7 @@ export type CuentaQueVence = "google" | "mercadopago";
 /** La cuenta que hay que volver a conectar, si el error es ese. */
 export function cuentaVencida(error: string): CuentaQueVence | null {
   const nombre = error.match(CREDENCIAL_VENCIDA)?.[1] ?? "";
-  if (/^(Google Sheets|Gmail|Google Drive) · /.test(nombre)) return "google";
+  if (/^(Google Sheets|Gmail|Google Drive|Google Calendar) · /.test(nombre)) return "google";
   if (nombre.startsWith("Mercado Pago · ")) return "mercadopago";
   return null;
 }
