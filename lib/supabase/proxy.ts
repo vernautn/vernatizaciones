@@ -44,9 +44,12 @@ export async function actualizarSesion(request: NextRequest) {
   const conSesion = Boolean(data?.claims);
   const ruta = request.nextUrl.pathname;
 
-  if (!conSesion && esPrivada(ruta)) {
+  // Sin sesión, las pantallas internas llevan a /ingresar. Con sesión, la
+  // página de inicio pública lleva al panel (el panel manda al onboarding si falta la empresa).
+  const destino = !conSesion && esPrivada(ruta) ? "/ingresar" : conSesion && ruta === "/" ? "/inicio" : null;
+  if (destino) {
     const url = request.nextUrl.clone();
-    url.pathname = "/ingresar";
+    url.pathname = destino;
     url.search = "";
     const redireccion = NextResponse.redirect(url);
     respuesta.cookies.getAll().forEach((c) => redireccion.cookies.set(c));

@@ -38,9 +38,9 @@ export function FormularioIngreso() {
     [],
   );
 
-  // Si ya hay sesión, no tiene sentido quedarse acá.
+  // Si ya hay sesión, no tiene sentido quedarse acá (el panel manda al onboarding si falta la empresa).
   useEffect(() => {
-    if (estado.cargado && estado.usuario && !enviando) router.replace("/");
+    if (estado.cargado && estado.usuario && !enviando) router.replace("/inicio");
   }, [estado.cargado, estado.usuario, enviando, router]);
 
   function cambiarModo(nuevo: Modo) {
@@ -128,6 +128,7 @@ export function FormularioIngreso() {
 
       <Suspense fallback={null}>
         <ErrorConfirmacion />
+        <ModoDelLink fijar={setModo} />
       </Suspense>
 
       {aviso && (
@@ -203,6 +204,15 @@ export function FormularioIngreso() {
       )}
     </Tarjeta>
   );
+}
+
+/** «Crear mi cuenta» de la página de inicio llega con ?crear: abre directo en «Crear cuenta». */
+function ModoDelLink({ fijar }: { fijar: (modo: Modo) => void }) {
+  const crear = useSearchParams().has("crear");
+  useEffect(() => {
+    if (crear) fijar("registrarse");
+  }, [crear, fijar]);
+  return null;
 }
 
 /** Si el link de confirmación vino vencido o roto, lo avisamos. */

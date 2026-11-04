@@ -245,7 +245,9 @@ Los horarios libres salen de la configuración (días, desde, hasta, duración, 
 
 ```
 app/                       pantallas (App Router)
-  ingresar/                login / registro
+  page.tsx                 página de inicio pública (con sesión, el proxy lleva a /inicio); robots.ts y sitemap.ts al lado
+  ingresar/                login / registro (?crear abre en «Crear cuenta»)
+  reservar/                página de reservas de cada empresa (pública, por token)
   onboarding/              los 3 pasos
   (panel)/                 pantallas internas con la barra lateral
     inicio/ automatizaciones/ activas/ conexiones/ historial/
@@ -253,6 +255,7 @@ app/                       pantallas (App Router)
   api/n8n/ejecuciones/     n8n registra acá cada ejecución (con secreto compartido)
   api/google/              ida y vuelta con la pantalla de permisos de Google
   api/formularios/         recibe el formulario de la web de cada empresa (público, por token)
+  api/reservas/            horarios libres y reservas de la página de reservas (público, por token)
   api/n8n/                 endpoints para n8n: ejecuciones, lo ya procesado, mensajes, contactos y sincronizar
   formulario-enviado/      el «¡Gracias por escribir!» que ve quien completa el formulario
 components/                componentes de la interfaz (ui/ son los genéricos)

@@ -7,6 +7,7 @@ import { History, House, LayoutGrid, LogOut, Plug, Zap, type LucideIcon } from "
 import { Logo } from "@/components/ui/logo";
 import { acciones, cantidadActivas, useEstado } from "@/lib/datos";
 import { cn } from "@/lib/cn";
+import { MARCA } from "@/lib/marca";
 
 const items: { href: string; nombre: string; Icono: LucideIcon; contador?: boolean }[] = [
   { href: "/inicio", nombre: "Inicio", Icono: House },
@@ -47,7 +48,7 @@ export function BarraLateral() {
         <Link
           href="/inicio"
           className="inline-flex min-h-11 items-center rounded-control"
-          aria-label="vernatizaciones, ir al inicio"
+          aria-label={`${MARCA}, ir al inicio`}
         >
           <Logo />
         </Link>

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { MARCA } from "@/lib/marca";
 
 /** Logo provisorio: marca geométrica + nombre. */
 export function Logo({ className }: { className?: string }) {
@@ -21,7 +22,7 @@ export function Logo({ className }: { className?: string }) {
         <circle cx="23" cy="10" r="2.2" fill="white" />
       </svg>
       <span className="font-titulo text-lg font-semibold tracking-tight">
-        vernatizaciones
+        {MARCA}
       </span>
     </span>
   );

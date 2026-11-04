@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import { ProveedorNotificaciones } from "@/components/ui/notificaciones";
+import { MARCA } from "@/lib/marca";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -16,9 +17,11 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  // Las URL de la metadata (canónica, Open Graph, sitemap) salen de la dirección pública de la web.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_URL_APP || "http://localhost:3000"),
   title: {
-    default: "vernatizaciones",
-    template: "%s · vernatizaciones",
+    default: MARCA,
+    template: `%s · ${MARCA}`,
   },
   description:
     "Automatizá las tareas repetitivas de tu empresa: elegí, probá y activá automatizaciones sin saber programar.",
