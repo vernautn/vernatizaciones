@@ -79,7 +79,7 @@ const PREGUNTAS = [
   {
     pregunta: "¿Dónde quedan mis datos?",
     respuesta:
-      "En tu cuenta de Google y en tus planillas, donde ya los tenés. Los permisos que nos das se guardan cifrados, y podés desconectar tu cuenta cuando quieras desde Conexiones.",
+      "Lo que cargan las automatizaciones queda en tus planillas de Google, donde ya trabajás. Nosotros guardamos solo lo que hace falta para que funcionen, como el Historial. Los permisos que nos das se guardan cifrados, y podés desconectar tu cuenta cuando quieras desde Conexiones.",
   },
 ];
 
