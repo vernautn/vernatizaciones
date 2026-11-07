@@ -46,7 +46,7 @@ export function PlanillaViva({ className }: { className?: string }) {
       <div
         role="img"
         aria-label="Ejemplo: la planilla de ventas de una panadería. Una venta de Ana López por $ 18.200, pagada con Mercado Pago, se agrega sola al final."
-        className="overflow-hidden rounded-tarjeta border border-borde bg-tarjeta text-[12px] shadow sm:text-[13px]-[0_24px_48px_-28px_rgb(14_110_88/0.35)]"
+        className="overflow-hidden rounded-tarjeta border border-borde bg-tarjeta text-[12px] shadow-[0_24px_48px_-28px_rgb(14_110_88/0.35)] sm:text-[13px]"
       >
         <div aria-hidden className="flex items-center gap-2 border-b border-borde px-4 py-3">
           <span className="size-2.5 rounded-full bg-borde" />
