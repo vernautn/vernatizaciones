@@ -61,7 +61,7 @@ nodos.push(
   si("¿Hay recordatorios para mandar?", 1440, "={{ $json.recordatorios.length > 0 }}"),
   codigoNodo("Un mail por recordatorio", 1680, "un-mail-por-recordatorio.js", false, { y: 0 }),
   nodo("Mandar los recordatorios", "n8n-nodes-base.gmail", 2.1, 1920,
-    mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
+    mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
     // Si falla uno, siguen los demás (y ese no se anota: se reintenta mañana).
     { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: 0 }),
   codigoNodo("Resultado de los envíos", 2160, "resultado-envios.js", false, { y: 0 }),

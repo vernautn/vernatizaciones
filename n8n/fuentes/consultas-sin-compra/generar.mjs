@@ -61,7 +61,7 @@ nodos.push(
   si("¿Escribirles?", 2400, `={{ ${nuevos("mails.length")} > 0 }}`, { y: -100 }),
   codigoNodo("Un mail por cliente", 2640, "un-mail-por-cliente.js", false, { y: -200 }),
   nodo("Mandar los mails", "n8n-nodes-base.gmail", 2.1, 2880,
-    mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
+    mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
     // Si falla uno, siguen los demás (el Historial lo cuenta).
     { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: -200 }),
   codigoNodo("Qué anotar", 3120, "que-anotar.js", false, { y: -100 }),

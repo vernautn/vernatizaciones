@@ -374,8 +374,7 @@
         "emailType": "text",
         "message": "={{ $('Datos del contacto').first().json.bienvenida }}",
         "options": {
-          "appendAttribution": false,
-          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+          "appendAttribution": false
         }
       },
       "retryOnFail": true,

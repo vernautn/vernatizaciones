@@ -443,8 +443,7 @@
         "emailType": "text",
         "message": "={{ $('Revisar el turno').first().json.confirmacion.texto }}",
         "options": {
-          "appendAttribution": false,
-          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+          "appendAttribution": false
         }
       },
       "retryOnFail": true,

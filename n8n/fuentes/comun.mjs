@@ -57,7 +57,12 @@ export const alWeb = (url, campos) => ({
   options: {},
 });
 
-/** Parámetros del nodo Gmail para mandar un mail de texto. */
+/**
+ * Parámetros del nodo Gmail para mandar un mail de texto. Sale con el nombre
+ * que tiene la cuenta de Gmail de la empresa: no usar «senderName», porque el
+ * nodo lee el perfil de Gmail para armarlo y eso exige un permiso de lectura
+ * (restringido) que la mayoría de las empresas no da (falla con 403).
+ */
 export const mail = (para, asunto, texto, opciones = {}) => ({
   resource: "message",
   operation: "send",
@@ -140,6 +145,8 @@ export function revisar(nodos, connections) {
   // Ninguna expresión puede llevar una marca %%…%% (ver lib/n8n/plantillas.ts).
   for (const x of nodos) {
     if (/"=[^"]*%%/.test(JSON.stringify(x.parameters))) throw new Error(`Marca dentro de una expresión en «${x.name}»`);
+    // Ver mail(): con solo «enviar mails», el nombre de remitente hace fallar el envío.
+    if (x.parameters?.options?.senderName) throw new Error(`«${x.name}» usa senderName (ver mail() en comun.mjs)`);
   }
   const nombres = new Set(nodos.map((x) => x.name));
   if (nombres.size !== nodos.length) throw new Error("Hay dos nodos con el mismo nombre");
@@ -221,8 +228,7 @@ export function escribirPlantilla(destino, name, nodos, connections) {
  * Para las automatizaciones que escriben a clientes: después de «A quiénes
  * escribirles» (un item con candidatos: [{ clave, para, asunto, texto, nombre }]
  * e ids: las claves separadas por comas), se descartan los que ya se mandaron
- * (/api/n8n/nuevos), sale un mail por cliente con el nombre de la empresa como
- * remitente y se junta el resultado. El código compartido está en
+ * (/api/n8n/nuevos), sale un mail por cliente y se junta el resultado. El código compartido está en
  * n8n/fuentes/mails-a-clientes. Devuelve los nodos y sus conexiones; el «no» del
  * IF y «Resultado de los envíos» siguen hacia `despues`.
  */
@@ -237,7 +243,7 @@ export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
       { ...reintentar, y: 0 }),
     codigoNodo("Un mail por cliente", x + 480, "../mails-a-clientes/un-mail-por-cliente.js", false, { y: 0 }),
     nodo("Mandar los mails", "n8n-nodes-base.gmail", 2.1, x + 720,
-      mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
+      mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
       // Si falla uno, siguen los demás (y ese se reintenta en la vuelta siguiente).
       { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: 0 }),
     codigoNodo("Resultado de los envíos", x + 960, "../mails-a-clientes/resultado-envios.js", false, { y: 0 }),

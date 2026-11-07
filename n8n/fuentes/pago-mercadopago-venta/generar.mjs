@@ -138,7 +138,7 @@ nodos.push(
   si("¿Mandar el comprobante?", 960, "={{ $('Armar la fila').item.json.mandar }}"),
   nodo("Mandar el comprobante", "n8n-nodes-base.gmail", 2.1, 1200,
     mail("={{ $('Armar la fila').item.json.comprobante.para }}", "={{ $('Armar la fila').item.json.comprobante.asunto }}",
-      "={{ $('Armar la fila').item.json.comprobante.texto }}", { senderName: `={{ ${config("empresa")} }}` }),
+      "={{ $('Armar la fila').item.json.comprobante.texto }}"),
     // Si falla, la venta igual quedó cargada: se avisa en el Historial.
     { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: 600 }),
   codigoNodo("Armar el detalle", 1440, "armar-detalle.js", true),

@@ -99,9 +99,7 @@ nodos.push(
     { ...reintentar, ...sigue, credentials: cred.calendar }),
   responder("Responder: reservado", 2880, "{ ok: true, calendario: !$('Agendar en tu calendario').first().json.error }"),
   nodo("Confirmar al cliente", "n8n-nodes-base.gmail", 2.1, 3120,
-    mail(`={{ ${revisado("confirmacion.para")} }}`, `={{ ${revisado("confirmacion.asunto")} }}`, `={{ ${revisado("confirmacion.texto")} }}`, {
-      senderName: `={{ ${config("empresa")} }}`,
-    }),
+    mail(`={{ ${revisado("confirmacion.para")} }}`, `={{ ${revisado("confirmacion.asunto")} }}`, `={{ ${revisado("confirmacion.texto")} }}`),
     { ...reintentar, ...sigue, credentials: cred.gmail }),
   codigoNodo("Preparar el aviso", 3360, "preparar-aviso.js"),
   nodo("Avisarte", "n8n-nodes-base.gmail", 2.1, 3600,

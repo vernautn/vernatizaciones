@@ -266,8 +266,7 @@
         "emailType": "text",
         "message": "={{ $json.texto }}",
         "options": {
-          "appendAttribution": false,
-          "senderName": "={{ $('Datos de la configuración').first().json.empresa }}"
+          "appendAttribution": false
         }
       },
       "retryOnFail": true,

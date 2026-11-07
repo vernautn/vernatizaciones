@@ -75,9 +75,7 @@ nodos.push(
     { ...reintentar, ...sigueSiFalla, credentials: cred.sheets }),
   codigoNodo("La planilla falló", 2640, "planilla-fallo.js", false, { y: 300 }),
   nodo("Mandar la bienvenida", "n8n-nodes-base.gmail", 2.1, 2880,
-    mail(`={{ ${contacto("email")} }}`, `={{ ${contacto("asuntoBienvenida")} }}`, `={{ ${contacto("bienvenida")} }}`, {
-      senderName: `={{ ${config("empresa")} }}`,
-    }),
+    mail(`={{ ${contacto("email")} }}`, `={{ ${contacto("asuntoBienvenida")} }}`, `={{ ${contacto("bienvenida")} }}`),
     { ...reintentar, credentials: cred.gmail }),
   codigoNodo("Qué anotar", 3120, "que-anotar.js"),
 );
