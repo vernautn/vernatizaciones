@@ -1,0 +1,207 @@
+# Etapa 6b: ampliación del catálogo
+
+Pedido del usuario (2026-11-07): ampliar el catálogo con un roadmap de 99 funcionalidades, organizado en nueve áreas y desarrollado en siete módulos, sin rehacer nada de lo que ya funciona. Cada módulo se cierra con su versión (`version-6.1` … `version-6.7`) y espera la autorización del usuario antes del siguiente.
+
+| Módulo | Área | Versión |
+|---|---|---|
+| 1 | Seguridad y monitoreo | 6.1 |
+| 2 | Finanzas y pagos (Mercado Pago) | 6.2 |
+| 3 | Ventas y CRM | 6.3 |
+| 4 | Pedidos, logística y stock | 6.4 |
+| 5 | Atención al cliente y turnos | 6.5 |
+| 6 | Marketing y adquisición de clientes | 6.6 |
+| 7 | Administración, dirección y personal | 6.7 |
+
+## Cómo está armado lo que ya existe
+
+- **Catálogo**: `lib/catalogo/automatizaciones.ts` (una entrada por automatización: área, textos, campos de configuración, simulación de «Probar», permisos que necesita). La configuración, la simulación y las tarjetas se arman solas desde ahí.
+- **Ejecución**: cada automatización activa es un workflow de n8n armado desde su plantilla (`n8n/templates`, generada desde `n8n/fuentes/<automatización>/`, con pruebas en `probar.mjs`). La web los crea, publica y despublica por la API de n8n.
+- **Datos**: Supabase con RLS (`automatizaciones_activas`, `ejecuciones`, `conexiones`, `elementos_vistos`, `mensajes`, `avisos`). Lo que procesan las automatizaciones queda en las planillas de la empresa.
+- **Errores**: un workflow compartido avisa cada falla a `/api/n8n/ejecuciones`, que la traduce a un mensaje claro (`lib/n8n/errores.ts`); lo ya procesado se marca en `elementos_vistos` para no repetir.
+- **Integraciones**: Google (Sheets, Gmail, Drive, Calendar), Mercado Pago (OAuth, búsqueda de pagos), WhatsApp Cloud API e Instagram (webhook de Meta), Gemini (IA), formulario web y página de reservas propios.
+
+## Las 19 automatizaciones que ya existen
+
+Área nueva = cómo quedan ordenadas en las nueve áreas. «De punta a punta» = probada con cuentas y planillas reales.
+
+| Automatización | Área nueva | Estado |
+|---|---|---|
+| Seguimiento de clientes nuevos (con IA y tarea) | Ventas y CRM | De punta a punta |
+| Consultas que no terminaron en compra | Ventas y CRM | De punta a punta |
+| Clientes que dejaron de comprar | Ventas y CRM | De punta a punta |
+| Lista de clientes al día | Ventas y CRM | De punta a punta |
+| Pago de Mercado Pago → venta registrada | Finanzas y pagos | De punta a punta (cuentas de prueba de MP); tareas sin probar con un pago real |
+| Recordatorio de cobros | Finanzas y pagos | De punta a punta |
+| Resumen mensual de Mercado Pago | Finanzas y pagos | De punta a punta |
+| Aviso de venta grande | Finanzas y pagos | Probada automáticamente (falta un pago de prueba) |
+| Facturas recibidas a planilla | Administración y proveedores | De punta a punta |
+| Vencimientos a proveedores | Administración y proveedores | De punta a punta |
+| Alerta de stock bajo | Pedidos, logística y stock | De punta a punta |
+| Respuestas automáticas con IA por WhatsApp | Atención al cliente y turnos | Probada con mensajes simulados (falta Meta) |
+| Respuestas automáticas con IA por Instagram | Atención al cliente y turnos | Probada con mensajes simulados (falta Meta) |
+| Reserva de turnos | Atención al cliente y turnos | De punta a punta |
+| Recordatorio de turnos | Atención al cliente y turnos | De punta a punta |
+| Saludo de cumpleaños | Marketing y adquisición | De punta a punta |
+| Pedido de reseña | Marketing y adquisición | De punta a punta |
+| Resumen diario del negocio | Dirección y análisis | De punta a punta |
+| Reporte semanal de ventas con IA | Dirección y análisis | De punta a punta |
+
+## Matriz de las 99 funcionalidades
+
+Estados: **Funcional** (existente y funcional) · **Incompleta** (existe una parte) · **Pendiente** (por desarrollar) · **Credenciales** (necesita una cuenta o un acceso que hoy no tenemos) · **Validación externa** (necesita la aprobación o la configuración de un tercero, como Meta o Google) · **No va sola** (no corresponde como automatización independiente: es parte de otra o de la plataforma).
+
+### Ventas y CRM (módulo 3)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 1 | Clasificación de prospectos con IA | Incompleta | Seguimiento con IA clasifica consultas del formulario (tipo, prioridad, resumen). Falta para WhatsApp e Instagram y un puntaje. |
+| 2 | Asignación inteligente de vendedores | Pendiente | Hoy el aviso va a un solo mail. |
+| 3 | Centralización de prospectos de todos los canales | Incompleta | Lista de clientes junta formulario, ventas, WhatsApp e Instagram. Falta separar prospectos de clientes. |
+| 4 | Detección y unificación de duplicados | Incompleta | Lista de clientes unifica por mail, teléfono o Instagram. Falta revisar planillas existentes. |
+| 5 | Recuperación de formularios incompletos | Pendiente | Necesita capturar el formulario a medio llenar en la web de la empresa (script propio). |
+| 6 | Generación automática de presupuestos | Pendiente | IA + planilla de precios. |
+| 7 | Seguimiento de presupuestos enviados | Pendiente | Depende de 6. |
+| 8 | Aprobación y firma de presupuestos | Pendiente / Credenciales | Aprobación con link propio; firma con validez legal necesita un proveedor de firma electrónica. |
+| 9 | Recuperación de carritos abandonados | Credenciales | Necesita la tienda online (Tiendanube, WooCommerce, Shopify). |
+| 10 | Recuperación de links de pago abandonados | Pendiente | Mercado Pago no avisa el abandono: hay que crear los links desde la app y revisar cuáles no se pagaron. |
+| 11 | Venta cruzada inteligente | Pendiente | IA sobre la planilla de ventas. |
+| 12 | Recordatorios de recompra | Incompleta | Clientes que dejaron de comprar avisa por días sin comprar. Falta por producto o ciclo. |
+| 13 | Clientes con riesgo de abandono | Incompleta | Ídem 12. Falta usar la frecuencia de cada cliente. |
+| 14 | Programa de referidos | Pendiente | |
+
+### Finanzas y pagos (módulo 2)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 15 | Recuperación de pagos rechazados | Pendiente | Búsqueda de pagos rechazados en Mercado Pago (ya tenemos la búsqueda) y mail al cliente. |
+| 16 | Seguimiento de pagos pendientes | Pendiente | Pagos `pending` / `in_process`. |
+| 17 | Detección de pagos duplicados | Pendiente | Mismo pagador y monto en poco tiempo. |
+| 18 | Conciliación de Mercado Pago | Incompleta | Cada pago se carga como venta. Falta cruzar con lo acreditado (reportes de liquidación). |
+| 19 | Solicitudes de devolución | Pendiente | Con aprobación humana antes de devolver. |
+| 20 | Seguimiento de reembolsos | Pendiente | Reembolsos totales y parciales de los pagos. |
+| 21 | Contracargos | Pendiente / Validación externa | API de contracargos de Mercado Pago; los avisos al instante necesitan webhooks con dominio público (etapa 7). |
+| 22 | Alertas de posibles fraudes | Pendiente | Mercado Pago no da un puntaje de fraude: se hace con reglas (montos, rechazos, contracargos). |
+| 23 | Gestión de suscripciones | Pendiente | Suscripciones de Mercado Pago (`preapproval`). |
+| 24 | Suscripciones con problemas de cobro | Pendiente | Depende de 23. |
+| 25 | Facturación automática después del pago | Credenciales | Factura electrónica de ARCA (certificado digital) o un sistema de facturación con API. |
+| 26 | Control de comisiones | Incompleta | Resumen mensual de Mercado Pago calcula comisiones y neto. Falta seguimiento por medio de pago. |
+| 27 | Proyección de dinero por cobrar | Pendiente | Fechas de acreditación de Mercado Pago + cobros pendientes. |
+
+### Administración y proveedores (módulo 7)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 28 | Clasificación automática de gastos | Incompleta | Facturas lee proveedor y monto con IA. Falta la categoría del gasto. |
+| 29 | Facturas duplicadas | Incompleta | No se procesa dos veces el mismo mail. Falta detectar la misma factura llegada dos veces. |
+| 30 | Facturas contra órdenes de compra | Pendiente | Necesita una planilla de órdenes de compra. |
+| 31 | Aprobación de pagos a proveedores | Pendiente | Aprobación humana. |
+| 32 | Registro de comprobantes de pago | Pendiente | |
+| 33 | Seguimiento de cuentas por cobrar | Funcional | Recordatorio de cobros. |
+| 34 | Presupuestos por departamento | Pendiente | |
+| 35 | Contratos y documentación | Pendiente | Parecida a Vencimientos a proveedores. |
+| 36 | Cambios de precios de proveedores | Pendiente | Comparar precios en las facturas. |
+
+### Pedidos, logística y stock (módulo 4)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 37 | Gestión de pedidos después de una compra | Incompleta | Pago de Mercado Pago anota la venta y la tarea de preparar o entregar. |
+| 38 | Preparación de pedidos | Incompleta | Ídem 37. Falta la hoja de preparación. |
+| 39 | Etiquetas de envío | Credenciales | Mercado Envíos, Andreani, OCA o Correo Argentino. |
+| 40 | Seguimiento de envíos | Credenciales | Ídem 39. |
+| 41 | Entregas demoradas | Credenciales | Depende de 40. |
+| 42 | Entregas fallidas | Credenciales | Depende de 40. |
+| 43 | Cambios y devoluciones | Pendiente | |
+| 44 | Garantías | Pendiente | |
+| 45 | Inventario multicanal | Credenciales | Tienda online o Mercado Libre. |
+| 46 | Predicción de demanda | Pendiente | Ventas históricas de la planilla. |
+| 47 | Órdenes de compra automáticas | Incompleta | Alerta de stock agrupa lo que falta por proveedor. Falta armar la orden. |
+| 48 | Seguimiento de órdenes a proveedores | Pendiente | Depende de 47. |
+| 49 | Vencimientos de productos | Pendiente | Parecida a Alerta de stock. |
+| 50 | Diferencias de inventario | Pendiente | |
+| 51 | Rentabilidad por producto | Pendiente | Se une con 83. |
+
+### Atención al cliente y turnos (módulo 5)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 52 | Bandeja de entrada unificada | Incompleta / Validación externa | Los mensajes de WhatsApp e Instagram ya se guardan. Falta verlos en el panel; con cuentas reales falta Meta. |
+| 53 | Clasificación de consultas | Incompleta | En el formulario (Seguimiento con IA). Falta en los mensajes. |
+| 54 | Respuestas con información actualizada | Incompleta / Validación externa | Las Respuestas con IA usan la información cargada en la configuración. Falta leerla de una planilla; falta Meta. |
+| 55 | Derivación a un humano | Validación externa | Implementada y probada con mensajes simulados. |
+| 56 | Clientes insatisfechos | Incompleta | Seguimiento con IA detecta reclamos urgentes. Falta en mensajes. |
+| 57 | Tiempos de respuesta | Pendiente | Los mensajes tienen fecha; falta medir. |
+| 58 | Reclamos abiertos | Pendiente | |
+| 59 | Confirmación de turnos | Funcional | Reserva de turnos confirma por mail. |
+| 60 | Reprogramación de turnos | Pendiente | Link para cambiar o cancelar desde la confirmación. |
+| 61 | Lista de espera | Pendiente | |
+| 62 | Prevención de ausencias | Incompleta | Recordatorio de turnos. Falta pedir confirmación. |
+| 63 | Seguimiento posterior al servicio | Incompleta | Pedido de reseña (después de una venta). Falta después de un turno. |
+| 64 | Servicios periódicos | Pendiente | |
+
+### Marketing y adquisición de clientes (módulo 6)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 65 | Atribución de campañas | Credenciales | Meta Ads o Google Ads; se puede empezar guardando el origen (UTM) en el formulario. |
+| 66 | Segmentación de clientes | Incompleta | Lista de clientes tiene compras, total y última compra. Faltan los segmentos. |
+| 67 | Campañas por comportamiento | Pendiente | Con cuidado de no mandar mails no deseados. |
+| 68 | Marketing por etapas del ciclo de vida | Incompleta | Bienvenida, reseña, cumpleaños e inactivos existen por separado. |
+| 69 | Reseñas negativas | Credenciales / Validación externa | API de Google Business Profile (Google aprueba el acceso). |
+| 70 | Respuestas sugeridas a reseñas | Credenciales / Validación externa | Ídem 69. |
+| 71 | Contenido para redes con IA | Pendiente | Gemini; publicar necesita Meta. |
+| 72 | Calendario de publicaciones | Validación externa | Publicación de contenido de Instagram (Meta). |
+| 73 | Interesados desde redes | Incompleta / Credenciales | Mensajes de Instagram y WhatsApp; los anuncios de clientes potenciales de Meta necesitan acceso. |
+| 74 | Resultados publicitarios | Credenciales | Meta Ads o Google Ads. |
+| 75 | Fidelización y recompensas | Pendiente | |
+
+### Dirección y análisis del negocio (módulo 7)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 76 | Panel de indicadores | Incompleta | Resumen diario y Reporte semanal por mail; Inicio muestra las automatizaciones. Falta un panel con números del negocio. |
+| 77 | Anomalías en ventas | Pendiente | Reporte semanal compara semanas; falta la alerta. |
+| 78 | Objetivos contra resultados | Pendiente | |
+| 79 | Predicción de ventas | Pendiente | |
+| 80 | Rentabilidad real | Pendiente | Ventas, gastos (Facturas) y comisiones (Mercado Pago) ya están en planillas. |
+| 81 | Clientes por rentabilidad | Pendiente | |
+| 82 | Retención | Pendiente | |
+| 83 | Productos poco rentables | No va sola | Es parte de 51. |
+| 84 | Necesidades de personal | No va sola | Sale de la demanda (46) y los turnos; queda para después. |
+
+### Personal y organización interna (módulo 7)
+
+| # | Funcionalidad | Estado | Qué hay / qué falta |
+|---|---|---|---|
+| 85 | Incorporación de empleados | Pendiente / Credenciales | Lista de pasos y mails; crear cuentas de Google Workspace necesita un administrador. |
+| 86 | Bajas de empleados | Pendiente / Credenciales | Ídem 85. |
+| 87 | Asignación de tareas | Incompleta | Las automatizaciones anotan tareas en la planilla de pendientes. Falta el responsable. |
+| 88 | Tareas vencidas | Incompleta | El Resumen diario muestra los pendientes vencidos. Falta el aviso al responsable. |
+| 89 | Disponibilidad del personal | Pendiente | |
+| 90 | Recordatorios de capacitaciones | Pendiente | Parecida a Vencimientos a proveedores. |
+
+### Seguridad y monitoreo (módulo 1)
+
+| # | Funcionalidad | Estado antes del módulo 1 | Qué había / qué faltaba |
+|---|---|---|---|
+| 91 | Monitor general | Incompleta | Activas (estado y última ejecución), Historial e Inicio (ejecuciones de 7 días). Faltaba ver la salud: atrasadas, fallas por automatización, conexiones. |
+| 92 | Alertas de automatizaciones fallidas | Incompleta | Historial y el aviso de cuenta desconectada. Faltaba avisar por mail. |
+| 93 | Reintentos automáticos | Incompleta | Cada paso reintenta 3 veces; las que revisan cada pocos minutos lo vuelven a intentar solas. Faltaba reintentar las de horario (diarias, semanales). |
+| 94 | Eventos no procesados | Pendiente | Si n8n no respondía, el formulario o el mensaje se perdían; si la web estaba apagada, la ejecución no quedaba en el Historial ni se marcaba lo procesado (riesgo de duplicados). |
+| 95 | Registro de actividad | Pendiente | |
+| 96 | Credenciales y conexiones | Incompleta | Se detecta la cuenta desconectada cuando falla. Faltaba ver la salud de cada conexión. |
+| 97 | Calidad de datos | Incompleta | Cada automatización revisa sus columnas al correr. Faltaba una revisión preventiva. |
+| 98 | Copias de seguridad | Pendiente | Planillas de la empresa (se puede con los permisos actuales) y de la plataforma (Supabase y n8n; en producción, etapa 7). |
+| 99 | Pruebas de recuperación | Pendiente | |
+
+## Dependencias entre módulos
+
+- Las alertas, los reintentos y el monitor (módulo 1) los usan todas las demás: van primero.
+- Finanzas (módulo 2) reutiliza la búsqueda de pagos de Mercado Pago; contracargos y avisos al instante necesitan webhooks de Mercado Pago con dominio público (etapa 7).
+- Ventas (módulo 3) y Marketing (módulo 6) usan Lista de clientes y Seguimiento con IA.
+- Atención (módulo 5) con cuentas reales depende de Meta (etapa 7).
+- Logística (módulo 4): etiquetas y seguimiento de envíos necesitan la cuenta del transportista.
+
+## Módulo 1: Seguridad y monitoreo
+
+(Se completa al cerrar el módulo.)

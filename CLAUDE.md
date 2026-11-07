@@ -28,6 +28,7 @@ Stack: Next.js (App Router) + TypeScript + Tailwind v4 · Supabase (auth + base 
 4. Las otras tres automatizaciones reales.
 5. Las de «Próximamente»: Pago de Mercado Pago → venta registrada (prioridad: es el fuerte del producto), Alerta de stock bajo y Respuestas con IA por WhatsApp e Instagram.
 6. Lista para clientes: **más automatizaciones en el catálogo** (pedido del usuario), «Probar ahora», aviso de Google desconectado, «Reserva de turnos» (adelantada de la etapa 7, pedido del usuario), página de inicio, Privacidad y Términos, nombre definitivo.
+6b. Ampliación del catálogo (pedido del usuario, 2026-11-07): roadmap de 99 funcionalidades en nueve áreas, en 7 módulos (1 Seguridad y monitoreo, 2 Finanzas y Mercado Pago, 3 Ventas y CRM, 4 Pedidos y stock, 5 Atención y turnos, 6 Marketing, 7 Administración, dirección y personal). Matriz y estado en `docs/ampliacion-catalogo.md`. Cada módulo se cierra con «Versión 6.N», tag `version-6.N` y CHANGELOG, y **espera la autorización del usuario antes del siguiente**. Regla del usuario: ampliar lo que existe (mismo catálogo, mismas pantallas, mismo motor), sin rehacer ni duplicar; distinguir implementada, probada automáticamente, probada con integración real y probada de punta a punta.
 7. Puesta en producción: servidor, dominio, verificación de Google (y la auditoría de Gmail), Meta (incluye lo que quedó de la etapa 5: crear la app de Meta y probar WhatsApp e Instagram con cuentas reales).
 
 ## Computadoras
