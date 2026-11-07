@@ -110,8 +110,17 @@ interface BaseCatalogo {
   usaHerramientas: HerramientaEmpresa[];
 }
 
+/** Cada cuánto corre sola una automatización (tiene que coincidir con su plantilla). */
+export type Frecuencia = "minutos" | "hora" | "dia" | "semana" | "mes";
+
 export interface AutomatizacionCatalogo extends BaseCatalogo {
   slug: SlugAutomatizacion;
+  /**
+   * Cada cuánto corre sola: el monitor la usa para avisar si está atrasada y
+   * los reintentos automáticos, para saber si conviene volver a correrla. Sin
+   * valor: corre cuando llega algo (un formulario, un mensaje, una reserva).
+   */
+  frecuencia?: Frecuencia;
   requiereGoogle: boolean;
   /** Necesita la cuenta de Mercado Pago de la empresa conectada. */
   requiereMercadoPago?: boolean;

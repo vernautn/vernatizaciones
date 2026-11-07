@@ -143,6 +143,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "facturas-a-planilla",
     area: "administracion",
+    frecuencia: "minutos",
     icono: "factura",
     titulo: "Facturas recibidas a planilla",
     beneficio: "Tus gastos cargados y ordenados sin tipear nada.",
@@ -239,6 +240,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "recordatorio-cobros",
     area: "finanzas",
+    frecuencia: "dia",
     icono: "campana",
     titulo: "Recordatorio de cobros",
     beneficio: "Cobrá a tiempo sin tener que perseguir a nadie.",
@@ -363,6 +365,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "resumen-diario",
     area: "gestion",
+    frecuencia: "dia",
     icono: "grafico",
     titulo: "Resumen diario del negocio",
     beneficio: "Sabé cómo te fue hoy sin abrir ninguna planilla.",
@@ -461,6 +464,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "pago-mercadopago-venta",
     area: "finanzas",
+    frecuencia: "minutos",
     icono: "billetera",
     titulo: "Pago de Mercado Pago → venta registrada",
     beneficio: "Cada cobro queda anotado como venta, sin cargarlo a mano.",
@@ -533,6 +537,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "alerta-stock-bajo",
     area: "stock",
+    frecuencia: "dia",
     icono: "stock",
     titulo: "Alerta de stock bajo",
     beneficio: "Reponé antes de quedarte sin mercadería.",
@@ -735,6 +740,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "saludo-cumpleanos",
     area: "marketing",
+    frecuencia: "dia",
     icono: "regalo",
     titulo: "Saludo de cumpleaños",
     beneficio: "Tus clientes se sienten recordados, sin que tengas que acordarte vos.",
@@ -794,6 +800,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "pedido-resena",
     area: "marketing",
+    frecuencia: "dia",
     icono: "estrella",
     titulo: "Pedido de reseña",
     beneficio: "Más reseñas en Google, sin tener que pedirlas una por una.",
@@ -870,6 +877,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "recordatorio-turnos",
     area: "atencion",
+    frecuencia: "dia",
     icono: "calendario",
     titulo: "Recordatorio de turnos",
     beneficio: "Menos clientes que se olvidan del turno.",
@@ -938,6 +946,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "clientes-inactivos",
     area: "ventas",
+    frecuencia: "semana",
     icono: "usuario-ausente",
     titulo: "Clientes que dejaron de comprar",
     beneficio: "Recuperá clientes antes de perderlos.",
@@ -1019,6 +1028,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "vencimientos-proveedores",
     area: "administracion",
+    frecuencia: "dia",
     icono: "vencimiento",
     titulo: "Vencimientos a proveedores",
     beneficio: "Pagá a tiempo y sin recargos.",
@@ -1081,6 +1091,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "reporte-semanal-ventas",
     area: "gestion",
+    frecuencia: "semana",
     icono: "reporte",
     titulo: "Reporte semanal de ventas con IA",
     beneficio: "Cada lunes, cómo te fue la semana en un mail.",
@@ -1134,6 +1145,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "resumen-mensual-mercadopago",
     area: "finanzas",
+    frecuencia: "mes",
     icono: "resumen",
     titulo: "Resumen mensual de Mercado Pago",
     beneficio: "Cuánto cobraste y cuánto se quedó Mercado Pago, sin hacer cuentas.",
@@ -1177,6 +1189,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "aviso-venta-grande",
     area: "finanzas",
+    frecuencia: "minutos",
     icono: "venta-grande",
     titulo: "Aviso de venta grande",
     beneficio: "Enterate al instante cuando entra una venta importante.",
@@ -1227,6 +1240,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "consultas-sin-compra",
     area: "ventas",
+    frecuencia: "dia",
     icono: "seguimiento",
     titulo: "Consultas que no terminaron en compra",
     beneficio: "Volvé a contactar a quien te consultó y no compró, antes de que se enfríe.",
@@ -1319,6 +1333,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "lista-clientes",
     area: "ventas",
+    frecuencia: "hora",
     icono: "lista-clientes",
     titulo: "Lista de clientes al día",
     beneficio: "Todos tus clientes en una sola planilla, sin cargarlos a mano.",

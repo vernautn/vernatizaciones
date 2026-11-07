@@ -65,6 +65,10 @@ export type Database = {
           tipo: string;
           token_formulario: string | null;
           ultima_ejecucion_el: string | null;
+          ultima_vuelta_el: string | null;
+          ultima_vuelta_ok: boolean | null;
+          reintento_el: string | null;
+          reintentos_seguidos: number;
         };
         Insert: {
           actualizada_el?: string;
@@ -77,6 +81,10 @@ export type Database = {
           tipo: string;
           token_formulario?: string | null;
           ultima_ejecucion_el?: string | null;
+          ultima_vuelta_el?: string | null;
+          ultima_vuelta_ok?: boolean | null;
+          reintento_el?: string | null;
+          reintentos_seguidos?: number;
         };
         Update: {
           actualizada_el?: string;
@@ -89,6 +97,10 @@ export type Database = {
           tipo?: string;
           token_formulario?: string | null;
           ultima_ejecucion_el?: string | null;
+          ultima_vuelta_el?: string | null;
+          ultima_vuelta_ok?: boolean | null;
+          reintento_el?: string | null;
+          reintentos_seguidos?: number;
         };
         Relationships: [
           {
@@ -241,6 +253,45 @@ export type Database = {
           },
         ];
       };
+      eventos_pendientes: {
+        Row: {
+          automatizacion_id: string;
+          creado_el: string;
+          datos: Json;
+          empresa_id: string;
+          estado: string;
+          id: string;
+          intentos: number;
+          origen: string;
+          proximo_el: string;
+          ultimo_error: string | null;
+        };
+        Insert: {
+          automatizacion_id: string;
+          creado_el?: string;
+          datos: Json;
+          empresa_id: string;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          origen: string;
+          proximo_el?: string;
+          ultimo_error?: string | null;
+        };
+        Update: {
+          automatizacion_id?: string;
+          creado_el?: string;
+          datos?: Json;
+          empresa_id?: string;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          origen?: string;
+          proximo_el?: string;
+          ultimo_error?: string | null;
+        };
+        Relationships: [];
+      };
       empresas: {
         Row: {
           creada_el: string;
@@ -263,6 +314,12 @@ export type Database = {
           nombre?: string;
           rubro?: string;
         };
+        Relationships: [];
+      };
+      mantenimiento: {
+        Row: { actualizado_el: string; clave: string; valor: string };
+        Insert: { actualizado_el?: string; clave: string; valor: string };
+        Update: { actualizado_el?: string; clave?: string; valor?: string };
         Relationships: [];
       };
       mensajes: {
