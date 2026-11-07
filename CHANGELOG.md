@@ -1,5 +1,18 @@
 # Cambios
 
+## Versión 6 — 2026-11-07 — PC escritorio
+
+Etapa 6: lista para clientes. Nombre definitivo: **vernatizaciones**.
+
+- **Más automatizaciones** (pedido del usuario): el catálogo pasó de 8 a 19. Nuevas: Saludo de cumpleaños, Pedido de reseña, Recordatorio de turnos, Clientes que dejaron de comprar, Vencimientos a proveedores, Reporte semanal de ventas con IA, Resumen mensual de Mercado Pago, Aviso de venta grande, Consultas que no terminaron en compra, Lista de clientes al día y Reserva de turnos. Además: tareas automáticas en la planilla de pendientes, Seguimiento con análisis de IA y aviso de conversaciones nuevas en las Respuestas con IA. Todas con pruebas de su código y validadas en n8n.
+- **Reserva de turnos** (salió de «Próximamente»): cada empresa tiene una página pública de reservas donde sus clientes eligen servicio, día y un horario libre (según su horario, su planilla de turnos y su Google Calendar). Al reservar se anota en la planilla y en el calendario, le llega la confirmación al cliente y el aviso a la empresa. Nuevo permiso de Google: Calendar. **Probada de punta a punta con Google real.**
+- **«Probar ahora»** en Activas: ejecuta la automatización en el momento con la configuración real (con confirmación) y muestra el resultado en la tarjeta.
+- **Aviso de cuenta desconectada**: si Google o Mercado Pago dejan de dar permiso, el panel lo avisa con «Volver a conectar» y el Historial lo explica.
+- **Página de inicio pública** en `/` (la planilla que se completa sola, cómo funciona, las automatizaciones por área, preguntas frecuentes), con SEO básico (`robots.txt`, `sitemap.xml`, Open Graph). Con sesión, lleva directo al panel.
+- **Privacidad y Términos** (`/privacidad` y `/terminos`), con la cláusula de Uso Limitado de Google y las leyendas de la Ley 25.326; enlazadas desde la portada y el registro.
+- **Arreglo importante**: los mails a clientes (bienvenida, confirmación de turnos, comprobantes, saludos, recordatorios) fallaban con 403 en las empresas que solo dieron el permiso de enviar mails, porque el nodo de Gmail leía el perfil para poner el nombre de la empresa como remitente. Ahora salen con el nombre de la cuenta de Gmail.
+- Probadas de punta a punta en la empresa de prueba B: Reserva de turnos, Saludo de cumpleaños, Pedido de reseña, Recordatorio de turnos, Clientes que dejaron de comprar, Vencimientos a proveedores, Resumen mensual de Mercado Pago, Reporte semanal, Seguimiento con IA, Consultas sin compra y Lista de clientes. Aviso de venta grande y las tareas de Mercado Pago quedaron con sus pruebas unitarias (falta un pago de prueba). WhatsApp e Instagram siguen sin probar con cuentas reales (etapa 7).
+
 ## Versión 5 — 2026-10-25 — PC escritorio
 
 Etapa 5: las automatizaciones que estaban en «Próximamente». Ya no queda ninguna en «Próximamente».
