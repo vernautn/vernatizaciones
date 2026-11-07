@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { iconoHerramienta } from "@/components/catalogo/iconos";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
-import { automatizaciones, nombreArea, nombreHerramienta, type Area, type Herramienta } from "@/lib/catalogo";
+import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Herramienta } from "@/lib/catalogo";
 import { PlanillaViva } from "./planilla-viva";
 
 /*
@@ -15,8 +15,7 @@ import { PlanillaViva } from "./planilla-viva";
 const CREAR = "/ingresar?crear";
 const cantidad = automatizaciones.length;
 
-const ORDEN_AREAS: Area[] = ["ventas", "administracion", "gestion", "atencion", "stock"];
-const porArea = ORDEN_AREAS.map((area) => ({
+const porArea = ordenAreas.map((area) => ({
   area,
   lista: automatizaciones.filter((a) => a.area === area),
 })).filter((g) => g.lista.length > 0);

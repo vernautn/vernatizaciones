@@ -5,7 +5,20 @@ import type {
   SlugProximamente,
 } from "@/lib/datos/tipos";
 
-export type Area = "ventas" | "administracion" | "gestion" | "atencion" | "stock";
+/**
+ * Las nueve áreas del catálogo (etapa 6b). Los ids viejos se conservan: «gestion»
+ * es Dirección y análisis, «stock» es Pedidos, logística y stock.
+ */
+export type Area =
+  | "ventas"
+  | "finanzas"
+  | "administracion"
+  | "stock"
+  | "atencion"
+  | "marketing"
+  | "gestion"
+  | "personal"
+  | "seguridad";
 
 /** Herramientas que se muestran como chips en las tarjetas. */
 export type Herramienta =

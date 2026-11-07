@@ -15,22 +15,28 @@ import type {
 export { automatizaciones, proximamente };
 export type * from "./tipos";
 
+/** Las nueve áreas, en el orden en que se muestran. */
+export const nombreArea: Record<Area, string> = {
+  ventas: "Ventas y CRM",
+  finanzas: "Finanzas y pagos",
+  administracion: "Administración y proveedores",
+  stock: "Pedidos, logística y stock",
+  atencion: "Atención al cliente y turnos",
+  marketing: "Marketing y adquisición de clientes",
+  gestion: "Dirección y análisis del negocio",
+  personal: "Personal y organización interna",
+  seguridad: "Seguridad y monitoreo",
+};
+
+export const ordenAreas = Object.keys(nombreArea) as Area[];
+
+/** Los filtros del catálogo: solo las áreas que ya tienen alguna automatización. */
 export const areas: { id: Area | "todas"; nombre: string }[] = [
   { id: "todas", nombre: "Todas" },
-  { id: "ventas", nombre: "Ventas" },
-  { id: "administracion", nombre: "Administración" },
-  { id: "gestion", nombre: "Gestión" },
-  { id: "atencion", nombre: "Atención" },
-  { id: "stock", nombre: "Stock" },
+  ...ordenAreas
+    .filter((id) => [...automatizaciones, ...proximamente].some((a) => a.area === id))
+    .map((id) => ({ id, nombre: nombreArea[id] })),
 ];
-
-export const nombreArea: Record<Area, string> = {
-  ventas: "Ventas",
-  administracion: "Administración",
-  gestion: "Gestión",
-  atencion: "Atención",
-  stock: "Stock",
-};
 
 export const nombreHerramienta: Record<Herramienta, string> = {
   formulario: "Formulario web",

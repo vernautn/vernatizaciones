@@ -238,7 +238,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "recordatorio-cobros",
-    area: "administracion",
+    area: "finanzas",
     icono: "campana",
     titulo: "Recordatorio de cobros",
     beneficio: "Cobrá a tiempo sin tener que perseguir a nadie.",
@@ -460,7 +460,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "pago-mercadopago-venta",
-    area: "ventas",
+    area: "finanzas",
     icono: "billetera",
     titulo: "Pago de Mercado Pago → venta registrada",
     beneficio: "Cada cobro queda anotado como venta, sin cargarlo a mano.",
@@ -734,7 +734,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "saludo-cumpleanos",
-    area: "ventas",
+    area: "marketing",
     icono: "regalo",
     titulo: "Saludo de cumpleaños",
     beneficio: "Tus clientes se sienten recordados, sin que tengas que acordarte vos.",
@@ -793,7 +793,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "pedido-resena",
-    area: "ventas",
+    area: "marketing",
     icono: "estrella",
     titulo: "Pedido de reseña",
     beneficio: "Más reseñas en Google, sin tener que pedirlas una por una.",
@@ -1133,7 +1133,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "resumen-mensual-mercadopago",
-    area: "gestion",
+    area: "finanzas",
     icono: "resumen",
     titulo: "Resumen mensual de Mercado Pago",
     beneficio: "Cuánto cobraste y cuánto se quedó Mercado Pago, sin hacer cuentas.",
@@ -1176,7 +1176,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
   },
   {
     slug: "aviso-venta-grande",
-    area: "ventas",
+    area: "finanzas",
     icono: "venta-grande",
     titulo: "Aviso de venta grande",
     beneficio: "Enterate al instante cuando entra una venta importante.",
