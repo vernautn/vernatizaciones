@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useId } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CircleAlert, CircleCheck, History } from "lucide-react";
+import { Bot, CircleAlert, CircleCheck, History, UserRound } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
 import { BotonLink } from "@/components/ui/boton";
 import { Campo, Selector } from "@/components/ui/campo";
@@ -10,6 +11,7 @@ import { EstadoVacio } from "@/components/ui/estado-vacio";
 import { EncabezadoPagina } from "@/components/ui/tarjeta";
 import { automatizaciones, tituloDe } from "@/lib/catalogo";
 import { useEstado, type ResultadoEjecucion } from "@/lib/datos";
+import { cn } from "@/lib/cn";
 import { fechaHora } from "@/lib/formato";
 
 export function Historial() {
@@ -17,12 +19,76 @@ export function Historial() {
     <div className="space-y-8">
       <EncabezadoPagina
         titulo="Historial"
-        descripcion="Cada vez que una automatización se ejecutó, cuándo fue y cómo salió."
+        descripcion="Cada vez que una automatización se ejecutó, cuándo fue y cómo salió. Y los cambios que se hicieron en tu cuenta."
       />
       <Suspense fallback={<Cargando />}>
-        <ListaHistorial />
+        <Vistas />
       </Suspense>
     </div>
+  );
+}
+
+/** Las dos vistas del Historial: la elegida va en la URL (?vista=cambios), como los filtros. */
+function Vistas() {
+  const params = useSearchParams();
+  const cambios = params.get("vista") === "cambios";
+  const pestanias = [
+    { href: "/historial", texto: "Ejecuciones", activa: !cambios },
+    { href: "/historial?vista=cambios", texto: "Cambios en tu cuenta", activa: cambios },
+  ];
+  return (
+    <div className="space-y-6">
+      <nav aria-label="Vistas del historial" className="flex gap-1 border-b border-borde">
+        {pestanias.map((p) => (
+          <Link
+            key={p.href}
+            href={p.href}
+            replace
+            scroll={false}
+            aria-current={p.activa ? "page" : undefined}
+            className={cn(
+              "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold transition-colors",
+              p.activa ? "border-marca text-marca" : "border-transparent text-texto-2 hover:text-texto",
+            )}
+          >
+            {p.texto}
+          </Link>
+        ))}
+      </nav>
+      {cambios ? <ListaActividad /> : <ListaHistorial />}
+    </div>
+  );
+}
+
+/** Quién hizo cada cambio en la cuenta, y lo que hizo el sistema solo (reintentos, recuperaciones, avisos). */
+function ListaActividad() {
+  const estado = useEstado();
+  if (estado.actividad.length === 0) {
+    return (
+      <EstadoVacio icono={<History aria-hidden className="size-6" />} titulo="Todavía no hay cambios">
+        Acá vas a ver cuándo se activa, pausa o configura una automatización, quién lo hizo y lo que hacemos solos para
+        que todo siga andando.
+      </EstadoVacio>
+    );
+  }
+  return (
+    <ul className="divide-y divide-borde rounded-tarjeta border border-borde bg-tarjeta">
+      {estado.actividad.map((a) => (
+        <li key={a.id} className="flex gap-3 p-4 text-sm">
+          {a.quien ? (
+            <UserRound aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" />
+          ) : (
+            <Bot aria-hidden className="mt-0.5 size-5 shrink-0 text-marca" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p>{a.detalle}</p>
+            <p className="mt-0.5 text-texto-2">
+              {fechaHora(a.fecha)} · {a.quien ?? "Automático"}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

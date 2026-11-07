@@ -10,6 +10,7 @@ import { conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
 import { ALCANCES } from "@/lib/google/permisos";
 import type {
   Acciones,
+  Actividad,
   AutomatizacionActiva,
   ConexionGoogle,
   ConexionInstagram,
@@ -29,6 +30,8 @@ interface DatosCuenta {
   empresa: Empresa | null;
   activas: AutomatizacionActiva[];
   ejecuciones: Ejecucion[];
+  /** Las cuentas guardadas antes de la etapa 6b no lo tienen. */
+  actividad?: Actividad[];
   google: ConexionGoogle;
   /** Las cuentas guardadas antes de la etapa 5 no lo tienen. */
   mercadoPago?: ConexionMercadoPago;
@@ -70,6 +73,7 @@ const estadoServidor: EstadoApp = {
   empresa: null,
   activas: [],
   ejecuciones: [],
+  actividad: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -105,6 +109,7 @@ function calcularSnapshot(): EstadoApp {
     empresa: cuenta.empresa,
     activas: cuenta.activas,
     ejecuciones: cuenta.ejecuciones,
+    actividad: cuenta.actividad ?? [],
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,
@@ -182,6 +187,11 @@ function conCuenta(cambio: (c: DatosCuenta) => DatosCuenta | string): string | n
   if (typeof r === "string") return r;
   guardar({ ...datos, cuentas: { ...datos.cuentas, [email]: r } });
   return null;
+}
+
+/** La actividad de la cuenta con un cambio más (como lo anota el servidor en la versión real). */
+function conActividad(c: DatosCuenta, accion: string, detalle: string): Actividad[] {
+  return [{ id: id(), fecha: ahora(), quien: c.usuario.email, accion, detalle }, ...(c.actividad ?? [])].slice(0, 100);
 }
 
 function resultado(error: string | null) {
@@ -300,6 +310,7 @@ export const acciones: Acciones = {
         ...c,
         activas: [...c.activas, activa],
         ejecuciones: [...ejemplos, ...c.ejecuciones],
+        actividad: conActividad(c, "activo", `Activó «${auto.titulo}».`),
       };
     });
     return error ? resultado(error) : { ok: true, id: nuevaId };
@@ -325,6 +336,7 @@ export const acciones: Acciones = {
         activas: c.activas.map((a) =>
           a.id === idActiva ? { ...a, estado: "pausada", actualizadaEl: ahora() } : a,
         ),
+        actividad: conActividad(c, "pauso", `Pausó «${obtenerAutomatizacion(c.activas.find((a) => a.id === idActiva)?.tipo ?? "")?.titulo ?? "una automatización"}».`),
       })),
     );
   },
@@ -351,6 +363,7 @@ export const acciones: Acciones = {
           activas: c.activas.map((a) =>
             a.id === idActiva ? { ...a, estado: "activa", actualizadaEl: ahora() } : a,
           ),
+          actividad: conActividad(c, "reanudo", `Reanudó «${auto?.titulo ?? "una automatización"}».`),
         };
       }),
     );

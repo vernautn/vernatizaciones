@@ -1,4 +1,5 @@
 import "server-only";
+import { anotarActividad } from "@/lib/datos/actividad";
 import { nombreEmpresa, type Contexto } from "@/lib/datos/contexto";
 import { borrarCredenciales, guardarCredencialMercadoPago } from "@/lib/n8n/credenciales";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -57,4 +58,5 @@ export async function guardarConexionMercadoPago(ctx: Contexto, tokens: TokensMe
     }
     throw error;
   }
+  await anotarActividad(ctx, "conecto", "Conectó la cuenta de Mercado Pago.");
 }

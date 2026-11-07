@@ -15,6 +15,44 @@ export type Database = {
   };
   public: {
     Tables: {
+      actividad: {
+        Row: {
+          accion: string;
+          detalle: string;
+          empresa_id: string;
+          fecha: string;
+          id: string;
+          usuario_email: string | null;
+          usuario_id: string | null;
+        };
+        Insert: {
+          accion: string;
+          detalle: string;
+          empresa_id: string;
+          fecha?: string;
+          id?: string;
+          usuario_email?: string | null;
+          usuario_id?: string | null;
+        };
+        Update: {
+          accion?: string;
+          detalle?: string;
+          empresa_id?: string;
+          fecha?: string;
+          id?: string;
+          usuario_email?: string | null;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "actividad_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       automatizaciones_activas: {
         Row: {
           actualizada_el: string;

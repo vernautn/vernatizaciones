@@ -11,7 +11,7 @@
 */
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { automatizaciones, conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
+import { automatizaciones, conLinkPublico, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
@@ -33,8 +33,9 @@ import { empresaParaMotor } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { datosDelNumero, ErrorWhatsApp } from "@/lib/whatsapp/api";
 import { guardarConexionWhatsApp, leerConexionWhatsApp, whatsappUsable } from "@/lib/whatsapp/conexion";
+import { anotarActividad } from "./actividad";
 import { contexto } from "./contexto";
-import type { ConfigAutomatizacion, DatosWhatsApp, Resultado, ResultadoPrueba } from "./tipos";
+import type { ConfigAutomatizacion, DatosWhatsApp, Resultado, ResultadoPrueba, SlugAutomatizacion } from "./tipos";
 
 const SIN_SESION = { ok: false, error: "Tu sesión se cerró. Volvé a ingresar." } as const;
 const ERROR_GENERAL = {
@@ -149,6 +150,7 @@ export async function activarAutomatizacion(
     console.error("activarAutomatizacion", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "activo", `Activó «${auto.titulo}».`);
   return { ok: true, id };
 }
 
@@ -206,6 +208,7 @@ export async function actualizarConfigAutomatizacion(
     console.error("actualizarConfigAutomatizacion", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "edito", `Cambió la configuración de «${auto.titulo}».`);
   return { ok: true };
 }
 
@@ -259,6 +262,11 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
     console.error("cambiarEstado", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(
+    ctx,
+    estado === "activa" ? "reanudo" : "pauso",
+    `${estado === "activa" ? "Reanudó" : "Pausó"} «${auto.titulo}».`,
+  );
   return { ok: true };
 }
 
@@ -310,6 +318,7 @@ export async function probarAhora(id: string): Promise<Resultado & { desde?: num
     console.error("probarAhora (n8n)", e);
     return ERROR_MOTOR;
   }
+  await anotarActividad(ctx, "probo", `Probó «${tituloDe(fila.tipo as SlugAutomatizacion)}» con «Probar ahora».`);
   return { ok: true, desde };
 }
 
@@ -489,6 +498,7 @@ export async function desconectarGoogle(): Promise<Resultado> {
     console.error("desconectarGoogle", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de Google (las automatizaciones que la usan quedaron en pausa).");
   return { ok: true };
 }
 
@@ -548,6 +558,7 @@ export async function desconectarMercadoPago(): Promise<Resultado> {
     console.error("desconectarMercadoPago", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de Mercado Pago (las automatizaciones que la usan quedaron en pausa).");
   return { ok: true };
 }
 
@@ -588,6 +599,7 @@ export async function conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado>
     console.error("conectarWhatsApp", e);
     return ERROR_MOTOR;
   }
+  await anotarActividad(ctx, "conecto", `Conectó el WhatsApp ${numero}.`);
   return { ok: true };
 }
 
@@ -616,6 +628,7 @@ export async function desconectarWhatsApp(): Promise<Resultado> {
     console.error("desconectarWhatsApp", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de WhatsApp (las automatizaciones que la usan quedaron en pausa).");
   return { ok: true };
 }
 
@@ -657,5 +670,6 @@ export async function desconectarInstagram(): Promise<Resultado> {
     console.error("desconectarInstagram", error);
     return ERROR_GENERAL;
   }
+  await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de Instagram (las automatizaciones que la usan quedaron en pausa).");
   return { ok: true };
 }

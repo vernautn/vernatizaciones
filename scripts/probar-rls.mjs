@@ -41,7 +41,7 @@ const anonimo = createClient(URL, CLAVE, opciones);
 
 chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
 
-for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos"]) {
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad"]) {
   const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
   const { data, error } = await b.cliente.from(tabla).select("*");
   const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
@@ -76,6 +76,11 @@ const { error: errorEjecucion } = await b.cliente.from("ejecuciones").insert({
   resultado: "ok",
 });
 chequear("B no puede inventar ejecuciones en el historial", Boolean(errorEjecucion));
+
+const { error: errorActividad } = await b.cliente
+  .from("actividad")
+  .insert({ empresa_id: b.empresaId, accion: "activo", detalle: "Inventado" });
+chequear("B no puede inventar cambios en el registro de actividad", Boolean(errorActividad));
 
 const { error: errorConexion } = await b.cliente
   .from("conexiones")

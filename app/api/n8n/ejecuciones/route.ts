@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { anotarActividad } from "@/lib/datos/actividad";
 import { cuentaVencida, detalleDeError } from "@/lib/n8n/errores";
 import { secretoValido } from "@/lib/n8n/secreto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -147,13 +148,22 @@ export async function POST(request: Request) {
 
   const vencida = datos.data.resultado === "error" ? cuentaVencida(datos.data.error ?? "") : null;
   if (vencida) {
-    const { error } = await admin
+    const { data: marcada, error } = await admin
       .from("conexiones")
       .update({ vencida_el: fecha })
       .eq("empresa_id", automatizacion.empresa_id)
       .eq("proveedor", vencida)
-      .is("vencida_el", null);
+      .is("vencida_el", null)
+      .select("proveedor");
     if (error) console.error("marcar conexión vencida", error);
+    // Se anota una sola vez, cuando se detecta (no en cada falla siguiente).
+    if (marcada?.length) {
+      await anotarActividad(
+        { empresaId: automatizacion.empresa_id },
+        "vencio",
+        `${vencida === "google" ? "Google" : "Mercado Pago"} dejó de darnos permiso: hay que volver a conectar la cuenta.`,
+      );
+    }
   }
 
   return Response.json({ ok: true, id }, { status: 201 });

@@ -1,4 +1,5 @@
 import "server-only";
+import { anotarActividad } from "@/lib/datos/actividad";
 import { nombreEmpresa, type Contexto } from "@/lib/datos/contexto";
 import { borrarCredenciales, guardarCredencialInstagram } from "@/lib/n8n/credenciales";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -57,4 +58,5 @@ export async function guardarConexionInstagram(ctx: Contexto, cuenta: CuentaInst
     // 23505: esa cuenta ya está conectada en otra empresa.
     throw error;
   }
+  await anotarActividad(ctx, "conecto", `Conectó la cuenta de Instagram${cuenta.usuario ? ` @${cuenta.usuario}` : ""}.`);
 }

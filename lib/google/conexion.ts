@@ -1,4 +1,5 @@
 import "server-only";
+import { anotarActividad } from "@/lib/datos/actividad";
 import { nombreEmpresa, type Contexto } from "@/lib/datos/contexto";
 import { borrarCredenciales, guardarCredencialesGoogle } from "@/lib/n8n/credenciales";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -91,4 +92,5 @@ export async function guardarConexionGoogle(
     await borrarCredenciales(nuevas).catch((e) => console.error("guardarConexionGoogle (limpiar)", e));
     throw error;
   }
+  await anotarActividad(ctx, "conecto", `Conectó la cuenta de Google ${email ?? ctx.email} (o le dio más permisos).`);
 }

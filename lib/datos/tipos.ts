@@ -81,6 +81,16 @@ export interface Ejecucion {
   detalle: string;
 }
 
+/** Un cambio en la cuenta (Historial → «Cambios en tu cuenta»). */
+export interface Actividad {
+  id: string;
+  fecha: string;
+  /** Mail de quien lo hizo; null si lo hizo el sistema solo. */
+  quien: string | null;
+  accion: string;
+  detalle: string;
+}
+
 export interface ConexionGoogle {
   conectada: boolean;
   email: string | null;
@@ -129,6 +139,8 @@ export interface EstadoApp {
   empresa: Empresa | null;
   activas: AutomatizacionActiva[];
   ejecuciones: Ejecucion[];
+  /** Los últimos cambios en la cuenta, del más nuevo al más viejo. */
+  actividad: Actividad[];
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;

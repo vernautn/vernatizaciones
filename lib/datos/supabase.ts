@@ -53,6 +53,7 @@ const estadoVacio: EstadoApp = {
   empresa: null,
   activas: [],
   ejecuciones: [],
+  actividad: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -127,7 +128,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -143,8 +144,13 @@ async function recargar() {
         "proveedor, conectada, email, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail, vencida_el",
       ),
     supabase.from("avisos").select("slug"),
+    supabase
+      .from("actividad")
+      .select("id, fecha, usuario_email, accion, detalle")
+      .order("fecha", { ascending: false })
+      .limit(100),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -181,6 +187,13 @@ async function recargar() {
         detalle: e.detalle,
       }),
     ),
+    actividad: (actividad.data ?? []).map((a) => ({
+      id: a.id,
+      fecha: a.fecha,
+      quien: a.usuario_email,
+      accion: a.accion,
+      detalle: a.detalle,
+    })),
     google: google
       ? {
           // Con Google real, una conexión simulada (sin credenciales en n8n) no cuenta.
