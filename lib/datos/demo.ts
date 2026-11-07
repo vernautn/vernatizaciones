@@ -74,6 +74,7 @@ const estadoServidor: EstadoApp = {
   activas: [],
   ejecuciones: [],
   actividad: [],
+  pendientes: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -107,9 +108,17 @@ function calcularSnapshot(): EstadoApp {
     modoDemo: true,
     usuario: cuenta.usuario,
     empresa: cuenta.empresa,
-    activas: cuenta.activas,
+    // Las cuentas guardadas antes del mantenimiento no tienen las últimas vueltas.
+    activas: cuenta.activas.map((a) => ({
+      ...a,
+      ultimaVueltaEl: a.ultimaVueltaEl ?? a.ultimaEjecucionEl,
+      ultimaVueltaOk: a.ultimaVueltaOk ?? true,
+      reintentoEl: a.reintentoEl ?? null,
+    })),
     ejecuciones: cuenta.ejecuciones,
     actividad: cuenta.actividad ?? [],
+    // En la demo no hay motor: nunca queda nada esperando.
+    pendientes: [],
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,
@@ -281,6 +290,9 @@ export const acciones: Acciones = {
         creadaEl: fecha,
         actualizadaEl: fecha,
         ultimaEjecucionEl: fecha,
+        ultimaVueltaEl: fecha,
+        ultimaVueltaOk: true,
+        reintentoEl: null,
         n8nWorkflowId: null,
         tokenFormulario: conLinkPublico(tipo) ? id().replaceAll("-", "") : null,
       };
@@ -381,7 +393,7 @@ export const acciones: Acciones = {
       const fecha = ahora();
       return {
         ...c,
-        activas: c.activas.map((a) => (a.id === idActiva ? { ...a, ultimaEjecucionEl: fecha } : a)),
+        activas: c.activas.map((a) => (a.id === idActiva ? { ...a, ultimaEjecucionEl: fecha, ultimaVueltaEl: fecha, ultimaVueltaOk: true } : a)),
         ejecuciones: [
           { id: id(), automatizacionId: idActiva, tipo: activa.tipo, fecha, resultado: "ok", detalle },
           ...c.ejecuciones,

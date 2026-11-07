@@ -64,6 +64,12 @@ export interface AutomatizacionActiva {
   creadaEl: string;
   actualizadaEl: string;
   ultimaEjecucionEl: string | null;
+  /** Cuándo corrió por última vez en n8n, aunque no haya anotado nada (lo sabe el mantenimiento). */
+  ultimaVueltaEl: string | null;
+  /** Si esa vuelta terminó sin fallar (null: no se sabe). */
+  ultimaVueltaOk: boolean | null;
+  /** Si falló por un problema pasajero: cuándo la volvemos a correr sola. */
+  reintentoEl: string | null;
   /** Id del workflow en n8n (desde la etapa 3). */
   n8nWorkflowId: string | null;
   /** Token público del formulario (solo Seguimiento de clientes). */
@@ -79,6 +85,14 @@ export interface Ejecucion {
   fecha: string;
   resultado: ResultadoEjecucion;
   detalle: string;
+}
+
+/** Algo que llegó cuando el motor no respondía y espera que vuelva (lib/n8n/mantenimiento.ts). */
+export interface EventoPendiente {
+  id: string;
+  automatizacionId: string;
+  origen: "formulario" | "whatsapp" | "instagram";
+  creadoEl: string;
 }
 
 /** Un cambio en la cuenta (Historial → «Cambios en tu cuenta»). */
@@ -141,6 +155,8 @@ export interface EstadoApp {
   ejecuciones: Ejecucion[];
   /** Los últimos cambios en la cuenta, del más nuevo al más viejo. */
   actividad: Actividad[];
+  /** Lo que espera que el motor vuelva a responder. */
+  pendientes: EventoPendiente[];
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;

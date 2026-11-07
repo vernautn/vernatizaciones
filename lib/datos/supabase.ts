@@ -22,6 +22,7 @@ import type {
   Ejecucion,
   Empresa,
   EstadoApp,
+  EventoPendiente,
   HerramientaEmpresa,
   Resultado,
   Rubro,
@@ -54,6 +55,7 @@ const estadoVacio: EstadoApp = {
   activas: [],
   ejecuciones: [],
   actividad: [],
+  pendientes: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -128,7 +130,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -149,8 +151,14 @@ async function recargar() {
       .select("id, fecha, usuario_email, accion, detalle")
       .order("fecha", { ascending: false })
       .limit(100),
+    supabase
+      .from("eventos_pendientes")
+      .select("id, automatizacion_id, origen, creado_el")
+      .eq("estado", "pendiente")
+      .order("creado_el", { ascending: true })
+      .limit(200),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -173,6 +181,9 @@ async function recargar() {
         creadaEl: a.creada_el,
         actualizadaEl: a.actualizada_el,
         ultimaEjecucionEl: a.ultima_ejecucion_el,
+        ultimaVueltaEl: a.ultima_vuelta_el,
+        ultimaVueltaOk: a.ultima_vuelta_ok,
+        reintentoEl: a.reintento_el,
         n8nWorkflowId: a.n8n_workflow_id,
         tokenFormulario: a.token_formulario,
       }),
@@ -187,6 +198,12 @@ async function recargar() {
         detalle: e.detalle,
       }),
     ),
+    pendientes: (pendientes.data ?? []).map((p) => ({
+      id: p.id,
+      automatizacionId: p.automatizacion_id,
+      origen: p.origen as EventoPendiente["origen"],
+      creadoEl: p.creado_el,
+    })),
     actividad: (actividad.data ?? []).map((a) => ({
       id: a.id,
       fecha: a.fecha,
