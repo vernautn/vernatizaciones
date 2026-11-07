@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"lib/**/*.test.ts\"",
     "n8n:levantar": "docker compose -f n8n/docker-compose.yml up -d",
     "n8n:parar": "docker compose -f n8n/docker-compose.yml stop",
     "n8n:logs": "docker compose -f n8n/docker-compose.yml logs -f --tail 100"

@@ -9,6 +9,7 @@ import clientesInactivos from "@/n8n/templates/clientes-inactivos.json";
 import consultasSinCompra from "@/n8n/templates/consultas-sin-compra.json";
 import facturasAPlanilla from "@/n8n/templates/facturas-a-planilla.json";
 import listaClientes from "@/n8n/templates/lista-clientes.json";
+import mantenimiento from "@/n8n/templates/mantenimiento.json";
 import pagoMercadoPagoVenta from "@/n8n/templates/pago-mercadopago-venta.json";
 import pedidoResena from "@/n8n/templates/pedido-resena.json";
 import recordatorioCobros from "@/n8n/templates/recordatorio-cobros.json";
@@ -60,6 +61,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;
+export const plantillaMantenimiento: WorkflowN8n = mantenimiento;
 
 export function plantillaDe(auto: AutomatizacionCatalogo): WorkflowN8n | undefined {
   return porArchivo[auto.plantillaN8n];

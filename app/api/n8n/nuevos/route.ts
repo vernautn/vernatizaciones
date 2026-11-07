@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recuperarSinAnotar } from "@/lib/n8n/mantenimiento";
 import { secretoValido } from "@/lib/n8n/secreto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -13,7 +14,14 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   Header: x-vz-secreto: <N8N_CALLBACK_SECRET>
   Body:   { "automatizacion_id": "<uuid>", "claves": "id1,id2,id3" }
   Resp.:  { "nuevas": ["id2", "id3"] }
+
+  Antes de contestar se recupera lo que pudo haber quedado sin anotar (por
+  ejemplo, un pago que se cargó justo cuando la web se apagó): si no, se
+  procesaría dos veces. Se revisa a lo sumo una vez por minuto y sin demorar
+  la respuesta más de 10 segundos.
 */
+
+const REVISAR_CADA = 60_000;
 
 const Cuerpo = z.object({
   automatizacion_id: z.uuid(),
@@ -47,6 +55,11 @@ export async function POST(request: Request) {
   }
   const { automatizacion_id, claves } = datos.data;
   if (claves.length === 0) return Response.json({ ok: true, nuevas: [] });
+
+  await Promise.race([
+    recuperarSinAnotar({ siPasaron: REVISAR_CADA }).catch((e) => console.error("nuevos: recuperar", e)),
+    new Promise((listo) => setTimeout(listo, 10_000)),
+  ]);
 
   const unicas = [...new Set(claves)];
   const yaVistos = new Set<string>();

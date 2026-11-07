@@ -1,4 +1,5 @@
 import "server-only";
+import type { EjecucionConDatos } from "./recuperacion";
 
 /*
   Cliente mínimo de la API pública de n8n (v1). Solo lo usa el servidor.
@@ -31,6 +32,7 @@ export class ErrorMotor extends Error {
 /** Una ejecución, como la lista la API (sin los datos de cada nodo). */
 export interface EjecucionN8n {
   id: string;
+  workflowId: string;
   /** "webhook" si se disparó por su webhook (por ejemplo «Ejecutar ahora»), "trigger" si fue por horario. */
   mode: string;
   status: "canceled" | "crashed" | "error" | "new" | "running" | "success" | "unknown" | "waiting";
@@ -103,6 +105,25 @@ export const n8n = {
       workflowId,
       limit: String(limite),
     }),
+  /**
+   * Ejecuciones de todos los workflows (o de uno), de la más nueva a la más
+   * vieja, de a una página: nextCursor trae la siguiente.
+   */
+  listarEjecuciones: (filtro: { workflowId?: string; limite: number; cursor?: string }) =>
+    pedir<{ data: EjecucionN8n[]; nextCursor: string | null }>("GET", "/executions", undefined, {
+      limit: String(filtro.limite),
+      ...(filtro.workflowId ? { workflowId: filtro.workflowId } : {}),
+      ...(filtro.cursor ? { cursor: filtro.cursor } : {}),
+    }),
+  /** Una ejecución con los datos de cada nodo (null si n8n ya no la tiene). */
+  ejecucionConDatos: async (id: string) => {
+    try {
+      return await pedir<EjecucionConDatos>("GET", `/executions/${enRuta(id)}`, undefined, { includeData: "true" });
+    } catch (e) {
+      if (e instanceof ErrorMotor && e.estado === 404) return null;
+      throw e;
+    }
+  },
 
   listarCredenciales: () =>
     pedir<{ data: { id: string; name: string; type: string }[] }>("GET", "/credentials", undefined, {

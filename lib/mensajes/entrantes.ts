@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { guardarEventoPendiente } from "@/lib/n8n/mantenimiento";
 import { ejecutarAhora } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -8,7 +9,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   WhatsApp o de Instagram. Por cada uno: se busca de qué empresa es la cuenta
   que lo recibió, se guarda en «mensajes» (Meta puede mandar dos veces el
   mismo aviso: el id del mensaje lo frena) y se le pasa al workflow de
-  Respuestas con IA de ese canal con lo último de la conversación.
+  Respuestas con IA de ese canal con lo último de la conversación. Si n8n no
+  responde, queda en eventos_pendientes y el mantenimiento se lo vuelve a
+  mandar (hasta un día después).
 */
 
 export type Canal = "whatsapp" | "instagram";
@@ -112,13 +115,18 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
   const anterior = anteriores?.[1];
   const nueva = !anterior || Date.now() - Date.parse(anterior.fecha) > CONVERSACION_NUEVA;
 
-  await ejecutarAhora(automatizacion.id, {
-    canal,
-    contacto,
-    nombre: mensaje.nombre,
-    tipo: mensaje.tipo,
-    texto,
-    historial,
-    nueva,
-  });
+  const datos = { canal, contacto, nombre: mensaje.nombre, tipo: mensaje.tipo, texto, historial, nueva };
+  try {
+    await ejecutarAhora(automatizacion.id, datos);
+  } catch (e) {
+    console.error(`${canal}: queda esperando`, e);
+    const guardado = await guardarEventoPendiente({
+      empresaId: conexion.empresa_id,
+      automatizacionId: automatizacion.id,
+      origen: canal,
+      datos,
+      error: e,
+    });
+    if (!guardado) throw e;
+  }
 }

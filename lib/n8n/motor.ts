@@ -4,7 +4,14 @@ import { obtenerAutomatizacion } from "@/lib/catalogo";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { ErrorMotor, N8N_URL, n8n, type WorkflowN8n } from "./cliente";
 import { credencialIA } from "./credenciales";
-import { plantillaDe, plantillaErrores, rellenar, valoresDeConfig, type Valores } from "./plantillas";
+import {
+  plantillaDe,
+  plantillaErrores,
+  plantillaMantenimiento,
+  rellenar,
+  valoresDeConfig,
+  type Valores,
+} from "./plantillas";
 
 /*
   Lo que las acciones del servidor usan para manejar los workflows de n8n.
@@ -59,34 +66,56 @@ function valoresDelMotor(): Valores {
     "motor.mensajesUrl": `${URL_API_N8N}/mensajes`,
     "motor.instagramTokenUrl": `${URL_API_N8N}/instagram/token`,
     "motor.contactosUrl": `${URL_API_N8N}/contactos`,
+    "motor.mantenimientoUrl": `${URL_API_N8N}/mantenimiento`,
     "motor.callbackSecreto": SECRETO,
   };
 }
 
 /*
-  Un solo workflow, compartido, avisa al Historial cuando falla cualquier
-  ejecución (n8n lo llama solo: es el «Error workflow» de cada automatización).
-  Se crea la primera vez que hace falta y se actualiza una vez por proceso, por
-  si cambió la dirección o el secreto. Tiene que estar publicado: si no, n8n
-  no lo ejecuta ("is not active and cannot be executed").
+  Dos workflows compartidos por todas las empresas:
+  - «avisar errores» avisa al Historial cuando falla cualquier ejecución (n8n
+    lo llama solo: es el «Error workflow» de cada automatización). Tiene que
+    estar publicado: si no, n8n no lo ejecuta ("is not active and cannot be
+    executed").
+  - «mantenimiento» le pide a la web cada 5 minutos que recupere lo que quedó
+    sin anotar, corra los reintentos y mande lo que quedó esperando
+    (lib/n8n/mantenimiento.ts).
+  Se crean la primera vez que hace falta y se actualizan una vez por proceso,
+  por si cambió la dirección o el secreto.
 */
-let idErrores: Promise<string> | null = null;
+const compartidos = new Map<string, Promise<string>>();
 
-function workflowDeErrores() {
-  idErrores ??= (async () => {
-    const cuerpo = rellenar(plantillaErrores, valoresDelMotor());
-    const { data } = await n8n.buscarWorkflows(cuerpo.name);
-    const existente = data.find((w) => w.name === cuerpo.name);
-    const id = existente
-      ? (await n8n.actualizarWorkflow(existente.id, cuerpo, true)).id
-      : (await n8n.crearWorkflow(cuerpo)).id;
-    await n8n.publicar(id);
-    return id;
-  })().catch((e) => {
-    idErrores = null;
-    throw e;
-  });
-  return idErrores;
+function workflowCompartido(plantilla: WorkflowN8n) {
+  let id = compartidos.get(plantilla.name);
+  if (!id) {
+    id = (async () => {
+      const cuerpo = rellenar(plantilla, valoresDelMotor());
+      const { data } = await n8n.buscarWorkflows(cuerpo.name);
+      const existente = data.find((w) => w.name === cuerpo.name);
+      const id = existente
+        ? (await n8n.actualizarWorkflow(existente.id, cuerpo, true)).id
+        : (await n8n.crearWorkflow(cuerpo)).id;
+      await n8n.publicar(id);
+      return id;
+    })().catch((e) => {
+      compartidos.delete(plantilla.name);
+      throw e;
+    });
+    compartidos.set(plantilla.name, id);
+  }
+  return id;
+}
+
+/** Id del workflow compartido de errores en n8n (lo crea si no existe). */
+export const workflowDeErrores = () => workflowCompartido(plantillaErrores);
+
+/** Deja creado y publicado el workflow de mantenimiento. Si falla, se vuelve a intentar la próxima vez. */
+export async function asegurarMantenimiento() {
+  try {
+    await workflowCompartido(plantillaMantenimiento);
+  } catch (e) {
+    console.error("workflow de mantenimiento", e);
+  }
 }
 
 export interface DatosWorkflow {
@@ -140,6 +169,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     "mercadopago.cuenta": datos.mercadoPago.cuenta ?? "",
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
+  await asegurarMantenimiento();
   return {
     ...workflow,
     name: `${auto.titulo} · ${datos.empresa} · ${datos.id.slice(0, 8)}`,

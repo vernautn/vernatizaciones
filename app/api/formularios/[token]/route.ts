@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { guardarEventoPendiente } from "@/lib/n8n/mantenimiento";
 import { ejecutarAhora, usaMotor } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -13,6 +14,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   JSON. Un formulario HTML vuelve a la página «Gracias»; JSON responde JSON.
   El campo «sitio_web» es una trampa para robots: una persona no lo ve y lo
   deja vacío; si llega completo, se responde como si hubiera salido bien.
+
+  Si n8n no responde, el contacto no se pierde: queda en eventos_pendientes y
+  el mantenimiento se lo vuelve a mandar (lib/n8n/mantenimiento.ts). A la
+  persona se le dice que lo recibimos, porque es así.
 */
 
 const Contacto = z.object({
@@ -69,7 +74,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
   if (!/^[a-f0-9]{32}$/.test(token)) return responder("no-disponible", 404);
   const { data: automatizacion } = await supabaseAdmin()
     .from("automatizaciones_activas")
-    .select("id, tipo, estado")
+    .select("id, empresa_id, tipo, estado")
     .eq("token_formulario", token)
     .maybeSingle();
   if (
@@ -84,8 +89,15 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
   try {
     await ejecutarAhora(automatizacion.id, datos.data);
   } catch (e) {
-    console.error("formulario web", e);
-    return responder("error", 503);
+    console.error("formulario web: queda esperando", e);
+    const guardado = await guardarEventoPendiente({
+      empresaId: automatizacion.empresa_id,
+      automatizacionId: automatizacion.id,
+      origen: "formulario",
+      datos: datos.data,
+      error: e,
+    });
+    if (!guardado) return responder("error", 503);
   }
   return responder("ok", 200);
 }

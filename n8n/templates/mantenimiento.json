@@ -1,0 +1,44 @@
+{
+  "name": "vernatizaciones · mantenimiento",
+  "nodes": [
+    {
+      "id": "3b1f7c42-8d5e-4a9b-9c6d-7e5f4a3b2c01",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 5 }]
+        }
+      }
+    },
+    {
+      "id": "3b1f7c42-8d5e-4a9b-9c6d-7e5f4a3b2c02",
+      "name": "Pedirle el mantenimiento a la web",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.mantenimientoUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-vz-secreto", "value": "%%motor.callbackSecreto%%" }]
+        },
+        "options": { "timeout": 120000 }
+      }
+    }
+  ],
+  "connections": {
+    "Cada 5 minutos": {
+      "main": [[{ "node": "Pedirle el mantenimiento a la web", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -29,7 +29,8 @@
             { "name": "resultado", "value": "error" },
             { "name": "paso", "value": "={{ $json.execution.lastNodeExecuted || 'sin nombre' }}" },
             { "name": "error", "value": "={{ String($json.execution.error?.message ?? '').slice(0, 4000) }}" },
-            { "name": "n8n_ejecucion_id", "value": "={{ String($json.execution.id ?? '') }}" }
+            { "name": "n8n_ejecucion_id", "value": "={{ String($json.execution.id ?? '') }}" },
+            { "name": "modo", "value": "={{ String($json.execution.mode ?? '') }}" }
           ]
         },
         "options": {}
