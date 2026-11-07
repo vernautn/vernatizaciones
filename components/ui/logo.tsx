@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import { MARCA } from "@/lib/marca";
 
-/** Logo provisorio: marca geométrica + nombre. */
+/** Logo: marca geométrica + nombre. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>

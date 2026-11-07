@@ -1,4 +1,4 @@
-# vernatizaciones (nombre provisorio)
+# vernatizaciones
 
 Plataforma web para que una pyme elija automatizaciones de un catálogo, las pruebe con datos de ejemplo y las active, sin saber programar. Toda la interfaz está en español rioplatense.
 

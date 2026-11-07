@@ -305,6 +305,9 @@ export function PaginaReservas({
             <Boton type="submit" cargando={enviando} className="w-full sm:w-auto">
               {enviando ? "Reservando…" : "Reservar el turno"}
             </Boton>
+            <p className="text-xs text-texto-2">
+              Tus datos los recibe {empresa || "el negocio"} solo para tu turno: anotarlo y mandarte la confirmación.
+            </p>
           </fieldset>
         )}
       </form>

@@ -262,9 +262,17 @@ export function Portada() {
       <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-texto-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Logo className="text-texto" />
         <p>Automatizaciones para pymes, hechas en Argentina.</p>
-        <Link href="/ingresar" className="font-semibold text-texto hover:text-marca">
-          Ingresar
-        </Link>
+        <nav aria-label="Legales" className="flex gap-5">
+          <Link href="/privacidad" className="font-semibold text-texto hover:text-marca">
+            Privacidad
+          </Link>
+          <Link href="/terminos" className="font-semibold text-texto hover:text-marca">
+            Términos
+          </Link>
+          <Link href="/ingresar" className="font-semibold text-texto hover:text-marca">
+            Ingresar
+          </Link>
+        </nav>
       </footer>
     </div>
   );

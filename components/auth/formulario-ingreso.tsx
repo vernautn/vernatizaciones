@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useId, useLayoutEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
@@ -194,6 +195,19 @@ export function FormularioIngreso() {
         <Boton type="submit" cargando={enviando} className="w-full">
           {modo === "ingresar" ? "Ingresar" : "Crear cuenta"}
         </Boton>
+        {modo === "registrarse" && (
+          <p className="text-center text-xs text-texto-2">
+            Al crear tu cuenta aceptás los{" "}
+            <Link href="/terminos" className="font-semibold text-marca underline underline-offset-2">
+              Términos
+            </Link>{" "}
+            y la{" "}
+            <Link href="/privacidad" className="font-semibold text-marca underline underline-offset-2">
+              Política de privacidad
+            </Link>
+            .
+          </p>
+        )}
       </form>
 
       {estado.modoDemo && (
