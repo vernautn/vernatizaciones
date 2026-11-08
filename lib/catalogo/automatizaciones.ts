@@ -2813,6 +2813,78 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Armamos 1 borrador para revisar: N° 5 (Distri Norte). Mandamos la orden N° 3 (Correas SA).",
   },
+  {
+    slug: "rentabilidad",
+    area: "gestion",
+    frecuencia: "mes",
+    icono: "rentabilidad",
+    titulo: "Rentabilidad por producto",
+    beneficio: "Sabé qué productos te dejan plata y cuáles vendés casi sin ganar (o perdiendo).",
+    cuando: "El 1 de cada mes, a la hora que elijas",
+    entonces: [
+      "Cruzamos las ventas del mes anterior con el costo de cada producto",
+      "Te mandamos la ganancia de cada uno, los que más te dejan, los que vendiste por debajo del costo y los de margen bajo",
+      "Lo que vendiste sin costo cargado va aparte, para que lo completes",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "industria"],
+    usaHerramientas: ["sheets"],
+    requiereGoogle: true,
+    plantillaN8n: "rentabilidad.json",
+    campos: [
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda: "Necesita «Fecha», qué se vendió («Producto» o «Detalle», como «2 x Silla») y «Monto». Con «Cantidad», mejor.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "ventas.csv", columnas: ["Fecha", "Detalle", "Monto"] },
+      },
+      {
+        id: "planillaCostos",
+        tipo: "planilla",
+        etiqueta: "Planilla de costos",
+        ayuda: "Con «Producto» y «Costo» (lo que te cuesta cada unidad). Sirve la de stock, si tiene «Costo».",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "stock.csv", columnas: ["Producto", "Costo"] },
+      },
+      {
+        id: "margenMinimo",
+        tipo: "numero",
+        etiqueta: "Avisarme los productos con margen menor a (%)",
+        requerido: true,
+        porDefecto: 20,
+        min: 1,
+        max: 100,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del reporte (el día 1)", ayuda: "Hora de Argentina.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben el reporte, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Es el 1 de noviembre a las 9:00",
+        descripcion: "Revisamos las ventas de octubre y los costos.",
+        datos: [
+          { etiqueta: "Ventas", valor: "148" },
+          { etiqueta: "Productos con costo", valor: "32" },
+        ],
+      },
+      pasos: [
+        { titulo: "Calcular la ganancia de cada producto", resultado: "Ganaste $ 1.240.000 (31%). La mesa de roble se vendió por debajo del costo." },
+        { titulo: "Mandarte el reporte", resultado: "Mail enviado: «Rentabilidad por producto: octubre de 2026»." },
+      ],
+    },
+    detalleDemo: "Rentabilidad de octubre de 2026: 32 productos con costo, ganancia $ 1.240.000 (31%). 1 producto se vendió por debajo del costo.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */
