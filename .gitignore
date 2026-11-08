@@ -47,3 +47,6 @@ next-env.d.ts
 
 # configuración local de Claude Code
 .claude/settings.local.json
+
+# respaldos de la plataforma (scripts/respaldo-plataforma.mjs): tienen datos personales
+/respaldos/
