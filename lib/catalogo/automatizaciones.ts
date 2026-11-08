@@ -2490,6 +2490,94 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Creamos el link de pago de Juan Pérez ($ 60.000) y se pagó al día siguiente.",
   },
+  {
+    slug: "pedidos",
+    area: "stock",
+    frecuencia: "minutos",
+    icono: "pedidos",
+    titulo: "Seguimiento de pedidos",
+    beneficio: "Tus clientes saben en qué está su pedido sin escribirte, y vos sabés qué preparar cada día.",
+    cuando: "Cambiás el «Estado» de un pedido en tu planilla (la revisamos cada 15 minutos)",
+    entonces: [
+      "Le avisamos al cliente por mail: recibido, en preparación, listo, en camino (con el link de seguimiento), entregado o que no se pudo entregar",
+      "Cada día te mandamos la hoja de preparación: qué pedidos armar y cuánto de cada producto",
+      "En la misma hoja te avisamos los envíos demorados, los pedidos listos que nadie retiró y las entregas que fallaron",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "industria"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "pedidos.json",
+    campos: [
+      {
+        id: "planillaPedidos",
+        tipo: "planilla",
+        etiqueta: "Planilla de pedidos",
+        ayuda:
+          "Una fila por pedido. Necesita «Detalle» (una línea por producto, como «2 x Silla») y «Estado» (Nuevo, En preparación, Listo, Enviado, Entregado, No entregado o Cancelado); con «Mail», le avisamos al cliente. N°, Fecha y las columnas de los avisos las agregamos si faltan. Si usás «Pago de Mercado Pago», podés poner su planilla de ventas con una columna «Estado»: cada pago nuevo entra como pedido «Nuevo».",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "pedidos.csv", columnas: ["Cliente", "Mail", "Detalle", "Estado", "Link de seguimiento"] },
+      },
+      {
+        id: "avisarCliente",
+        tipo: "opcion",
+        etiqueta: "Avisarle al cliente",
+        ayuda:
+          "Un mail por cada cambio de estado. Si ya le llega el comprobante de Mercado Pago, podés saltear el de «Recibimos tu pedido». La primera vez anotamos cómo está cada pedido sin avisar a nadie.",
+        requerido: false,
+        porDefecto: "si",
+        opciones: [
+          { valor: "", etiqueta: "No, solo la hoja del día para mí" },
+          { valor: "si", etiqueta: "Sí, en cada cambio" },
+          { valor: "sinRecibido", etiqueta: "Sí, menos «Recibimos tu pedido»" },
+        ],
+      },
+      {
+        id: "datosRetiro",
+        tipo: "texto",
+        etiqueta: "Dónde y cuándo se retira",
+        ayuda: "Va en el aviso de «listo». Dejalo vacío si solo hacés envíos.",
+        placeholder: "Av. Siempreviva 742, de lunes a viernes de 9 a 18",
+        requerido: false,
+      },
+      {
+        id: "diasDemora",
+        tipo: "numero",
+        etiqueta: "Avisarme si un envío tarda más de (días)",
+        ayuda: "También los pedidos listos que nadie retiró después de esos días.",
+        requerido: true,
+        porDefecto: 3,
+        min: 1,
+        max: 30,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora de la hoja del día", ayuda: "Hora de Argentina. Solo si hay algo para preparar o revisar.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Mandarme la hoja a",
+        ayuda: "Los mails que reciben la hoja del día, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pasaste un pedido a «Enviado»",
+        descripcion: "El pedido N° 7 de Ana López salió con el correo.",
+        datos: [
+          { etiqueta: "Pedido", valor: "N° 7 · 2 x Silla de roble" },
+          { etiqueta: "Estado", valor: "En preparación → Enviado" },
+          { etiqueta: "Seguimiento", valor: "Link del correo" },
+        ],
+      },
+      pasos: [
+        { titulo: "Avisarle a Ana", resultado: "Mail enviado: «Tu pedido N° 7 está en camino», con el link de seguimiento." },
+        { titulo: "Hoja del día (9:00)", resultado: "3 pedidos para preparar: 5 sillas y 1 mesa en total." },
+      ],
+    },
+    detalleDemo: "Avisamos a los clientes: N° 7 (Ana López) → Enviado. Te mandamos la hoja del día: 3 pedidos para preparar.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

@@ -44,7 +44,8 @@ export type SlugAutomatizacion =
   | "venta-cruzada"
   | "presupuestos"
   | "referidos"
-  | "links-pago";
+  | "links-pago"
+  | "pedidos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
