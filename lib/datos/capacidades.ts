@@ -41,6 +41,7 @@ export const capacidades = {
     "links-pago",
     "pedidos",
     "cambios-devoluciones",
+    "ordenes-compra",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

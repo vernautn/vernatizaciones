@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  Truck,
   PackageX,
   PackageCheck,
   HandCoins,
@@ -76,6 +77,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "link-pago": HandCoins,
   "pedidos": PackageCheck,
   "cambio": PackageX,
+  "orden-compra": Truck,
 };
 
 export function IconoAutomatizacion({

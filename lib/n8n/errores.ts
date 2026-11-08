@@ -207,6 +207,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las solicitudes":
       "No pudimos leer tu planilla de cambios y devoluciones. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
   },
+  "ordenes-compra": {
+    "Leer las planillas":
+      "No pudimos abrir alguna de tus planillas (stock, órdenes o ventas). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

@@ -46,7 +46,8 @@ export type SlugAutomatizacion =
   | "referidos"
   | "links-pago"
   | "pedidos"
-  | "cambios-devoluciones";
+  | "cambios-devoluciones"
+  | "ordenes-compra";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

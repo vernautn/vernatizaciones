@@ -38,6 +38,7 @@ import referidos from "@/n8n/templates/referidos.json";
 import linksPago from "@/n8n/templates/links-pago.json";
 import pedidos from "@/n8n/templates/pedidos.json";
 import cambiosDevoluciones from "@/n8n/templates/cambios-devoluciones.json";
+import ordenesCompra from "@/n8n/templates/ordenes-compra.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -88,6 +89,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "links-pago.json": linksPago,
   "pedidos.json": pedidos,
   "cambios-devoluciones.json": cambiosDevoluciones,
+  "ordenes-compra.json": ordenesCompra,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;
