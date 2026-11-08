@@ -56,6 +56,31 @@ prueba("a quiénes escribirles: sin mensaje para los clientes, solo la lista", (
   assert.match(plan.aviso.texto, /Escribiles para saber cómo están/);
 });
 
+prueba("según la frecuencia de cada cliente: avisa antes a los que compran seguido", () => {
+  const frecuente = [
+    ["Fecha", "Cliente", "Detalle", "Monto", "Mail"],
+    // Compra cada ~10 días y hace 22 que no viene: con días fijos (60) no aparecería.
+    [dia(-52), "Rosa", "Café", 1000, "rosa@ejemplo.com"],
+    [dia(-42), "Rosa", "Café", 1000, "rosa@ejemplo.com"],
+    [dia(-32), "Rosa", "Café", 1000, "rosa@ejemplo.com"],
+    [dia(-22), "Rosa", "Café", 1000, "rosa@ejemplo.com"],
+    // Compra cada ~10 días y vino hace 5: está bien.
+    [dia(-25), "Tomás", "Té", 1000, "tomas@ejemplo.com"],
+    [dia(-15), "Tomás", "Té", 1000, "tomas@ejemplo.com"],
+    [dia(-5), "Tomás", "Té", 1000, "tomas@ejemplo.com"],
+    // Una sola compra: se usan los días fijos.
+    [dia(-62), "Ana López", "Mechas", 15000, "ana@ejemplo.com"],
+  ];
+  const plan = planear(frecuente, { criterio: "frecuencia" });
+  assert.deepEqual(plan.nuevos, ["Ana López", "Rosa"]);
+  assert.match(plan.aviso.texto, /^Estos clientes tardan más del doble de lo que suelen en volver a comprarte \(o pasaron los 60 días, si te compraron menos de 3 veces\):/);
+  assert.match(plan.aviso.texto, /• Rosa — última compra el .* \(hace 22 días\)\. Te compró \$ 4\.000 en 4 compras\. Suele comprar cada 10 días\. rosa@ejemplo\.com/);
+  assert.doesNotMatch(plan.aviso.texto, /Tomás/);
+  assert.match(plan.aviso.texto, /En total, 2 clientes están en esa situación\./);
+  // Con días fijos, Rosa no aparece.
+  assert.deepEqual(planear(frecuente).nuevos, ["Ana López"]);
+});
+
 prueba("armar el detalle", () => {
   const plan = planear(planilla);
   const detalle = (nodosExtra) =>

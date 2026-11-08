@@ -58,7 +58,9 @@ export type NombreIcono =
   | "pago-pendiente"
   | "alerta-pago"
   | "devolucion"
-  | "suscripcion";
+  | "suscripcion"
+  | "recompra"
+  | "venta-cruzada";
 
 export type TipoCampo =
   | "texto"

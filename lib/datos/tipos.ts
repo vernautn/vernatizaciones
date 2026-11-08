@@ -39,7 +39,9 @@ export type SlugAutomatizacion =
   | "pagos-no-completados"
   | "control-pagos"
   | "devoluciones-mercadopago"
-  | "suscripciones-mercadopago";
+  | "suscripciones-mercadopago"
+  | "recompra"
+  | "venta-cruzada";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

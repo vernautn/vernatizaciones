@@ -164,6 +164,15 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Buscar las suscripciones": "No pudimos ver las suscripciones de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora; si sigue pasando, volvé a conectarla en Conexiones.",
     "Buscar los cobros rechazados": "No pudimos ver los cobros de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora.",
   },
+  "recompra": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
+  "venta-cruzada": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Mandarte las ideas": `Encontramos ideas de venta cruzada pero no pudimos mandártelas. ${VOLVER_A_CONECTAR}`,
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

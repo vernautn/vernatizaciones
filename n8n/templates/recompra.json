@@ -1,0 +1,552 @@
+{
+  "name": "Recordatorio de recompra",
+  "nodes": [
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000001",
+      "name": "Todos los días a la hora elegida",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": "%%config.hora.numero%%"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000001",
+              "name": "planilla",
+              "value": "%%config.planillaVentas.id%%",
+              "type": "string"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000002",
+              "name": "gid",
+              "value": "%%config.planillaVentas.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000003",
+              "name": "ciclos",
+              "value": "%%config.ciclos%%",
+              "type": "string"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000004",
+              "name": "diasAntes",
+              "value": "%%config.diasAntes%%",
+              "type": "number"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000005",
+              "name": "asunto",
+              "value": "%%config.asunto%%",
+              "type": "string"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000006",
+              "name": "texto",
+              "value": "%%config.texto%%",
+              "type": "string"
+            },
+            {
+              "id": "a5c9f3d1-7e2b-4f8a-c6d4-000000000007",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000004",
+      "name": "Leer la planilla de ventas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "sheets.properties(sheetId,title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000005",
+      "name": "Elegir la pestaña",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La pestaña de las ventas: la del link (#gid=…), una que se llame «Ventas»\n// (o si no, «Ingresos» o «Cobros»), o la primera.\nconst normalizar = (texto) =>\n  String(texto ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\n\nconst hojas = ($input.first().json.sheets ?? []).map((hoja) => hoja.properties ?? {});\nconst gid = String($('Datos de la configuración').first().json.gid ?? '');\nconst porNombre = (patron) => hojas.find((h) => patron.test(normalizar(h.title)));\nconst hoja =\n  (gid && hojas.find((h) => String(h.sheetId) === gid)) ||\n  porNombre(/venta/) ||\n  porNombre(/ingreso/) ||\n  porNombre(/cobro/) ||\n  hojas[0];\nif (!hoja) throw new Error('vz: La planilla de ventas no tiene ninguna pestaña.');\n\n// En la notación A1 el nombre va entre comillas simples (y las de adentro, duplicadas).\nreturn [{ json: { hoja: `'${String(hoja.title).replace(/'/g, \"''\")}'` } }];"
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000006",
+      "name": "Leer las ventas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1:Z5000') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueRenderOption",
+              "value": "UNFORMATTED_VALUE"
+            },
+            {
+              "name": "dateTimeRenderOption",
+              "value": "SERIAL_NUMBER"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000007",
+      "name": "Qué recordar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ventas de una planilla (n8n/fuentes/ayudas/ventas.js) ---\n// Usa las ayudas de planillas: va después de «// @incluir planillas».\nconst ALIAS_VENTAS = {\n  fecha: ['fecha', 'dia', 'fecha de venta', 'fecha de pago'],\n  cliente: ['cliente', 'nombre', 'comprador', 'pagador'],\n  mail: ['mail', 'email', 'e-mail', 'mail del cliente', 'correo'],\n  producto: ['producto', 'productos', 'articulo', 'item', 'detalle', 'descripcion', 'concepto'],\n  monto: ['monto', 'importe', 'total', 'precio'],\n};\nconst ANONIMO_VENTAS = /^(|consumidor final|cliente de mercado pago|cliente|varios|mostrador)$/;\n\n/** El producto de una celda, sin la cantidad adelante: «4 sillas» → «sillas», «x2 Pipeta» → «Pipeta». */\nconst productoDe = (v) =>\n  texto(v)\n    .replace(/^\\s*(x\\s*\\d+|\\d+\\s*(x|u|un|unid|unidades)?\\.?)\\s+/i, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n/**\n * Las ventas de la planilla (los valores, con los títulos en la primera fila):\n * [{ fecha, cliente, mail, id, producto, claveProducto, monto }]. id es el\n * mail del cliente o, si no tiene, su nombre normalizado. Las ventas sin fecha,\n * futuras o a «Consumidor final» (sin mail) quedan afuera. Con conProducto,\n * también las que no dicen qué se vendió.\n */\nfunction leerVentas(filas, { conProducto = false } = {}) {\n  const col = columnas(filas[0] ?? [], ALIAS_VENTAS);\n  const faltan = [['fecha', '«Fecha»'], ['cliente', '«Cliente»'], ...(conProducto ? [['producto', '«Producto» o «Detalle»']] : [])];\n  for (const [c, nombre] of faltan) {\n    if (col[c] === undefined) {\n      throw new Error(`vz: En tu planilla de ventas falta la columna ${nombre}. Fijate en la planilla modelo qué columnas lleva.`);\n    }\n  }\n  const hoy = hoyISO();\n  const ventas = [];\n  for (const fila of filas.slice(1)) {\n    const celda = (c) => (col[c] === undefined ? '' : fila[col[c]]);\n    const fecha = fechaISO(celda('fecha'));\n    const cliente = texto(celda('cliente'));\n    const mail = texto(celda('mail')).toLowerCase();\n    if (!fecha || fecha > hoy || (ANONIMO_VENTAS.test(normalizar(cliente)) && !mailValido(mail))) continue;\n    const producto = productoDe(celda('producto'));\n    if (conProducto && !producto) continue;\n    ventas.push({\n      fecha,\n      cliente,\n      mail: mailValido(mail) ? mail : '',\n      id: mailValido(mail) ? mail : normalizar(cliente),\n      producto,\n      claveProducto: normalizar(producto),\n      monto: numero(celda('monto')) ?? 0,\n    });\n  }\n  return ventas;\n}\n// --- Fin de las ventas ---\n// A quién recordarle que vuelva a comprar: para cada cliente con mail y cada\n// producto, el ciclo es el que configuraste para ese producto («Producto:\n// días») o el que se aprende de las compras: lo que ese cliente suele tardar\n// en volver a comprarlo (con 2 compras o más) o, si no, lo que tardan los\n// demás clientes (la mediana, con 2 clientes o más). Se le recuerda desde unos\n// días antes de que se cumpla hasta dos semanas después (más tarde ya es un\n// cliente que dejó de comprar), una sola vez por compra (la clave lleva la\n// fecha de la última).\nconst config = $('Datos de la configuración').first().json;\nconst ventas = leerVentas($input.first().json.values ?? [], { conProducto: true });\nconst hoy = hoyISO();\nconst antes = Math.min(Math.max(Number(config.diasAntes) || 0, 0), 14);\nconst acotar = (n) => Math.min(365, Math.max(7, Math.round(n)));\n\n// Los ciclos que configuraste: una línea por producto, «Producto: días».\nconst fijos = String(config.ciclos ?? '')\n  .split(/\\r?\\n/)\n  .map((l) => l.match(/^\\s*(.+?)\\s*[:=]\\s*(\\d{1,3})\\s*(dias|días|d)?\\s*$/i))\n  .filter(Boolean)\n  .map((m) => ({ clave: normalizar(m[1]), dias: Number(m[2]) }))\n  .filter((f) => f.clave && f.dias > 0);\nconst cicloFijo = (claveProducto) => fijos.find((f) => claveProducto.includes(f.clave) || f.clave.includes(claveProducto))?.dias;\n\n// Las compras de cada cliente (con mail) de cada producto, en días distintos.\nconst compras = new Map();\nfor (const v of ventas) {\n  if (!v.mail || !v.claveProducto) continue;\n  const k = `${v.mail}|${v.claveProducto}`;\n  const c = compras.get(k) ?? { mail: v.mail, cliente: v.cliente, producto: v.producto, claveProducto: v.claveProducto, fechas: new Set() };\n  c.fechas.add(v.fecha);\n  if (v.fecha >= [...c.fechas].sort().at(-1)) c.cliente = v.cliente || c.cliente;\n  compras.set(k, c);\n}\nconst intervalo = (fechas) => {\n  const f = [...fechas].sort();\n  return f.length >= 2 ? diasEntre(f[0], f[f.length - 1]) / (f.length - 1) : null;\n};\n// Lo que suelen tardar los clientes en volver a comprar cada producto (mediana).\nconst porProducto = new Map();\nfor (const c of compras.values()) {\n  const i = intervalo(c.fechas);\n  if (i !== null && i > 0) porProducto.set(c.claveProducto, [...(porProducto.get(c.claveProducto) ?? []), i]);\n}\nconst mediana = (lista) => {\n  const s = [...lista].sort((a, b) => a - b);\n  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;\n};\n\nconst recordatorios = [];\nfor (const c of compras.values()) {\n  const propio = intervalo(c.fechas);\n  const otros = porProducto.get(c.claveProducto) ?? [];\n  const ciclo =\n    cicloFijo(c.claveProducto) ?? (propio !== null && propio > 0 ? acotar(propio) : otros.length >= 2 ? acotar(mediana(otros)) : null);\n  if (!ciclo) continue;\n  const ultima = [...c.fechas].sort().at(-1);\n  const toca = sumarDias(ultima, ciclo);\n  if (hoy < sumarDias(toca, -antes) || diasEntre(toca, hoy) > 14) continue;\n  recordatorios.push({\n    clave: clave('recompra', c.mail, c.claveProducto, ultima),\n    mail: c.mail,\n    cliente: c.cliente,\n    producto: c.producto,\n    ultima,\n    ciclo,\n  });\n}\n\nreturn [{ json: { recordatorios, ids: recordatorios.map((r) => r.clave).join(','), clientes: new Set(ventas.map((v) => v.id)).size } }];"
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000008",
+      "name": "¿Hay a quién recordarle?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d7b1e5c9-6a4f-4c2d-b9e8-000000000008",
+              "leftValue": "={{ $json.recordatorios.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000009",
+      "name": "Filtrar los ya recordados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.nuevosUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $('Qué recordar').first().json.ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000010",
+      "name": "Un mail por cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Un mail por cliente con todos los productos que le toca volver a comprar\n// (solo los que todavía no se le recordaron, según /api/n8n/nuevos). Cada\n// mail lleva las claves de sus productos, para marcarlas si sale. Si ya se\n// recordó todo, termina acá.\nconst nuevas = new Set(($input.first().json.nuevas ?? []).map(String));\nconst config = $('Datos de la configuración').first().json;\nconst lista = $('Qué recordar').first().json.recordatorios.filter((r) => nuevas.has(r.clave));\n\nconst porCliente = new Map();\nfor (const r of lista) porCliente.set(r.mail, [...(porCliente.get(r.mail) ?? []), r]);\n\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);\nconst completar = (t, valores) => String(t ?? '').replace(/\\{(\\w+)\\}/g, (m, k) => (k in valores ? valores[k] : m));\n\nreturn [...porCliente.values()].map((rs) => {\n  const nombre = (rs[0].cliente || '').split(/\\s+/)[0] || '';\n  const valores = { cliente: nombre, producto: enumerar(rs.map((r) => r.producto)), empresa: config.empresa ?? '' };\n  return {\n    json: {\n      para: rs[0].mail,\n      nombre: rs[0].cliente || rs[0].mail,\n      asunto: completar(config.asunto, valores),\n      texto: completar(config.texto, valores).replace(/Hola\\s*:/, 'Hola:').replace(/Hola ,/, 'Hola,'),\n      claves: rs.map((r) => r.clave),\n      productos: rs.map((r) => r.producto),\n    },\n  };\n});"
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000011",
+      "name": "Mandar los recordatorios",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000012",
+      "name": "Resultado de los envíos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Cuáles salieron y cuáles no (el nodo de Gmail sigue aunque uno falle). Las\n// claves de los que salieron van al Historial, así no se repiten; los que\n// fallaron se reintentan en la vuelta siguiente.\nconst enviados = [];\nconst fallidos = [];\n$input.all().forEach((item, i) => {\n  const mail = $('Un mail por cliente').itemMatching(i).json;\n  (item.json.error ? fallidos : enviados).push(mail);\n});\nreturn [{ json: { enviados, fallidos, claves: enviados.flatMap((m) => m.claves).join(',') } }];"
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000013",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Lo que se anota en el Historial.\nconst plan = $('Qué recordar').first().json;\nconst r = $('Resultado de los envíos').isExecuted ? $('Resultado de los envíos').first().json : null;\nconst lista = (xs) => xs.slice(0, 10).join(', ') + (xs.length > 10 ? ` y ${xs.length - 10} más` : '');\n\nlet detalle;\nif (!r) {\n  // Si había recordatorios pero ya se habían mandado todos, la vuelta termina antes de llegar acá.\n  detalle = `Revisamos las compras de ${plural(plan.clientes, 'cliente', 'clientes')}: hoy a nadie le toca volver a comprar.`;\n} else {\n  detalle = r.enviados.length\n    ? `Les recordamos volver a comprar a ${lista(r.enviados.map((m) => `${m.nombre} (${m.productos.join(', ')})`))}.`\n    : '';\n  if (r.fallidos.length) detalle += ` No pudimos escribirle a ${lista(r.fallidos.map((m) => m.nombre))}: lo volvemos a intentar mañana.`;\n}\n\nreturn [{ json: { resultado: r?.fallidos.length ? 'error' : 'ok', detalle: detalle.trim().slice(0, 1900), claves: r?.claves ?? '' } }];"
+      }
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000014",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $json.claves }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todos los días a la hora elegida": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla de ventas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla de ventas": {
+      "main": [
+        [
+          {
+            "node": "Elegir la pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir la pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer las ventas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer las ventas": {
+      "main": [
+        [
+          {
+            "node": "Qué recordar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué recordar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay a quién recordarle?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar los ya recordados": {
+      "main": [
+        [
+          {
+            "node": "Un mail por cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un mail por cliente": {
+      "main": [
+        [
+          {
+            "node": "Mandar los recordatorios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar los recordatorios": {
+      "main": [
+        [
+          {
+            "node": "Resultado de los envíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de los envíos": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay a quién recordarle?": {
+      "main": [
+        [
+          {
+            "node": "Filtrar los ya recordados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

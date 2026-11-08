@@ -33,6 +33,7 @@ const nodos = [
     ["planilla", "%%config.planillaVentas.id%%", "string"],
     ["gid", "%%config.planillaVentas.gid%%", "string"],
     ["dias", "%%config.dias%%", "number"],
+    ["criterio", "%%config.criterio%%", "string"],
     ["destinatarios", "%%config.destinatarios.lista%%", "string"],
     ["asunto", "%%config.asunto%%", "string"],
     ["texto", "%%config.texto%%", "string"],

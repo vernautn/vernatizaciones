@@ -9,6 +9,8 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  ShoppingBasket,
+  RefreshCcw,
   Repeat,
   Undo2,
   ShieldAlert,
@@ -62,6 +64,8 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "alerta-pago": ShieldAlert,
   "devolucion": Undo2,
   "suscripcion": Repeat,
+  "recompra": RefreshCcw,
+  "venta-cruzada": ShoppingBasket,
 };
 
 export function IconoAutomatizacion({
