@@ -26,6 +26,8 @@ export interface UsoDePlanilla {
 export interface PlanillaDeEmpresa {
   id: string;
   usos: UsoDePlanilla[];
+  /** Su copia de seguridad, si la automatización que pregunta ya le hizo una. */
+  copiaId: string | null;
 }
 
 export async function planillasDeEmpresa(automatizacionId: string) {
@@ -37,13 +39,17 @@ export async function planillasDeEmpresa(automatizacionId: string) {
     .maybeSingle();
   if (!propia) return null;
 
-  const { data: activas, error } = await admin
-    .from("automatizaciones_activas")
-    .select("tipo, estado, config")
-    .eq("empresa_id", propia.empresa_id)
-    .neq("id", automatizacionId)
-    .order("creada_el", { ascending: true });
-  if (error) throw new Error(`No se pudo leer la base: ${error.message}`);
+  const [{ data: activas, error }, { data: copias, error: errorCopias }] = await Promise.all([
+    admin
+      .from("automatizaciones_activas")
+      .select("tipo, estado, config")
+      .eq("empresa_id", propia.empresa_id)
+      .neq("id", automatizacionId)
+      .order("creada_el", { ascending: true }),
+    admin.from("copias_planillas").select("planilla_id, copia_id").eq("automatizacion_id", automatizacionId),
+  ]);
+  if (error || errorCopias) throw new Error(`No se pudo leer la base: ${(error ?? errorCopias)!.message}`);
+  const copiaDe = new Map((copias ?? []).map((c) => [c.planilla_id, c.copia_id]));
 
   const porId = new Map<string, PlanillaDeEmpresa>();
   for (const a of activas ?? []) {
@@ -54,7 +60,7 @@ export async function planillasDeEmpresa(automatizacionId: string) {
       const url = typeof config[campo.id] === "string" ? (config[campo.id] as string) : "";
       const id = idDePlanilla(url);
       if (!id) continue;
-      const planilla = porId.get(id) ?? { id, usos: [] };
+      const planilla = porId.get(id) ?? { id, usos: [], copiaId: copiaDe.get(id) ?? null };
       planilla.usos.push({
         automatizacion: auto.titulo,
         campo: campo.etiqueta,

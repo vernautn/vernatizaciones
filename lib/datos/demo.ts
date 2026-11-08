@@ -75,6 +75,7 @@ const estadoServidor: EstadoApp = {
   ejecuciones: [],
   actividad: [],
   pendientes: [],
+  copias: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -117,8 +118,9 @@ function calcularSnapshot(): EstadoApp {
     })),
     ejecuciones: cuenta.ejecuciones,
     actividad: cuenta.actividad ?? [],
-    // En la demo no hay motor: nunca queda nada esperando.
+    // En la demo no hay motor: nunca queda nada esperando ni hay copias.
     pendientes: [],
+    copias: [],
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,

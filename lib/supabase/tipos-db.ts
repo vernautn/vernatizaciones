@@ -182,6 +182,39 @@ export type Database = {
           },
         ];
       };
+      copias_planillas: {
+        Row: {
+          automatizacion_id: string;
+          celdas: number;
+          copia_id: string;
+          copiada_el: string;
+          empresa_id: string;
+          planilla_id: string;
+          titulo: string;
+          verificada: boolean;
+        };
+        Insert: {
+          automatizacion_id: string;
+          celdas?: number;
+          copia_id: string;
+          copiada_el?: string;
+          empresa_id: string;
+          planilla_id: string;
+          titulo?: string;
+          verificada?: boolean;
+        };
+        Update: {
+          automatizacion_id?: string;
+          celdas?: number;
+          copia_id?: string;
+          copiada_el?: string;
+          empresa_id?: string;
+          planilla_id?: string;
+          titulo?: string;
+          verificada?: boolean;
+        };
+        Relationships: [];
+      };
       elementos_vistos: {
         Row: {
           automatizacion_id: string;

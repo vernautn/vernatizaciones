@@ -69,6 +69,7 @@ function valoresDelMotor(): Valores {
     "motor.mantenimientoUrl": `${URL_API_N8N}/mantenimiento`,
     "motor.saludUrl": `${URL_API_N8N}/salud`,
     "motor.planillasUrl": `${URL_API_N8N}/planillas`,
+    "motor.copiasUrl": `${URL_API_N8N}/copias`,
     "motor.callbackSecreto": SECRETO,
   };
 }

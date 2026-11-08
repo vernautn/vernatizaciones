@@ -56,6 +56,7 @@ const estadoVacio: EstadoApp = {
   ejecuciones: [],
   actividad: [],
   pendientes: [],
+  copias: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -130,7 +131,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -157,8 +158,12 @@ async function recargar() {
       .eq("estado", "pendiente")
       .order("creado_el", { ascending: true })
       .limit(200),
+    supabase
+      .from("copias_planillas")
+      .select("automatizacion_id, planilla_id, copia_id, titulo, celdas, verificada, copiada_el")
+      .order("titulo", { ascending: true }),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -203,6 +208,15 @@ async function recargar() {
       automatizacionId: p.automatizacion_id,
       origen: p.origen as EventoPendiente["origen"],
       creadoEl: p.creado_el,
+    })),
+    copias: (copias.data ?? []).map((c) => ({
+      automatizacionId: c.automatizacion_id,
+      planillaId: c.planilla_id,
+      copiaId: c.copia_id,
+      titulo: c.titulo,
+      celdas: c.celdas,
+      verificada: c.verificada,
+      copiadaEl: c.copiada_el,
     })),
     actividad: (actividad.data ?? []).map((a) => ({
       id: a.id,

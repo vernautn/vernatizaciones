@@ -40,6 +40,7 @@ import {
 } from "@/lib/datos";
 import { fechaLarga, haceCuanto } from "@/lib/formato";
 import { useAhora } from "@/lib/use-ahora";
+import { CopiasDePlanillas } from "./copias-planillas";
 import { FormularioWeb } from "./formulario-web";
 import { LinkReservas } from "./link-reservas";
 
@@ -375,6 +376,10 @@ function ItemActiva({
           ))}
         </ul>
       </DialogoConfirmar>
+
+      {activa.tipo === "copia-planillas" && seEjecuta(activa.tipo) && (
+        <CopiasDePlanillas estado={estado} automatizacionId={activa.id} />
+      )}
 
       {activa.tokenFormulario && (
         <div className="mt-5 border-t border-borde pt-4">

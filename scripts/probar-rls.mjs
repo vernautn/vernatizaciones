@@ -41,7 +41,7 @@ const anonimo = createClient(URL, CLAVE, opciones);
 
 chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
 
-for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad"]) {
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas"]) {
   const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
   const { data, error } = await b.cliente.from(tabla).select("*");
   const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
@@ -81,6 +81,25 @@ const { error: errorActividad } = await b.cliente
   .from("actividad")
   .insert({ empresa_id: b.empresaId, accion: "activo", detalle: "Inventado" });
 chequear("B no puede inventar cambios en el registro de actividad", Boolean(errorActividad));
+
+const { error: errorEvento } = await b.cliente.from("eventos_pendientes").insert({
+  empresa_id: b.empresaId,
+  automatizacion_id: "00000000-0000-0000-0000-000000000000",
+  origen: "formulario",
+  datos: {},
+});
+chequear("B no puede inventar eventos pendientes", Boolean(errorEvento));
+
+const { error: errorCopia } = await b.cliente.from("copias_planillas").insert({
+  automatizacion_id: "00000000-0000-0000-0000-000000000000",
+  empresa_id: b.empresaId,
+  planilla_id: "x",
+  copia_id: "y",
+});
+chequear("B no puede inventar copias de seguridad", Boolean(errorCopia));
+
+const { data: mantenimiento } = await b.cliente.from("mantenimiento").select("*");
+chequear("B no lee las marcas del mantenimiento", (mantenimiento ?? []).length === 0);
 
 const { error: errorConexion } = await b.cliente
   .from("conexiones")

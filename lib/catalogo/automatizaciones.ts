@@ -1654,6 +1654,43 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Revisamos 4 planillas: 1 problema. Aviso enviado.",
   },
+  {
+    slug: "copia-planillas",
+    area: "seguridad",
+    frecuencia: "dia",
+    icono: "copia",
+    titulo: "Copia de seguridad de tus planillas",
+    beneficio: "Si se borra o se rompe algo en una planilla, tenés de dónde recuperarlo.",
+    cuando: "Todos los días, a la hora que elijas, copiamos las planillas que usan tus automatizaciones",
+    entonces: [
+      "Cada planilla tiene su copia en tu Google Drive («Copia de seguridad · nombre»), con los datos y las fórmulas de todas sus pestañas",
+      "Después de copiar, revisamos que la copia coincida con la original",
+      "Las copias de días anteriores quedan en el historial de versiones de cada copia",
+    ],
+    herramientas: ["sheets"],
+    rubros: ["comercio", "servicios", "gastronomia", "industria", "otro"],
+    usaHerramientas: ["sheets"],
+    requiereGoogle: true,
+    plantillaN8n: "copia-planillas.json",
+    campos: [
+      { id: "hora", tipo: "hora", etiqueta: "Hora de la copia", ayuda: "Hora de Argentina. Conviene una en la que nadie esté cargando datos.", requerido: true, porDefecto: "03:00" },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Son las 3:00, la hora que elegiste",
+        descripcion: "Copiamos las planillas que usan tus automatizaciones.",
+        datos: [
+          { etiqueta: "Planillas", valor: "4" },
+          { etiqueta: "Celdas con datos", valor: "12.480" },
+        ],
+      },
+      pasos: [
+        { titulo: "Copiar tus planillas", resultado: "Cada una quedó en su copia, con datos y fórmulas." },
+        { titulo: "Verificar las copias", resultado: "Las 4 copias coinciden con las originales, pestaña por pestaña." },
+      ],
+    },
+    detalleDemo: "Copiamos y verificamos 4 planillas (12.480 celdas con datos): las copias coinciden con las originales.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

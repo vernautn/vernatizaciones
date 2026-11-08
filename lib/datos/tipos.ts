@@ -33,7 +33,8 @@ export type SlugAutomatizacion =
   | "lista-clientes"
   | "reserva-turnos"
   | "aviso-problemas"
-  | "revision-planillas";
+  | "revision-planillas"
+  | "copia-planillas";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
@@ -95,6 +96,18 @@ export interface EventoPendiente {
   automatizacionId: string;
   origen: "formulario" | "whatsapp" | "instagram";
   creadoEl: string;
+}
+
+/** Una copia de «Copia de seguridad de tus planillas». */
+export interface CopiaDePlanilla {
+  automatizacionId: string;
+  planillaId: string;
+  copiaId: string;
+  titulo: string;
+  celdas: number;
+  /** Si la última copia coincidió con la original al volver a leerla. */
+  verificada: boolean;
+  copiadaEl: string;
 }
 
 /** Un cambio en la cuenta (Historial → «Cambios en tu cuenta»). */
@@ -159,6 +172,7 @@ export interface EstadoApp {
   actividad: Actividad[];
   /** Lo que espera que el motor vuelva a responder. */
   pendientes: EventoPendiente[];
+  copias: CopiaDePlanilla[];
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;

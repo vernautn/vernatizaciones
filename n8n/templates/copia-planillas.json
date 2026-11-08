@@ -1,0 +1,605 @@
+{
+  "name": "Copia de seguridad de tus planillas",
+  "nodes": [
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000001",
+      "name": "Todos los días a la hora elegida",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": "%%config.hora.numero%%"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1c5d7e3-8b2f-4e6c-9a3d-000000000001",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000004",
+      "name": "Planillas a copiar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.planillasUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000005",
+      "name": "¿Hay planillas para copiar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d4b8f2c6-3e1a-4d5b-c9f7-000000000005",
+              "leftValue": "={{ ($json.planillas ?? []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000006",
+      "name": "Una por planilla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Una planilla por item: todas las que usa la empresa (también las de\n// automatizaciones en pausa: los datos son suyos igual), con su copia si ya\n// tiene una.\nconst { planillas = [] } = $input.first().json;\nreturn planillas.map((p) => ({ json: { id: p.id, copiaId: p.copiaId ?? '' } }));"
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000007",
+      "name": "Leer la planilla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "includeGridData",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "properties(title,locale,timeZone),sheets(properties(sheetId,title,sheetType,gridProperties(rowCount,columnCount,frozenRowCount,frozenColumnCount)),data(rowData(values(userEnteredValue))))"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000008",
+      "name": "Preparar la copia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Qué hay que copiar de cada planilla: cuántas celdas con datos o fórmulas\n// tiene cada pestaña (para verificar la copia después). «Leer la planilla»\n// sigue aunque falle (continueRegularOutput): el error queda en el item. Si\n// Google dejó de dar permiso, se corta acá para que se note como cuenta\n// desconectada. Las planillas enormes no se copian (el pedido sería demasiado\n// grande para Google).\nconst MAXIMO_CELDAS = 400000;\nconst planillas = $('Una por planilla').all();\nconst llena = (v) => v?.userEnteredValue !== undefined && v.userEnteredValue.stringValue !== '';\nconst deGrilla = (s) => (s.properties?.sheetType ?? 'GRID') === 'GRID';\n\nfunction mensajeDe(error) {\n  const m = typeof error === 'string' ? error : texto(error?.message ?? JSON.stringify(error));\n  if (/needs to be reconnected/.test(m)) throw new Error(m);\n  return m;\n}\n\nreturn $input.all().map((item, i) => {\n  const { id, copiaId } = planillas[i].json;\n  const r = item.json;\n  if (r.error) {\n    return { json: { id, copiaId, titulo: '', celdas: 0, porPestania: {}, error: `No pudimos leerla (${mensajeDe(r.error).slice(0, 150)}).` } };\n  }\n  const porPestania = {};\n  let celdas = 0;\n  let todas = 0;\n  for (const s of (r.sheets ?? []).filter(deGrilla)) {\n    let n = 0;\n    for (const fila of s.data?.[0]?.rowData ?? []) {\n      for (const v of fila.values ?? []) {\n        todas++;\n        if (llena(v)) n++;\n      }\n    }\n    porPestania[s.properties.title] = n;\n    celdas += n;\n  }\n  const titulo = texto(r.properties?.title);\n  // El idioma y la zona horaria de la original, para que la copia lea igual fórmulas y fechas.\n  const formato = { locale: texto(r.properties?.locale), timeZone: texto(r.properties?.timeZone) };\n  if (todas > MAXIMO_CELDAS) {\n    return { json: { id, copiaId, titulo, formato, celdas, porPestania, error: `Es muy grande para copiarla (más de ${MAXIMO_CELDAS.toLocaleString('es-AR')} celdas).` } };\n  }\n  return { json: { id, copiaId, titulo, formato, celdas, porPestania, error: '' } };\n});"
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000009",
+      "name": "Crear o abrir la copia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.error ? 'https://sheets.googleapis.com/v4/spreadsheets/sin-planilla:batchUpdate' : $json.copiaId ? 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.copiaId + ':batchUpdate' : 'https://sheets.googleapis.com/v4/spreadsheets' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.copiaId ? { requests: [{ updateSpreadsheetProperties: { properties: { title: 'Copia de seguridad · ' + $json.titulo }, fields: 'title' } }], includeSpreadsheetInResponse: true } : { properties: Object.assign({ title: 'Copia de seguridad · ' + $json.titulo }, $json.formato && $json.formato.locale ? $json.formato : {}) }) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000010",
+      "name": "Armar los cambios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Los cambios para dejar la copia igual a la planilla, en un solo pedido:\n// las mismas pestañas (se agregan las nuevas y se borran las que ya no\n// están) y, en cada una, los datos y las fórmulas (updateCells con toda la\n// pestaña como rango: lo que sobra de la copia anterior se borra). El formato\n// no se copia. La entrada es la respuesta de «Crear o abrir la copia».\nconst preparadas = $('Preparar la copia').all();\nconst leidas = $('Leer la planilla').all();\nconst deGrilla = (s) => (s.properties?.sheetType ?? 'GRID') === 'GRID';\nconst CAMPOS_GRILLA = 'gridProperties.rowCount,gridProperties.columnCount,gridProperties.frozenRowCount,gridProperties.frozenColumnCount';\n\nreturn $input.all().map((item, i) => {\n  const p = preparadas[i].json;\n  if (p.error) return { json: { ...p, requests: [] } };\n  const r = item.json;\n  if (r.error) {\n    const m = typeof r.error === 'string' ? r.error : texto(r.error?.message ?? JSON.stringify(r.error));\n    // La copia que teníamos anotada ya no está: se olvida y mañana se crea otra.\n    const perdida = Boolean(p.copiaId) && /\\b404\\b|not found|could not be found/i.test(m);\n    const error = perdida\n      ? 'La copia anterior ya no existe (¿la borraron?): en la próxima vuelta se crea una nueva.'\n      : `No pudimos crear o abrir la copia (${m.slice(0, 150)}).`;\n    return { json: { ...p, requests: [], perdida, error } };\n  }\n\n  const copiaId = texto(r.spreadsheetId);\n  const enCopia = ((r.updatedSpreadsheet ?? r).sheets ?? []).map((s) => s.properties);\n  const origen = (leidas[i].json.sheets ?? []).filter(deGrilla);\n  const porTitulo = new Map(enCopia.map((h) => [h.title, h]));\n  let libre = Math.max(0, ...enCopia.map((h) => h.sheetId)) + 1000;\n\n  const pestanias = [];\n  if (p.formato?.locale && p.formato?.timeZone) {\n    pestanias.push({ updateSpreadsheetProperties: { properties: p.formato, fields: 'locale,timeZone' } });\n  }\n  const borrar = [];\n  const datos = [];\n  for (const s of origen) {\n    const { title, gridProperties: g = {} } = s.properties;\n    const gridProperties = {\n      rowCount: Math.max(g.rowCount ?? 1, 1),\n      columnCount: Math.max(g.columnCount ?? 1, 1),\n      frozenRowCount: g.frozenRowCount ?? 0,\n      frozenColumnCount: g.frozenColumnCount ?? 0,\n    };\n    const existente = porTitulo.get(title);\n    const sheetId = existente ? existente.sheetId : libre++;\n    pestanias.push(\n      existente\n        ? { updateSheetProperties: { properties: { sheetId, gridProperties }, fields: CAMPOS_GRILLA } }\n        : { addSheet: { properties: { sheetId, title, gridProperties } } },\n    );\n    const filas = (s.data?.[0]?.rowData ?? []).map((f) => ({\n      values: (f.values ?? []).map((v) => (v.userEnteredValue === undefined ? {} : { userEnteredValue: v.userEnteredValue })),\n    }));\n    datos.push({ updateCells: { range: { sheetId }, ...(filas.length ? { rows: filas } : {}), fields: 'userEnteredValue' } });\n  }\n  for (const h of enCopia) {\n    if (!origen.some((s) => s.properties.title === h.title)) borrar.push({ deleteSheet: { sheetId: h.sheetId } });\n  }\n  return { json: { ...p, copiaId, requests: [...pestanias, ...borrar, ...datos] } };\n});"
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000011",
+      "name": "Copiar los datos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ($json.copiaId && !$json.error ? $json.copiaId : 'sin-copia') + ':batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000012",
+      "name": "Leer la copia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ($('Armar los cambios').item.json.copiaId && !$('Armar los cambios').item.json.error ? $('Armar los cambios').item.json.copiaId : 'sin-copia') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "includeGridData",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "sheets(properties(title,sheetType),data(rowData(values(userEnteredValue))))"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000013",
+      "name": "Verificar las copias",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Verificación de cada copia: se vuelve a leer y se compara, pestaña por\n// pestaña, cuántas celdas con datos o fórmulas tiene contra la planilla\n// original. Sale un solo item con el resultado para el Historial y las\n// copias para guardar en la web (/api/n8n/copias).\nconst armadas = $('Armar los cambios').all();\nconst copiadas = $('Copiar los datos').all();\nconst llena = (v) => v?.userEnteredValue !== undefined && v.userEnteredValue.stringValue !== '';\nconst deGrilla = (s) => (s.properties?.sheetType ?? 'GRID') === 'GRID';\nconst mensaje = (e) => (typeof e === 'string' ? e : texto(e?.message ?? JSON.stringify(e))).slice(0, 150);\n\nconst resultados = $input.all().map((item, i) => {\n  const a = armadas[i].json;\n  const base = { planilla_id: a.id, copia_id: a.copiaId, titulo: a.titulo, celdas: a.celdas, verificada: false, perdida: Boolean(a.perdida) };\n  if (a.error) return { ...base, error: a.error };\n  if (copiadas[i].json.error) return { ...base, error: `No pudimos copiar los datos (${mensaje(copiadas[i].json.error)}).` };\n  if (item.json.error) return { ...base, error: `No pudimos leer la copia para verificarla (${mensaje(item.json.error)}).` };\n\n  const enCopia = {};\n  for (const s of (item.json.sheets ?? []).filter(deGrilla)) {\n    let n = 0;\n    for (const fila of s.data?.[0]?.rowData ?? []) for (const v of fila.values ?? []) if (llena(v)) n++;\n    enCopia[s.properties.title] = n;\n  }\n  const distintas = [\n    ...Object.keys(a.porPestania).filter((t) => enCopia[t] !== a.porPestania[t]),\n    ...Object.keys(enCopia).filter((t) => !(t in a.porPestania)),\n  ];\n  if (distintas.length) {\n    return { ...base, error: `La copia no coincide con la original en ${distintas.map((t) => `«${t}»`).join(', ')}.` };\n  }\n  return { ...base, verificada: true, error: '' };\n});\n\nconst bien = resultados.filter((r) => r.verificada);\nconst mal = resultados.filter((r) => !r.verificada);\nconst celdas = bien.reduce((s, r) => s + r.celdas, 0);\nconst nombre = (r) => (r.titulo ? `«${r.titulo}»` : 'Una planilla');\nlet detalle = mal.length\n  ? `Copiamos y verificamos ${bien.length} de ${plural(resultados.length, 'planilla', 'planillas')}. ` +\n    mal.map((r) => `${nombre(r)}: ${r.error}`).join(' ')\n  : `Copiamos y verificamos ${plural(resultados.length, 'planilla', 'planillas')} (${celdas.toLocaleString('es-AR')} celdas con datos): las copias coinciden con las originales.`;\nif (detalle.length > 1900) detalle = `${detalle.slice(0, 1899)}…`;\n\nreturn [{\n  json: {\n    resultado: mal.length ? 'error' : 'ok',\n    detalle,\n    // Las que tienen copia (o la perdieron), para anotarlas en la web.\n    copias: JSON.stringify(\n      resultados\n        .filter((r) => r.copia_id || r.perdida)\n        .map(({ planilla_id, copia_id, titulo, celdas, verificada, perdida }) => ({ planilla_id, copia_id, titulo, celdas, verificada, perdida })),\n    ),\n  },\n}];"
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000014",
+      "name": "Anotar las copias",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.copiasUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "copias",
+              "value": "={{ $json.copias }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000015",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial.\nif (!$('Verificar las copias').isExecuted) {\n  return [{ json: { resultado: 'ok', detalle: 'Tus automatizaciones no usan planillas: no hay nada que copiar.' } }];\n}\nconst { resultado, detalle } = $('Verificar las copias').first().json;\nreturn [{ json: { resultado, detalle } }];"
+      }
+    },
+    {
+      "id": "6d1e4f83-2b5c-4f9a-8e7b-000000000016",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todos los días a la hora elegida": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Planillas a copiar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planillas a copiar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay planillas para copiar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Una por planilla": {
+      "main": [
+        [
+          {
+            "node": "Leer la planilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la planilla": {
+      "main": [
+        [
+          {
+            "node": "Preparar la copia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar la copia": {
+      "main": [
+        [
+          {
+            "node": "Crear o abrir la copia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear o abrir la copia": {
+      "main": [
+        [
+          {
+            "node": "Armar los cambios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar los cambios": {
+      "main": [
+        [
+          {
+            "node": "Copiar los datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copiar los datos": {
+      "main": [
+        [
+          {
+            "node": "Leer la copia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la copia": {
+      "main": [
+        [
+          {
+            "node": "Verificar las copias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar las copias": {
+      "main": [
+        [
+          {
+            "node": "Anotar las copias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar las copias": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay planillas para copiar?": {
+      "main": [
+        [
+          {
+            "node": "Una por planilla",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

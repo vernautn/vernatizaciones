@@ -43,6 +43,8 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "lista-clientes": [ALCANCES.editarPlanillas],
   // Anota cada turno en la planilla y en el Google Calendar (y mira qué horarios están ocupados).
   "reserva-turnos": [ALCANCES.editarPlanillas, ALCANCES.calendario],
+  // Crea una copia de cada planilla y la actualiza todos los días.
+  "copia-planillas": [ALCANCES.editarPlanillas],
 };
 
 /** Un permiso más amplio también cubre al más chico. */
