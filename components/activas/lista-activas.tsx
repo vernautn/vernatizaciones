@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { IconoAutomatizacion } from "@/components/catalogo/iconos";
+import { IconoSalud, InsigniaSalud, textoDeSalud } from "@/components/monitor/salud";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
 import { EstadoVacio } from "@/components/ui/estado-vacio";
@@ -28,6 +29,7 @@ import {
   capacidades,
   cuentasFaltantes,
   nombreCuenta,
+  saludDeActiva,
   seEjecuta,
   sePuedeProbarAhora,
   useEstado,
@@ -37,6 +39,7 @@ import {
   type ResultadoPrueba,
 } from "@/lib/datos";
 import { fechaLarga, haceCuanto } from "@/lib/formato";
+import { useAhora } from "@/lib/use-ahora";
 import { FormularioWeb } from "./formulario-web";
 import { LinkReservas } from "./link-reservas";
 
@@ -195,7 +198,15 @@ function ItemActiva({
   const [confirmarPrueba, setConfirmarPrueba] = useState(false);
   const [probando, setProbando] = useState(false);
   const [prueba, setPrueba] = useState<ResultadoPrueba | null>(null);
+  const ahora = useAhora();
   if (!auto) return null;
+
+  // La salud se calcula en el navegador (depende de la hora).
+  const salud =
+    ahora !== null && seEjecuta(activa.tipo)
+      ? textoDeSalud(saludDeActiva(estado, activa, ahora), ahora, { correPorHorario: Boolean(auto.frecuencia) })
+      : null;
+  const avisoSalud = salud && (salud.tono === "alerta" || salud.tono === "error") ? salud : null;
 
   const ultima = estado.ejecuciones.find((e) => e.automatizacionId === activa.id);
   const faltaCuenta = cuentasFaltantes(estado, auto)[0];
@@ -230,8 +241,9 @@ function ItemActiva({
     );
   }
 
-  const insignia =
-    activa.estado === "activa" ? (
+  const insignia = salud ? (
+    <InsigniaSalud texto={salud} />
+  ) : activa.estado === "activa" ? (
       <Insignia tono="marca">
         <span aria-hidden className="size-2 rounded-full bg-marca" />
         Funcionando
@@ -287,6 +299,15 @@ function ItemActiva({
                 <span className="font-medium">todavía no se ejecutó</span>
               )}
             </p>
+            {avisoSalud && (
+              <p className="flex gap-2 text-sm">
+                <IconoSalud tono={avisoSalud.tono} className="size-4 mt-0.5" />
+                <span>
+                  <span className="font-semibold">{avisoSalud.titulo}.</span>{" "}
+                  <span className="text-texto-2">{avisoSalud.detalle}</span>
+                </span>
+              </p>
+            )}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap xl:shrink-0 xl:flex-nowrap">
