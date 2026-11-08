@@ -157,6 +157,9 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Buscar los reclamos": "No pudimos ver los reclamos de tu cuenta de Mercado Pago. Lo volvemos a intentar en media hora.",
     "Avisarte": `Encontramos pagos para revisar pero no pudimos mandarte el aviso: lo volvemos a intentar. ${VOLVER_A_CONECTAR}`,
   },
+  "devoluciones-mercadopago": {
+    "Buscar las devoluciones": "No pudimos ver las devoluciones de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora; si sigue pasando, volvé a conectarla en Conexiones.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { ErrorMotor, N8N_URL, n8n, type WorkflowN8n } from "./cliente";
-import { credencialIA } from "./credenciales";
+import { credencialIA, credencialWeb } from "./credenciales";
 import {
   plantillaDe,
   plantillaErrores,
@@ -161,6 +161,9 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }
+  if (JSON.stringify(plantilla).includes("%%motor.credencialWeb%%")) {
+    credenciales["motor.credencialWeb"] = await credencialWeb(SECRETO);
+  }
 
   const workflow = rellenar(plantilla, {
     ...valoresDelMotor(),
@@ -267,7 +270,9 @@ async function llamarWebhook(automatizacionId: string, datos: Record<string, unk
     try {
       respuesta = await fetch(url, {
         method: "POST",
-        ...(datos ? { headers: { "content-type": "application/json" }, body: JSON.stringify(datos) } : {}),
+        // El secreto va siempre: los webhooks delicados lo exigen (ver credencialWeb).
+        headers: { "x-vz-secreto": SECRETO, ...(datos ? { "content-type": "application/json" } : {}) },
+        ...(datos ? { body: JSON.stringify(datos) } : {}),
         signal: AbortSignal.timeout(esperaMs),
       });
     } catch (e) {

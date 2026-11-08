@@ -1,0 +1,1151 @@
+{
+  "name": "Devoluciones de Mercado Pago",
+  "nodes": [
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000001",
+      "name": "Cada una hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "%%motor.credencialWeb%%",
+          "name": "Web"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000001",
+              "name": "desde",
+              "value": "%%automatizacion.desde%%",
+              "type": "number"
+            },
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000002",
+              "name": "cuenta",
+              "value": "%%mercadopago.cuenta%%",
+              "type": "string"
+            },
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000003",
+              "name": "destinatarios",
+              "value": "%%config.destinatarios.lista%%",
+              "type": "string"
+            },
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000004",
+              "name": "escribirAlCliente",
+              "value": "%%config.escribirAlCliente%%",
+              "type": "string"
+            },
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000005",
+              "name": "textoCliente",
+              "value": "%%config.textoCliente%%",
+              "type": "string"
+            },
+            {
+              "id": "e9a4c2f7-3d6b-4c8e-a7f2-000000000006",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000004",
+      "name": "Qué pide la web",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Qué pide la web, si lo pide: «ver» un pago o «devolver» (con el monto y el\n// id del pedido, que va como clave de idempotencia a Mercado Pago). El\n// webhook solo acepta pedidos con el secreto de la web (lo controla n8n con\n// la credencial «vernatizaciones · llamadas de la web»). Si no corrió por la\n// web (horario) o la dispararon sin pedido (Probar ahora), sigue con el\n// seguimiento de las devoluciones.\nconst web = $('Ejecutar ahora');\nif (!web.isExecuted) return [{ json: { accion: '', aMano: false } }];\n\nconst body = web.first().json.body ?? {};\nconst accion = ['ver', 'devolver'].includes(body.accion) ? body.accion : '';\nconst pago = /^\\d{1,20}$/.test(String(body.pago ?? '')) ? String(body.pago) : '';\nconst monto = Math.round(Number(body.monto) * 100) / 100;\nconst clave = /^[0-9a-f-]{36}$/i.test(String(body.clave ?? '')) ? String(body.clave) : '';\nreturn [{ json: { accion, aMano: true, pago, monto: Number.isFinite(monto) ? monto : 0, clave } }];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000005",
+      "name": "¿Pide algo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000005",
+              "leftValue": "={{ $json.accion !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000006",
+      "name": "¿Trae el número de operación?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000006",
+              "leftValue": "={{ $json.pago !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000007",
+      "name": "Leer el pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.mercadopago.com/v1/payments/' + $json.pago }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "%%mercadopago.credencial%%",
+          "name": "Mercado Pago"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000008",
+      "name": "Revisar el pago",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para pagos de Mercado Pago (n8n/fuentes/ayudas/mercadopago.js) ---\nconst MEDIOS_MP = {\n  account_money: 'dinero en cuenta',\n  credit_card: 'tarjeta de crédito',\n  debit_card: 'tarjeta de débito',\n  prepaid_card: 'tarjeta prepaga',\n  ticket: 'efectivo',\n  atm: 'cajero',\n  bank_transfer: 'transferencia',\n  digital_currency: 'Mercado Crédito',\n  digital_wallet: 'billetera digital',\n};\n/** «tarjeta de crédito en 3 cuotas», «dinero en cuenta»… */\nconst medioDePago = (tipo, cuotas = 1) =>\n  (MEDIOS_MP[tipo] ?? (tipo || 'otro medio')) + (tipo === 'credit_card' && cuotas > 1 ? ` en ${cuotas} cuotas` : '');\n/** Fecha y hora de Argentina de una fecha de Mercado Pago: { fecha: 'AAAA-MM-DD', hora: 'HH:MM' }. */\nfunction enArgentina(iso) {\n  const p = Object.fromEntries(\n    new Intl.DateTimeFormat('en-CA', {\n      timeZone: 'America/Argentina/Buenos_Aires',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n      hour: '2-digit',\n      minute: '2-digit',\n      hourCycle: 'h23',\n    })\n      .formatToParts(new Date(iso))\n      .map((x) => [x.type, x.value]),\n  );\n  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };\n}\n// --- Fin de las ayudas de Mercado Pago ---\n// Revisa el pago antes de mostrarlo o devolverlo (la web también lo revisa):\n// tiene que ser un cobro de esta cuenta, estar aprobado, y el monto no puede\n// pasar lo que queda por devolver. «Leer el pago» sigue aunque falle: el\n// error queda en el item.\nconst pide = $('Qué pide la web').first().json;\nconst cuenta = String($('Datos de la configuración').first().json.cuenta ?? '');\nconst p = $input.first().json;\nconst ESTADOS = {\n  pending: 'pendiente',\n  in_process: 'en revisión',\n  rejected: 'rechazado',\n  cancelled: 'cancelado',\n  refunded: 'devuelto',\n  charged_back: 'con contracargo',\n  in_mediation: 'en reclamo',\n};\nconst no = (motivo, pago) => [{ json: { devolver: false, respuesta: { ok: false, motivo, ...(pago ? { pago } : {}) } } }];\nconst NO_ESTA = 'No encontramos ese pago en tu cuenta de Mercado Pago. Revisá el número de operación.';\n\nif (p.error || !p.id) return no(NO_ESTA);\n// Solo los cobros de esta cuenta (sin decir de quién es si no es suyo).\nif (!cuenta || String(p.collector_id ?? '') !== cuenta) return no(NO_ESTA);\n\nconst redondo = (n) => Math.round(n * 100) / 100;\nconst monto = Number(p.transaction_amount) || 0;\nconst devuelto = Number(p.transaction_amount_refunded) || 0;\nconst devolvible = redondo(monto - devuelto);\nconst { fecha, hora } = enArgentina(p.date_approved || p.date_created);\nconst pago = {\n  id: String(p.id),\n  estado: p.status,\n  monto,\n  devuelto,\n  devolvible: p.status === 'approved' ? Math.max(devolvible, 0) : 0,\n  cliente:\n    [p.payer?.first_name, p.payer?.last_name].map(texto).filter(Boolean).join(' ') ||\n    texto(p.card?.cardholder?.name) ||\n    texto(p.payer?.email),\n  mail: texto(p.payer?.email),\n  fecha: `${fechaTexto(fecha)} ${hora}`,\n  medio: medioDePago(p.payment_type_id, Number(p.installments) || 1),\n  descripcion: texto(p.description),\n};\n\nif (p.status !== 'approved' || pago.devolvible <= 0) {\n  const motivo =\n    p.status === 'refunded' || (p.status === 'approved' && devuelto > 0)\n      ? 'Ese pago ya se devolvió entero.'\n      : `Ese pago no se puede devolver: está ${ESTADOS[p.status] ?? p.status}.`;\n  return no(motivo, pago);\n}\nif (pide.accion === 'ver') return [{ json: { devolver: false, respuesta: { ok: true, pago } } }];\n\nif (!pide.clave) return no('Falta el pedido de devolución.', pago);\nif (!(pide.monto > 0) || pide.monto > pago.devolvible) {\n  return no(`De este pago se puede devolver hasta ${pesos(pago.devolvible)}.`, pago);\n}\nreturn [{ json: { devolver: true, pago: pago.id, monto: pide.monto, clave: pide.clave, resumen: pago } }];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000009",
+      "name": "¿Hay que devolver?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000009",
+              "leftValue": "={{ $json.devolver }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000010",
+      "name": "Devolver el pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.mercadopago.com/v1/payments/' + $json.pago + '/refunds' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Idempotency-Key",
+              "value": "={{ $json.clave }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ amount: $json.monto }) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "%%mercadopago.credencial%%",
+          "name": "Mercado Pago"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000011",
+      "name": "Resultado de la devolución",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// Lo que le contestamos a la web después de pedirle la devolución a Mercado\n// Pago. «Devolver el pago» sigue aunque falle: el error queda en el item.\nconst r = $input.first().json;\nconst pedido = $('Revisar el pago').first().json;\nif (r.error || !r.id) {\n  const e = r.error ?? {};\n  const detalle = [e.message, e.description].filter((x) => typeof x === 'string' && x).join(' · ');\n  return [{ json: { ok: false, motivo: `Mercado Pago no hizo la devolución${detalle ? ` (${detalle.slice(0, 200)})` : ''}.`, pago: pedido.resumen } }];\n}\nreturn [{\n  json: {\n    ok: true,\n    devolucion: { id: String(r.id), monto: Number(r.amount) || pedido.monto, estado: String(r.status ?? '') },\n    pago: pedido.resumen,\n  },\n}];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000012",
+      "name": "Responder la devolución",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        -200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000013",
+      "name": "Responder el pago",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        -40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.respuesta) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000014",
+      "name": "Responder: falta el pago",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        -60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, motivo: 'Falta el número de operación.' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000015",
+      "name": "¿La dispararon a mano?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000015",
+              "leftValue": "={{ $json.aMano }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000016",
+      "name": "Responder: ya va",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000017",
+      "name": "Armar la búsqueda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Desde cuándo buscar devoluciones: los pagos que cambiaron en los últimos 7\n// días, pero nunca desde antes de que se activara la automatización.\nconst { desde } = $('Datos de la configuración').first().json;\nconst inicio = Math.max((Number(desde) || 0) * 1000, Date.now() - 7 * 86400000);\nreturn [{ json: { desde: new Date(inicio).toISOString() } }];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000018",
+      "name": "Buscar las devoluciones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        400
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.mercadopago.com/v1/payments/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "range",
+              "value": "date_last_updated"
+            },
+            {
+              "name": "begin_date",
+              "value": "={{ $json.desde }}"
+            },
+            {
+              "name": "end_date",
+              "value": "NOW"
+            },
+            {
+              "name": "sort",
+              "value": "date_last_updated"
+            },
+            {
+              "name": "criteria",
+              "value": "desc"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 50 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ ($response.body.results ?? []).length < 50 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "oAuth2Api": {
+          "id": "%%mercadopago.credencial%%",
+          "name": "Mercado Pago"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000019",
+      "name": "Devoluciones nuevas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para pagos de Mercado Pago (n8n/fuentes/ayudas/mercadopago.js) ---\nconst MEDIOS_MP = {\n  account_money: 'dinero en cuenta',\n  credit_card: 'tarjeta de crédito',\n  debit_card: 'tarjeta de débito',\n  prepaid_card: 'tarjeta prepaga',\n  ticket: 'efectivo',\n  atm: 'cajero',\n  bank_transfer: 'transferencia',\n  digital_currency: 'Mercado Crédito',\n  digital_wallet: 'billetera digital',\n};\n/** «tarjeta de crédito en 3 cuotas», «dinero en cuenta»… */\nconst medioDePago = (tipo, cuotas = 1) =>\n  (MEDIOS_MP[tipo] ?? (tipo || 'otro medio')) + (tipo === 'credit_card' && cuotas > 1 ? ` en ${cuotas} cuotas` : '');\n/** Fecha y hora de Argentina de una fecha de Mercado Pago: { fecha: 'AAAA-MM-DD', hora: 'HH:MM' }. */\nfunction enArgentina(iso) {\n  const p = Object.fromEntries(\n    new Intl.DateTimeFormat('en-CA', {\n      timeZone: 'America/Argentina/Buenos_Aires',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n      hour: '2-digit',\n      minute: '2-digit',\n      hourCycle: 'h23',\n    })\n      .formatToParts(new Date(iso))\n      .map((x) => [x.type, x.value]),\n  );\n  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };\n}\n// --- Fin de las ayudas de Mercado Pago ---\n// Las devoluciones de los cobros de esta cuenta (las hechas desde el panel y\n// las hechas en Mercado Pago), desde la activación. Una clave por devolución\n// para avisarte una sola vez y otra para escribirle al cliente una sola vez.\n// Llega una página de resultados por item. Si no hay ninguna, termina acá.\nconst config = $('Datos de la configuración').first().json;\nconst cuenta = String(config.cuenta ?? '');\nconst desde = Date.parse($('Armar la búsqueda').first().json.desde);\n\nconst nombreDe = (p) =>\n  [p.payer?.first_name, p.payer?.last_name].map(texto).filter(Boolean).join(' ') || texto(p.card?.cardholder?.name);\nconst mailDe = (p) => {\n  const m = texto(p.payer?.email);\n  return mailValido(m) && !/@testuser\\.com$/i.test(m) ? m : '';\n};\nconst cuando = (iso) => {\n  const { fecha, hora } = enArgentina(iso);\n  return `${fechaTexto(fecha)} ${hora}`;\n};\nconst completar = (plantilla, valores) =>\n  String(plantilla ?? '')\n    .replace(/\\{(\\w+)\\}/g, (t, k) => (k in valores ? valores[k] : t))\n    .replace(/Hola\\s*:/, 'Hola:');\n\nconst porClave = new Map();\nfor (const { json } of $input.all()) {\n  for (const p of json.results ?? []) {\n    if (!p?.id || (cuenta && String(p.collector_id ?? '') !== cuenta)) continue;\n    const devuelto = Number(p.transaction_amount_refunded) || 0;\n    if (!devuelto && p.status !== 'refunded') continue;\n    const lista = (p.refunds ?? []).filter((r) => r?.id && Date.parse(r.date_created) >= desde);\n    if (lista.length) {\n      for (const r of lista) porClave.set(clave('dev', r.id), { p, monto: Number(r.amount) || 0, fecha: r.date_created, id: String(r.id) });\n    } else if (!(p.refunds ?? []).length && Date.parse(p.date_last_updated) >= desde) {\n      // Sin el detalle de cada devolución: una por el total devuelto hasta ahora.\n      porClave.set(clave('dev', p.id, devuelto || p.transaction_amount), {\n        p,\n        monto: devuelto || Number(p.transaction_amount) || 0,\n        fecha: p.date_last_updated,\n        id: `${p.id}-${devuelto}`,\n      });\n    }\n  }\n}\nif (!porClave.size) return [];\n\nconst escribir = config.escribirAlCliente === 'si';\nconst devoluciones = [...porClave].map(([claveAviso, { p, monto, fecha, id }]) => {\n  const cliente = nombreDe(p);\n  const para = escribir ? mailDe(p) : '';\n  const parcial = p.status === 'approved';\n  return {\n    clave: claveAviso,\n    claveCliente: para ? clave('devcli', id) : '',\n    linea:\n      `• ${pesos(monto)} a ${cliente || texto(p.payer?.email) || 'un cliente'} (operación ${p.id}, ` +\n      `${parcial ? `devolución parcial de un pago de ${pesos(Number(p.transaction_amount) || 0)}` : 'el pago entero'}), el ${cuando(fecha)}`,\n    para,\n    nombre: cliente || para,\n    asunto: `${config.empresa} te devolvió ${pesos(monto)}`,\n    texto: completar(config.textoCliente, { cliente, monto: pesos(monto), operacion: String(p.id), empresa: config.empresa }),\n  };\n});\nreturn [{ json: { devoluciones, ids: devoluciones.flatMap((d) => [d.clave, d.claveCliente].filter(Boolean)).join(',') } }];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000020",
+      "name": "Filtrar las ya avisadas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.nuevosUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $json.ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000021",
+      "name": "A quiénes escribirles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Lo que todavía no se avisó (según /api/n8n/nuevos): el aviso para vos y\n// los mails a los clientes (con el armado de n8n/fuentes/mails-a-clientes).\n// Si ya estaba todo avisado, termina acá.\nconst nuevas = new Set(($input.first().json.nuevas ?? []).map(String));\nconst { devoluciones } = $('Devoluciones nuevas').first().json;\nconst config = $('Datos de la configuración').first().json;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\nconst paraVos = devoluciones.filter((d) => nuevas.has(d.clave));\nconst candidatos = devoluciones\n  .filter((d) => d.claveCliente && nuevas.has(d.claveCliente))\n  .map((d) => ({ clave: d.claveCliente, para: d.para, asunto: d.asunto, texto: d.texto, nombre: d.nombre }));\nif (!paraVos.length && !candidatos.length) return [];\n\nconst aviso = paraVos.length\n  ? {\n      asunto: `${plural(paraVos.length, 'devolución', 'devoluciones')} en Mercado Pago`,\n      texto: [\n        'Hola:',\n        '',\n        `Estas devoluciones salieron de la cuenta de Mercado Pago de ${config.empresa}:`,\n        '',\n        ...paraVos.map((d) => d.linea),\n        '',\n        config.escribirAlCliente === 'si'\n          ? 'A los clientes con mail les avisamos que les devolviste la plata.'\n          : 'Si querés que les avisemos a los clientes, activalo en la configuración de la automatización.',\n      ].join('\\n'),\n    }\n  : null;\n\nreturn [{\n  json: {\n    aviso,\n    clavesAviso: paraVos.map((d) => d.clave).join(','),\n    cantidad: paraVos.length,\n    candidatos,\n    ids: candidatos.map((c) => c.clave).join(','),\n  },\n}];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000022",
+      "name": "¿Hay que avisarte?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000022",
+              "leftValue": "={{ $json.aviso !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000023",
+      "name": "Avisarte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2880,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.destinatarios }}",
+        "subject": "={{ $('A quiénes escribirles').first().json.aviso.asunto }}",
+        "emailType": "text",
+        "message": "={{ $('A quiénes escribirles').first().json.aviso.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000024",
+      "name": "¿Hay a quién escribirle?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3120,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b8f3d6a2-4e9c-4a7b-d5e1-000000000024",
+              "leftValue": "={{ $('A quiénes escribirles').first().json.candidatos.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000025",
+      "name": "Filtrar los ya enviados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.nuevosUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $('A quiénes escribirles').first().json.ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000026",
+      "name": "Un mail por cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        500
+      ],
+      "parameters": {
+        "jsCode": "// Un item por mail, solo para los que todavía no se mandaron (cada uno tiene\n// su clave en «A quiénes escribirles»). Si ya se mandaron todos, termina acá.\n// Lo comparten las automatizaciones que escriben a clientes (n8n/fuentes/mails-a-clientes).\nconst nuevas = new Set(($input.first().json.nuevas ?? []).map(String));\nreturn $('A quiénes escribirles')\n  .first()\n  .json.candidatos.filter((c) => nuevas.has(c.clave))\n  .map((c) => ({ json: c }));"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000027",
+      "name": "Mandar los mails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3840,
+        500
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000028",
+      "name": "Resultado de los envíos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        500
+      ],
+      "parameters": {
+        "jsCode": "// Cuáles salieron y cuáles no (el nodo de Gmail sigue aunque uno falle). Las\n// claves de los que salieron van al Historial, así no se repiten; los que\n// fallaron se reintentan en la vuelta siguiente.\nconst enviados = [];\nconst fallidos = [];\n$input.all().forEach((item, i) => {\n  const mail = $('Un mail por cliente').itemMatching(i).json;\n  (item.json.error ? fallidos : enviados).push(mail);\n});\nreturn [{ json: { enviados, fallidos, claves: enviados.map((m) => m.clave).join(',') } }];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000029",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial, con las claves de lo que ya se avisó (el\n// aviso a vos y cada mail a un cliente, solo si salieron).\nconst plan = $('A quiénes escribirles').first().json;\nconst respuesta = $('Avisarte').isExecuted ? $('Avisarte').first().json : null;\nconst avisado = Boolean(respuesta && !respuesta.error);\nconst r = $('Resultado de los envíos').isExecuted ? $('Resultado de los envíos').first().json : null;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\nconst lista = (personas) => personas.slice(0, 10).join(', ') + (personas.length > 10 ? ` y ${personas.length - 10} más` : '');\n\nlet detalle = plan.cantidad ? `${plural(plan.cantidad, 'devolución', 'devoluciones')} en Mercado Pago.` : 'Avisos de devoluciones.';\nif (plan.aviso) detalle += avisado ? ' Te avisamos.' : ' No pudimos mandarte el aviso: lo volvemos a intentar.';\nif (r?.enviados.length) detalle += ` Les avisamos a ${lista(r.enviados.map((m) => m.nombre))}.`;\nif (r?.fallidos.length) detalle += ` No pudimos escribirle a ${lista(r.fallidos.map((m) => m.nombre))}: lo volvemos a intentar.`;\n\nreturn [{\n  json: {\n    resultado: (plan.aviso && !avisado) || r?.fallidos.length ? 'error' : 'ok',\n    detalle: detalle.slice(0, 1900),\n    claves: [avisado ? plan.clavesAviso : '', r?.claves ?? ''].filter(Boolean).join(','),\n  },\n}];"
+      }
+    },
+    {
+      "id": "1c6d9e48-7f2a-4b5c-8e3d-000000000030",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4560,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $json.claves }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Cada una hora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay a quién escribirle?": {
+      "main": [
+        [
+          {
+            "node": "Filtrar los ya enviados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar los ya enviados": {
+      "main": [
+        [
+          {
+            "node": "Un mail por cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un mail por cliente": {
+      "main": [
+        [
+          {
+            "node": "Mandar los mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar los mails": {
+      "main": [
+        [
+          {
+            "node": "Resultado de los envíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de los envíos": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Qué pide la web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué pide la web": {
+      "main": [
+        [
+          {
+            "node": "¿Pide algo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer el pago": {
+      "main": [
+        [
+          {
+            "node": "Revisar el pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar el pago": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que devolver?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Devolver el pago": {
+      "main": [
+        [
+          {
+            "node": "Resultado de la devolución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de la devolución": {
+      "main": [
+        [
+          {
+            "node": "Responder la devolución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: ya va": {
+      "main": [
+        [
+          {
+            "node": "Armar la búsqueda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar la búsqueda": {
+      "main": [
+        [
+          {
+            "node": "Buscar las devoluciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar las devoluciones": {
+      "main": [
+        [
+          {
+            "node": "Devoluciones nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Devoluciones nuevas": {
+      "main": [
+        [
+          {
+            "node": "Filtrar las ya avisadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar las ya avisadas": {
+      "main": [
+        [
+          {
+            "node": "A quiénes escribirles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A quiénes escribirles": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que avisarte?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pide algo?": {
+      "main": [
+        [
+          {
+            "node": "¿Trae el número de operación?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿La dispararon a mano?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Trae el número de operación?": {
+      "main": [
+        [
+          {
+            "node": "Leer el pago",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: falta el pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que devolver?": {
+      "main": [
+        [
+          {
+            "node": "Devolver el pago",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder el pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿La dispararon a mano?": {
+      "main": [
+        [
+          {
+            "node": "Responder: ya va",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar la búsqueda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que avisarte?": {
+      "main": [
+        [
+          {
+            "node": "Avisarte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Hay a quién escribirle?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisarte": {
+      "main": [
+        [
+          {
+            "node": "¿Hay a quién escribirle?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

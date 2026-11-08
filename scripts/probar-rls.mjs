@@ -41,7 +41,7 @@ const anonimo = createClient(URL, CLAVE, opciones);
 
 chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
 
-for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas"]) {
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas", "devoluciones"]) {
   const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
   const { data, error } = await b.cliente.from(tabla).select("*");
   const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
@@ -97,6 +97,18 @@ const { error: errorCopia } = await b.cliente.from("copias_planillas").insert({
   copia_id: "y",
 });
 chequear("B no puede inventar copias de seguridad", Boolean(errorCopia));
+
+const { error: errorDevolucion } = await b.cliente.from("devoluciones").insert({
+  empresa_id: b.empresaId,
+  automatizacion_id: "00000000-0000-0000-0000-000000000000",
+  pago_id: "1",
+  monto: 1,
+  monto_pago: 1,
+});
+chequear("B no puede pedir devoluciones salteando al servidor", Boolean(errorDevolucion));
+
+const { error: errorAprobar } = await b.cliente.from("devoluciones").update({ estado: "en_curso" }).eq("empresa_id", b.empresaId);
+chequear("B no puede aprobar devoluciones salteando al servidor", Boolean(errorAprobar));
 
 const { data: mantenimiento } = await b.cliente.from("mantenimiento").select("*");
 chequear("B no lee las marcas del mantenimiento", (mantenimiento ?? []).length === 0);

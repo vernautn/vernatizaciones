@@ -15,7 +15,7 @@ const url = `${N8N_URL.replace(/\/+$/, "")}/webhook/vz/${id}/${firma}`;
 // Justo después de activarla, el webhook tarda un momento en registrarse (404).
 let r;
 for (let intento = 0; intento < 10; intento++) {
-  r = await fetch(url, { method: "POST" });
+  r = await fetch(url, { method: "POST", headers: { "x-vz-secreto": N8N_CALLBACK_SECRET } });
   if (r.status !== 404) break;
   await new Promise((listo) => setTimeout(listo, 500));
 }

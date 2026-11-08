@@ -1891,6 +1891,73 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "1 contracargo. Te avisamos.",
   },
+  {
+    slug: "devoluciones-mercadopago",
+    area: "finanzas",
+    frecuencia: "hora",
+    icono: "devolucion",
+    titulo: "Devoluciones de Mercado Pago",
+    beneficio: "Devolvé pagos desde el panel, siempre con una aprobación, y que no se te escape ninguna.",
+    cuando: "Alguien de tu empresa pide una devolución, o sale una devolución de tu cuenta",
+    entonces: [
+      "Pedís la devolución desde Activas con el número de operación; recién se hace cuando alguien la aprueba",
+      "Revisamos que el pago sea tuyo y que no devuelvas más de lo que se pagó, y nunca se devuelve dos veces",
+      "Cada hora te avisamos las devoluciones que salieron (también las hechas en Mercado Pago) y, si querés, le avisamos al cliente",
+    ],
+    herramientas: ["mercadopago", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "devoluciones-mercadopago.json",
+    campos: [
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios del aviso",
+        ayuda: "Los mails que reciben el aviso de cada devolución, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "escribirAlCliente",
+        tipo: "opcion",
+        etiqueta: "Avisarle al cliente",
+        ayuda: "Le mandamos un mail cuando le devolvés la plata (si Mercado Pago nos pasa su mail).",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No" },
+          { valor: "si", etiqueta: "Sí, avisarle al cliente" },
+        ],
+      },
+      {
+        id: "textoCliente",
+        tipo: "textoLargo",
+        etiqueta: "Mail al cliente",
+        requerido: false,
+        variables: ["cliente", "monto", "operacion", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTe devolvimos {monto} de tu pago (operación de Mercado Pago {operacion}). Según tu medio de pago, puede tardar unos días en verse.\n\n¡Gracias!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pedís una devolución",
+        descripcion: "Un cliente te devolvió un producto y le tenés que devolver la plata.",
+        datos: [
+          { etiqueta: "Operación", valor: "1234567890" },
+          { etiqueta: "Pago", valor: "$ 24.300" },
+          { etiqueta: "A devolver", valor: "$ 24.300" },
+        ],
+      },
+      pasos: [
+        { titulo: "Pedir la devolución", resultado: "Quedó pedida: todavía no se devolvió nada." },
+        { titulo: "Aprobarla", resultado: "La aprobaste y Mercado Pago devolvió $ 24.300." },
+        { titulo: "Avisar", resultado: "Te llegó el aviso y al cliente, el mail de la devolución." },
+      ],
+    },
+    detalleDemo: "Devolvimos $ 24.300 a Martín Gómez (operación 1234567890). La pidió ventas@tuempresa.com y la aprobó vos.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

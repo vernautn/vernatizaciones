@@ -34,6 +34,11 @@ export function fechaLarga(iso: string) {
   return formatoFecha.format(new Date(iso));
 }
 
+/** «$ 12.300» o «$ 12.300,50» (como en los mails de las automatizaciones). */
+export function pesos(n: number) {
+  return `$ ${n.toLocaleString("es-AR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
 /** "hace 5 minutos", "ayer", "hace 3 días"… */
 export function haceCuanto(iso: string, ahora = Date.now()) {
   const segundos = Math.round((new Date(iso).getTime() - ahora) / 1000);

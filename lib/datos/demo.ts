@@ -76,6 +76,7 @@ const estadoServidor: EstadoApp = {
   actividad: [],
   pendientes: [],
   copias: [],
+  devoluciones: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -118,9 +119,10 @@ function calcularSnapshot(): EstadoApp {
     })),
     ejecuciones: cuenta.ejecuciones,
     actividad: cuenta.actividad ?? [],
-    // En la demo no hay motor: nunca queda nada esperando ni hay copias.
+    // En la demo no hay motor: nunca queda nada esperando, ni hay copias ni devoluciones.
     pendientes: [],
     copias: [],
+    devoluciones: [],
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,
@@ -523,4 +525,21 @@ export const acciones: Acciones = {
       ),
     );
   },
+
+  // En la demo no hay Mercado Pago de verdad: no se puede devolver plata.
+  async verPagoParaDevolver() {
+    await esperar(300);
+    return { ok: false, error: SIN_DEVOLUCIONES };
+  },
+  async pedirDevolucion() {
+    return { ok: false, error: SIN_DEVOLUCIONES };
+  },
+  async aprobarDevolucion() {
+    return { ok: false, error: SIN_DEVOLUCIONES };
+  },
+  async rechazarDevolucion() {
+    return { ok: false, error: SIN_DEVOLUCIONES };
+  },
 };
+
+const SIN_DEVOLUCIONES = "En la demo no se puede devolver plata: conectá tu cuenta de Mercado Pago real.";

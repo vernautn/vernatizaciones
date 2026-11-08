@@ -37,7 +37,8 @@ export type SlugAutomatizacion =
   | "copia-planillas"
   | "conciliacion-mercadopago"
   | "pagos-no-completados"
-  | "control-pagos";
+  | "control-pagos"
+  | "devoluciones-mercadopago";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
@@ -99,6 +100,37 @@ export interface EventoPendiente {
   automatizacionId: string;
   origen: "formulario" | "whatsapp" | "instagram";
   creadoEl: string;
+}
+
+/** Un pago de Mercado Pago visto para devolverlo («Devoluciones de Mercado Pago»). */
+export interface PagoDevolvible {
+  id: string;
+  estado: string;
+  monto: number;
+  devuelto: number;
+  /** Lo que todavía se puede devolver. */
+  devolvible: number;
+  cliente: string;
+  mail: string;
+  fecha: string;
+  medio: string;
+  descripcion: string;
+}
+
+/** Un pedido de devolución: alguien lo pide y alguien lo aprueba antes de que se haga. */
+export interface Devolucion {
+  id: string;
+  pagoId: string;
+  monto: number;
+  montoPago: number;
+  cliente: string;
+  motivo: string;
+  estado: "pendiente" | "en_curso" | "hecha" | "rechazada" | "error";
+  pedidaPor: string | null;
+  pedidaEl: string;
+  resueltaPor: string | null;
+  resueltaEl: string | null;
+  resultado: string | null;
 }
 
 /** Una copia de «Copia de seguridad de tus planillas». */
@@ -176,6 +208,8 @@ export interface EstadoApp {
   /** Lo que espera que el motor vuelva a responder. */
   pendientes: EventoPendiente[];
   copias: CopiaDePlanilla[];
+  /** Los pedidos de devolución, del más nuevo al más viejo. */
+  devoluciones: Devolucion[];
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;
@@ -224,4 +258,11 @@ export interface Acciones {
   conectarInstagram(): Promise<Resultado>;
   desconectarInstagram(): Promise<Resultado>;
   avisarme(slug: SlugProximamente): Promise<Resultado>;
+  /** Busca un pago de Mercado Pago para devolverlo (no cambia nada). */
+  verPagoParaDevolver(numero: string): Promise<Resultado & { pago?: PagoDevolvible }>;
+  /** Deja pedida una devolución: todavía no se hace, falta que alguien la apruebe. */
+  pedirDevolucion(datos: { pagoId: string; monto: number; motivo: string }): Promise<Resultado>;
+  /** Aprueba un pedido y le pide a Mercado Pago que devuelva la plata. */
+  aprobarDevolucion(id: string): Promise<Resultado>;
+  rechazarDevolucion(id: string): Promise<Resultado>;
 }

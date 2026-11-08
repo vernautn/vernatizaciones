@@ -150,6 +150,27 @@ export function credencialIA(clave: string) {
   return idIA;
 }
 
+/*
+  Credencial compartida con el secreto de la web (N8N_CALLBACK_SECRET) como
+  encabezado x-vz-secreto. Los webhooks que hacen algo delicado (devolver un
+  pago) la exigen: n8n rechaza el pedido si no lo trae, aunque alguien
+  conociera el link. La web lo manda en todas sus llamadas (lib/n8n/motor.ts).
+*/
+const NOMBRE_WEB = "vernatizaciones · llamadas de la web";
+let idWeb: Promise<string> | null = null;
+
+export function credencialWeb(secreto: string) {
+  idWeb ??= (async () => {
+    const { data } = await n8n.listarCredenciales();
+    const existente = data.find((c) => c.name === NOMBRE_WEB && c.type === "httpHeaderAuth");
+    return guardar({ name: NOMBRE_WEB, type: "httpHeaderAuth", data: { name: "x-vz-secreto", value: secreto } }, existente?.id ?? null);
+  })().catch((e) => {
+    idWeb = null;
+    throw e;
+  });
+  return idWeb;
+}
+
 /** Borra las credenciales (al desconectar). Si ya no existen en n8n, no pasa nada. */
 export async function borrarCredenciales(ids: (string | null)[]) {
   for (const id of ids) {

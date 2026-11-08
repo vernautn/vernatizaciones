@@ -18,7 +18,8 @@ export type AccionActividad =
   | "desconecto"
   | "reintento"
   | "recupero"
-  | "vencio";
+  | "vencio"
+  | "devolucion";
 
 /** Lo hizo una persona (con su sesión) o el sistema (solo la empresa). */
 type Quien = Contexto | { empresaId: string };

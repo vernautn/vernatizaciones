@@ -215,6 +215,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      devoluciones: {
+        Row: {
+          automatizacion_id: string;
+          cliente: string;
+          devolucion_id: string | null;
+          empresa_id: string;
+          estado: string;
+          id: string;
+          monto: number;
+          monto_pago: number;
+          motivo: string;
+          pedida_el: string;
+          pedida_por: string | null;
+          resuelta_el: string | null;
+          resuelta_por: string | null;
+          resultado: string | null;
+          pago_id: string;
+        };
+        Insert: {
+          automatizacion_id: string;
+          cliente?: string;
+          devolucion_id?: string | null;
+          empresa_id: string;
+          estado?: string;
+          id?: string;
+          monto: number;
+          monto_pago: number;
+          motivo?: string;
+          pedida_el?: string;
+          pedida_por?: string | null;
+          resuelta_el?: string | null;
+          resuelta_por?: string | null;
+          resultado?: string | null;
+          pago_id: string;
+        };
+        Update: {
+          automatizacion_id?: string;
+          cliente?: string;
+          devolucion_id?: string | null;
+          empresa_id?: string;
+          estado?: string;
+          id?: string;
+          monto?: number;
+          monto_pago?: number;
+          motivo?: string;
+          pedida_el?: string;
+          pedida_por?: string | null;
+          resuelta_el?: string | null;
+          resuelta_por?: string | null;
+          resultado?: string | null;
+          pago_id?: string;
+        };
+        Relationships: [];
+      };
       elementos_vistos: {
         Row: {
           automatizacion_id: string;

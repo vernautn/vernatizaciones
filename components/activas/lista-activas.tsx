@@ -41,6 +41,7 @@ import {
 import { fechaLarga, haceCuanto } from "@/lib/formato";
 import { useAhora } from "@/lib/use-ahora";
 import { CopiasDePlanillas } from "./copias-planillas";
+import { DevolucionesMercadoPago } from "./devoluciones";
 import { FormularioWeb } from "./formulario-web";
 import { LinkReservas } from "./link-reservas";
 
@@ -376,6 +377,10 @@ function ItemActiva({
           ))}
         </ul>
       </DialogoConfirmar>
+
+      {activa.tipo === "devoluciones-mercadopago" && seEjecuta(activa.tipo) && (
+        <DevolucionesMercadoPago estado={estado} activa={activa} />
+      )}
 
       {activa.tipo === "copia-planillas" && seEjecuta(activa.tipo) && (
         <CopiasDePlanillas estado={estado} automatizacionId={activa.id} />

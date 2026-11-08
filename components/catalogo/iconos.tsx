@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  Undo2,
   ShieldAlert,
   CreditCard,
   Scale,
@@ -58,6 +59,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "balanza": Scale,
   "pago-pendiente": CreditCard,
   "alerta-pago": ShieldAlert,
+  "devolucion": Undo2,
 };
 
 export function IconoAutomatizacion({

@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { separarPermisos } from "@/lib/google/permisos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import * as devoluciones from "./acciones-devoluciones";
 import * as servidor from "./acciones-servidor";
 import { capacidades } from "./capacidades";
 import type {
@@ -19,6 +20,7 @@ import type {
   ConexionMercadoPago,
   ConexionWhatsApp,
   ConfigAutomatizacion,
+  Devolucion,
   Ejecucion,
   Empresa,
   EstadoApp,
@@ -57,6 +59,7 @@ const estadoVacio: EstadoApp = {
   actividad: [],
   pendientes: [],
   copias: [],
+  devoluciones: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -131,7 +134,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -162,8 +165,13 @@ async function recargar() {
       .from("copias_planillas")
       .select("automatizacion_id, planilla_id, copia_id, titulo, celdas, verificada, copiada_el")
       .order("titulo", { ascending: true }),
+    supabase
+      .from("devoluciones")
+      .select("id, pago_id, monto, monto_pago, cliente, motivo, estado, pedida_por, pedida_el, resuelta_por, resuelta_el, resultado")
+      .order("pedida_el", { ascending: false })
+      .limit(50),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -218,6 +226,22 @@ async function recargar() {
       verificada: c.verificada,
       copiadaEl: c.copiada_el,
     })),
+    devoluciones: (pedidos.data ?? []).map(
+      (d): Devolucion => ({
+        id: d.id,
+        pagoId: d.pago_id,
+        monto: Number(d.monto),
+        montoPago: Number(d.monto_pago),
+        cliente: d.cliente,
+        motivo: d.motivo,
+        estado: d.estado as Devolucion["estado"],
+        pedidaPor: d.pedida_por,
+        pedidaEl: d.pedida_el,
+        resueltaPor: d.resuelta_por,
+        resueltaEl: d.resuelta_el,
+        resultado: d.resultado,
+      }),
+    ),
     actividad: (actividad.data ?? []).map((a) => ({
       id: a.id,
       fecha: a.fecha,
@@ -403,6 +427,17 @@ export const acciones: Acciones = {
   conectarWhatsApp: (datos) => yRecargar(() => servidor.conectarWhatsApp(datos)),
   desconectarWhatsApp: () => yRecargar(() => servidor.desconectarWhatsApp()),
   conectarInstagram: () => yRecargar(() => servidor.conectarInstagram()),
+  async verPagoParaDevolver(numero) {
+    try {
+      return await devoluciones.verPagoParaDevolver(numero);
+    } catch (e) {
+      console.error(e);
+      return { ok: false, error: ERROR_RED };
+    }
+  },
+  pedirDevolucion: (datos) => yRecargar(() => devoluciones.pedirDevolucion(datos)),
+  aprobarDevolucion: (id) => yRecargar(() => devoluciones.aprobarDevolucion(id)),
+  rechazarDevolucion: (id) => yRecargar(() => devoluciones.rechazarDevolucion(id)),
   desconectarInstagram: () => yRecargar(() => servidor.desconectarInstagram()),
 
   async avisarme(slug) {
