@@ -17,6 +17,7 @@ import recordatorioCobros from "@/n8n/templates/recordatorio-cobros.json";
 import recordatorioTurnos from "@/n8n/templates/recordatorio-turnos.json";
 import reporteSemanalVentas from "@/n8n/templates/reporte-semanal-ventas.json";
 import reservaTurnos from "@/n8n/templates/reserva-turnos.json";
+import revisionPlanillas from "@/n8n/templates/revision-planillas.json";
 import respuestasIAInstagram from "@/n8n/templates/respuestas-ia-instagram.json";
 import respuestasIAMensajes from "@/n8n/templates/respuestas-ia-mensajes.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
@@ -60,6 +61,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "lista-clientes.json": listaClientes,
   "reserva-turnos.json": reservaTurnos,
   "aviso-problemas.json": avisoProblemas,
+  "revision-planillas.json": revisionPlanillas,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;
@@ -75,7 +77,7 @@ const MARCA = /%%([\w.]+)%%/g;
 const SOLO_MARCA = /^%%([\w.]+)%%$/;
 
 /** La pestaña a la que apunta un link de Google Sheets (#gid=123), o "" si no dice. */
-function gidDePlanilla(url: string) {
+export function gidDePlanilla(url: string) {
   return url.match(/[#?&]gid=(\d+)/)?.[1] ?? "";
 }
 

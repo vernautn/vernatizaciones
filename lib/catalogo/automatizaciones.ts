@@ -1610,6 +1610,50 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Revisamos 6 automatizaciones: 1 falla en las últimas 24 horas. Aviso enviado.",
   },
+  {
+    slug: "revision-planillas",
+    area: "seguridad",
+    frecuencia: "dia",
+    icono: "planilla-revisada",
+    titulo: "Revisión de tus planillas",
+    beneficio: "Enterate antes de que una planilla rota frene una automatización.",
+    cuando: "Todos los días, a la hora que elijas, abrimos las planillas que usan tus automatizaciones",
+    entonces: [
+      "Si alguna no se puede abrir, perdió la pestaña del link o no tiene las columnas que esperamos, te llega un mail con qué arreglar",
+      "Sirve sobre todo para las que corren cuando llega algo (un formulario, una reserva): así no fallan justo en ese momento",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "servicios", "gastronomia", "industria", "otro"],
+    usaHerramientas: ["sheets"],
+    requiereGoogle: true,
+    plantillaN8n: "revision-planillas.json",
+    campos: [
+      { id: "hora", tipo: "hora", etiqueta: "Hora de la revisión", ayuda: "Hora de Argentina. Si todo está bien, no te llega nada.", requerido: true, porDefecto: "07:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben el aviso, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Son las 7:00, la hora que elegiste",
+        descripcion: "Abrimos las planillas que usan tus automatizaciones.",
+        datos: [
+          { etiqueta: "Planillas", valor: "4" },
+          { etiqueta: "Con problemas", valor: "1" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar tus planillas", resultado: "La de turnos ya no está compartida con tu cuenta de Google." },
+        { titulo: "Mandarte el aviso", resultado: "Aviso enviado con qué planilla es, qué automatización la usa y qué hacer." },
+      ],
+    },
+    detalleDemo: "Revisamos 4 planillas: 1 problema. Aviso enviado.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */
