@@ -79,8 +79,8 @@ Cerrado en la Versión 6.2 (detalle abajo, en «Módulo 2»).
 | 16 | Seguimiento de pagos pendientes | Pendiente | **Funcional** (con integración real) | La misma: pendientes y en revisión; recordatorio al cliente el día antes de que venza. |
 | 17 | Detección de pagos duplicados | Pendiente | **Funcional** (con integración real) | «Control de pagos»: mismo cliente y monto, por la misma compra o con menos de una hora. |
 | 18 | Conciliación de Mercado Pago | Incompleta | **Funcional** (de punta a punta) | «Conciliación semanal de Mercado Pago»: cobros que no están en la planilla (por N° de operación o por fecha y monto) y ventas devueltas o con contracargo. |
-| 19 | Solicitudes de devolución | Pendiente | **Funcional** (con integración real hasta el pedido) | «Devoluciones de Mercado Pago»: se pide desde Activas y alguien la aprueba; idempotente y con doble control. Falta hacer una devolución real en la cuenta de prueba (espera el OK del usuario). |
-| 20 | Seguimiento de reembolsos | Pendiente | **Funcional** (con integración real) | La misma: cada hora avisa las devoluciones que salieron (también las hechas en Mercado Pago). |
+| 19 | Solicitudes de devolución | Pendiente | **Funcional** (de punta a punta) | «Devoluciones de Mercado Pago»: se pide desde Activas y alguien la aprueba; idempotente y con doble control. Devolución real de $ 100 en la cuenta de prueba (con el OK del usuario). |
+| 20 | Seguimiento de reembolsos | Pendiente | **Funcional** (de punta a punta) | La misma: cada hora avisa las devoluciones que salieron (también las hechas en Mercado Pago). |
 | 21 | Contracargos | Pendiente / Validación externa | **Funcional** (con integración real) | «Control de pagos»: contracargos y reclamos por consulta cada 30 minutos (sin webhooks: los avisos al instante quedan para la etapa 7). |
 | 22 | Alertas de posibles fraudes | Pendiente | **Funcional** (con integración real) | «Control de pagos»: aprobado después de varios rechazos, rechazos por seguridad, muchas tarjetas en un día. Son señales para revisar, no certezas. |
 | 23 | Gestión de suscripciones | Pendiente | **Funcional** (con integración real) | «Suscripciones de Mercado Pago»: altas, pausas y bajas. |
@@ -266,7 +266,7 @@ Las tres están en el área nueva «Seguridad y monitoreo». En la empresa B que
 | Conciliación semanal de Mercado Pago | Cada lunes cruza los cobros de los últimos 30 días con la planilla de ventas (por N° de operación o, si no está esa columna, por fecha y monto), avisa ventas devueltas o con contracargo, resume la semana y muestra la plata por acreditar por día. | De punta a punta (empresa B: cruzó el cobro real de $ 2.500 con su fila y calculó bien los $ 2.397,50 a acreditar el 09/11) |
 | Pagos que no se completaron | Cada 30 minutos: rechazados (agrupados, solo si el cliente no volvió a pagar) y pendientes. Aviso a la empresa y, si se elige, mail al cliente (nunca a los rechazados por seguridad). | Con integración real (sin casos en la cuenta de prueba) + 9 pruebas automáticas |
 | Control de pagos: duplicados, contracargos y posibles fraudes | Cada 30 minutos: pagos duplicados, contracargos y reclamos (también de pagos viejos) y señales de posible fraude. | Con integración real + 6 pruebas automáticas |
-| Devoluciones de Mercado Pago | Pedidos de devolución desde Activas que alguien tiene que aprobar; seguimiento de las devoluciones cada hora. | Con integración real: búsqueda del pago real, pedido guardado, rechazo de un monto mayor al permitido y del webhook sin el secreto (403). La devolución real espera el OK del usuario. |
+| Devoluciones de Mercado Pago | Pedidos de devolución desde Activas que alguien tiene que aprobar; seguimiento de las devoluciones cada hora. | De punta a punta (2026-11-08, con el OK del usuario): pedido y aprobación desde el panel, Mercado Pago devolvió $ 100 de la operación 184549317391 (devolución 3495581633; quedan $ 2.400 devolvibles), Historial y actividad con quién pidió y quién aprobó, aviso por mail de la devolución y la segunda vuelta no lo repitió. También: monto mayor al permitido frenado por n8n y webhook sin el secreto rechazado (403). |
 | Suscripciones de Mercado Pago | Cada hora: altas, pausas, bajas y cobros rechazados de suscripciones. | Con integración real (la cuenta de prueba no tiene suscripciones) + 4 pruebas automáticas |
 
 Ampliada: **Resumen mensual de Mercado Pago** suma «Comisiones por medio de pago» (probado con los cobros reales de octubre: tarjeta de crédito $ 102,50, 4,1%).
@@ -293,7 +293,7 @@ Ampliada: **Resumen mensual de Mercado Pago** suma «Comisiones por medio de pag
 
 ### Lo que falta o necesita al usuario
 
-- La devolución real en la cuenta de prueba (pedido de $ 100 de la operación 184549317391, pendiente de aprobar).
+- Reintentar una devolución ya hecha con la misma clave (idempotencia) no se probó con Mercado Pago real: hubiera sido una segunda devolución si fallaba. Está cubierto por el diseño (la clave es el id del pedido) y por las pruebas automáticas.
 - Pagos rechazados, pendientes, contracargos y suscripciones reales para probar esos casos de punta a punta: hacen falta pagos de prueba con las cuentas de prueba (los hace el usuario, ver CLAUDE.md).
 - Facturación automática (#25): el certificado de ARCA o la cuenta de un sistema de facturación.
 - Avisos al instante de contracargos y pagos (webhooks de Mercado Pago): etapa 7, con dominio público.
