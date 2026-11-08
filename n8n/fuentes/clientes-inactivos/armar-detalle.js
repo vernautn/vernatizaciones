@@ -6,9 +6,12 @@ const lista = (personas) => personas.slice(0, 10).join(', ') + (personas.length 
 
 let detalle;
 if (!plan.nuevos.length) {
-  detalle = `Revisamos ${plan.clientes} clientes: esta semana ninguno pasó los ${plan.dias} días sin comprar.`;
+  detalle = plan.porFrecuencia
+    ? `Revisamos ${plan.clientes} clientes: esta semana ninguno tardó más de lo que suele en volver a comprarte.`
+    : `Revisamos ${plan.clientes} clientes: esta semana ninguno pasó los ${plan.dias} días sin comprar.`;
 } else {
-  detalle = `${plan.nuevos.length === 1 ? 'Dejó' : 'Dejaron'} de comprar (más de ${plan.dias} días): ${lista(plan.nuevos)}.`;
+  const criterio = plan.porFrecuencia ? 'tardan más del doble de lo que suelen' : `más de ${plan.dias} días`;
+  detalle = `${plan.nuevos.length === 1 ? 'Dejó' : 'Dejaron'} de comprar (${criterio}): ${lista(plan.nuevos)}.`;
   if (avisado) detalle += ' Te mandamos la lista.';
   if (r?.enviados.length) detalle += ` Les escribimos a ${lista(r.enviados.map((m) => m.nombre))}.`;
   if (r?.fallidos.length) detalle += ` No pudimos escribirle a ${lista(r.fallidos.map((m) => m.nombre))}: lo volvemos a intentar.`;

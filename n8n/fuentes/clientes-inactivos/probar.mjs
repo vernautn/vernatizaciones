@@ -93,6 +93,11 @@ prueba("armar el detalle", () => {
     nodos: { "A quiénes escribirles": items({ ...plan, nuevos: [] }) },
   })[0].json.detalle;
   assert.equal(nadie, "Revisamos 5 clientes: esta semana ninguno pasó los 60 días sin comprar.");
+  // Con el criterio por frecuencia, el detalle no habla de los días fijos (pasó en la prueba con Google).
+  const conFrecuencia = correr("armar-detalle.js", {
+    nodos: { "A quiénes escribirles": items({ ...plan, porFrecuencia: true }), Avisarte: items({}) },
+  })[0].json.detalle;
+  assert.equal(conFrecuencia, "Dejaron de comprar (tardan más del doble de lo que suelen): Ana López, Juan Pérez. Te mandamos la lista.");
 });
 
 terminar();

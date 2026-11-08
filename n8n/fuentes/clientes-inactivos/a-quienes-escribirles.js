@@ -110,6 +110,7 @@ return [
   {
     json: {
       dias,
+      porFrecuencia,
       clientes: clientes.size,
       inactivos: inactivos.length,
       nuevos: nuevos.map((c) => c.nombre || c.mail),
