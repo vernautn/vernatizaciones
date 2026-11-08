@@ -67,6 +67,7 @@ function valoresDelMotor(): Valores {
     "motor.instagramTokenUrl": `${URL_API_N8N}/instagram/token`,
     "motor.contactosUrl": `${URL_API_N8N}/contactos`,
     "motor.mantenimientoUrl": `${URL_API_N8N}/mantenimiento`,
+    "motor.saludUrl": `${URL_API_N8N}/salud`,
     "motor.callbackSecreto": SECRETO,
   };
 }

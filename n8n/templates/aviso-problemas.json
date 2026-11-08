@@ -1,0 +1,345 @@
+{
+  "name": "Aviso de problemas en tus automatizaciones",
+  "nodes": [
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000001",
+      "name": "Todos los días a la hora elegida",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": "%%config.hora.numero%%"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8d3a5f17-6e2b-4c9a-b1f4-000000000001",
+              "name": "destinatarios",
+              "value": "%%config.destinatarios.lista%%",
+              "type": "string"
+            },
+            {
+              "id": "8d3a5f17-6e2b-4c9a-b1f4-000000000002",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000004",
+      "name": "Revisar tus automatizaciones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.saludUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000005",
+      "name": "Armar el aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Arma el mail con lo que hay que revisar. Si no hay nada, cantidad = 0 y no sale.\n// La entrada es lo que devuelve /api/n8n/salud (lib/n8n/salud-empresa.ts).\nconst informe = $input.first().json;\nconst fallas = informe.fallas ?? [];\nconst revisar = informe.revisar ?? [];\nconst masFallas = informe.masFallas ?? 0;\nconst cantidad = fallas.length + masFallas + revisar.length;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\nconst lineas = [];\nif (fallas.length) {\n  lineas.push('Fallas de las últimas 24 horas:');\n  for (const f of fallas) lineas.push(`• ${f.automatizacion} (${f.cuando}): ${f.texto}`);\n  if (masFallas) lineas.push(`• Y ${plural(masFallas, 'falla más', 'fallas más')}: las ves en el Historial.`);\n  lineas.push('');\n}\nif (revisar.length) {\n  lineas.push('Para revisar:');\n  for (const r of revisar) lineas.push(`• ${r.automatizacion}: ${r.texto}`);\n  lineas.push('');\n}\nlineas.push(`En tu panel está el detalle y qué hacer: ${informe.panel}`);\n\nreturn [{\n  json: {\n    cantidad,\n    fallas: fallas.length + masFallas,\n    revisar: revisar.length,\n    revisadas: informe.revisadas ?? 0,\n    asunto: `${plural(cantidad, 'cosa para revisar', 'cosas para revisar')} en tus automatizaciones`,\n    texto: `Hola:\\n\\nEsto es lo que encontramos al revisar las automatizaciones de ${informe.empresa}.\\n\\n${lineas.join('\\n')}`,\n  },\n}];"
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000006",
+      "name": "¿Hay algo para avisar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2f6d9a4-1c8e-4b3f-a7d5-000000000006",
+              "leftValue": "={{ $json.cantidad > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000007",
+      "name": "Avisarte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.destinatarios }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000008",
+      "name": "Armar el detalle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se anota en el Historial.\nconst aviso = $('Armar el aviso').first().json;\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\nif (!aviso.revisadas) {\n  return [{ json: { resultado: 'ok', detalle: 'No tenés otras automatizaciones funcionando: no hay nada que revisar.' } }];\n}\nconst partes = [];\nif (aviso.fallas) partes.push(plural(aviso.fallas, 'falla en las últimas 24 horas', 'fallas en las últimas 24 horas'));\nif (aviso.revisar) partes.push(plural(aviso.revisar, 'cosa para revisar', 'cosas para revisar'));\nconst revisadas = plural(aviso.revisadas, 'automatización', 'automatizaciones');\nconst detalle = partes.length\n  ? `Revisamos ${revisadas}: ${partes.join(' y ')}. Aviso enviado.`\n  : `Revisamos ${revisadas}: todo en orden.`;\nreturn [{ json: { resultado: 'ok', detalle } }];"
+      }
+    },
+    {
+      "id": "4e8a2c61-9b3d-4f7a-8c5e-000000000009",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todos los días a la hora elegida": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Revisar tus automatizaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar tus automatizaciones": {
+      "main": [
+        [
+          {
+            "node": "Armar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el aviso": {
+      "main": [
+        [
+          {
+            "node": "¿Hay algo para avisar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay algo para avisar?": {
+      "main": [
+        [
+          {
+            "node": "Avisarte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisarte": {
+      "main": [
+        [
+          {
+            "node": "Armar el detalle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar el detalle": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

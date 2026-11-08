@@ -50,7 +50,8 @@ export type NombreIcono =
   | "resumen"
   | "venta-grande"
   | "seguimiento"
-  | "lista-clientes";
+  | "lista-clientes"
+  | "escudo";
 
 export type TipoCampo =
   | "texto"

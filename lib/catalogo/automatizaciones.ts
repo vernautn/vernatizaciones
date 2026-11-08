@@ -1566,6 +1566,50 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     detalleDemo:
       "Turno reservado: Ana López, jueves 30/10 a las 10:30 (Corte de pelo). Anotado en tu planilla y en tu calendario.",
   },
+  {
+    slug: "aviso-problemas",
+    area: "seguridad",
+    frecuencia: "dia",
+    icono: "escudo",
+    titulo: "Aviso de problemas en tus automatizaciones",
+    beneficio: "Enterate si algo falló sin tener que entrar al panel.",
+    cuando: "Todos los días, a la hora que elijas, revisamos tus demás automatizaciones",
+    entonces: [
+      "Si alguna falló en las últimas 24 horas, está atrasada o necesita que vuelvas a conectar una cuenta, te llega un mail con qué pasó",
+      "Si todo anda bien, no te llega nada",
+    ],
+    herramientas: ["gmail"],
+    rubros: ["comercio", "servicios", "gastronomia", "industria", "otro"],
+    usaHerramientas: ["gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "aviso-problemas.json",
+    campos: [
+      { id: "hora", tipo: "hora", etiqueta: "Hora del aviso", ayuda: "Hora de Argentina. Si no hay nada para revisar, no te llega nada.", requerido: true, porDefecto: "08:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben el aviso, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Son las 8:00, la hora que elegiste",
+        descripcion: "Revisamos cómo vienen tus demás automatizaciones.",
+        datos: [
+          { etiqueta: "Automatizaciones revisadas", valor: "6" },
+          { etiqueta: "Fallas en las últimas 24 horas", valor: "1" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar tus automatizaciones", resultado: "«Resumen diario» no pudo abrir una planilla anoche." },
+        { titulo: "Mandarte el aviso", resultado: "Aviso enviado con qué pasó y el link a tu panel." },
+      ],
+    },
+    detalleDemo: "Revisamos 6 automatizaciones: 1 falla en las últimas 24 horas. Aviso enviado.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

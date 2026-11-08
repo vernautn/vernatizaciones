@@ -31,7 +31,8 @@ export type SlugAutomatizacion =
   | "aviso-venta-grande"
   | "consultas-sin-compra"
   | "lista-clientes"
-  | "reserva-turnos";
+  | "reserva-turnos"
+  | "aviso-problemas";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

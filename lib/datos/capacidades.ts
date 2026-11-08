@@ -26,6 +26,7 @@ export const capacidades = {
     "consultas-sin-compra",
     "lista-clientes",
     "reserva-turnos",
+    "aviso-problemas",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

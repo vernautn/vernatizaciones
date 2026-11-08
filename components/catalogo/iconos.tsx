@@ -18,6 +18,7 @@ import {
   PackageMinus,
   Receipt,
   Sheet,
+  ShieldCheck,
   Sparkles,
   Star,
   UserPlus,
@@ -46,6 +47,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "venta-grande": BadgeDollarSign,
   seguimiento: MessageCircleQuestion,
   "lista-clientes": Contact,
+  escudo: ShieldCheck,
 };
 
 export function IconoAutomatizacion({

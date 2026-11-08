@@ -158,6 +158,8 @@ test("sabe qué nodos de las plantillas cambian algo afuera", () => {
     ["facturas-a-planilla.json", "Cargar en la planilla", true],
     ["lista-clientes.json", "Contactos de los mensajes", false],
     ["reserva-turnos.json", "Agendar en tu calendario", true],
+    ["aviso-problemas.json", "Revisar tus automatizaciones", false],
+    ["aviso-problemas.json", "Avisarte", true],
   ];
   for (const [archivo, nombre, esperado] of casos) assert.equal(cambiaAlgo(nodo(archivo, nombre)), esperado, `${archivo} · ${nombre}`);
 });

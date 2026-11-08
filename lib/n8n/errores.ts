@@ -135,6 +135,9 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Anotar el turno":
       "Un cliente quiso reservar un turno pero no pudimos anotarlo en tu planilla, así que no quedó reservado. Revisá que la cuenta de Google conectada pueda editarla.",
   },
+  "aviso-problemas": {
+    "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
+  },
   "lista-clientes": {
     "Leer las planillas":
       "No pudimos abrir alguna de tus planillas (la de la lista de clientes, la de contactos o la de ventas). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",

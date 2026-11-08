@@ -3,6 +3,7 @@ import type { AutomatizacionCatalogo } from "@/lib/catalogo";
 import { idDeCarpeta, idDePlanilla, separarEmails } from "@/lib/catalogo/validacion";
 import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
 import alertaStockBajo from "@/n8n/templates/alerta-stock-bajo.json";
+import avisoProblemas from "@/n8n/templates/aviso-problemas.json";
 import avisoVentaGrande from "@/n8n/templates/aviso-venta-grande.json";
 import avisarErrores from "@/n8n/templates/avisar-errores.json";
 import clientesInactivos from "@/n8n/templates/clientes-inactivos.json";
@@ -58,6 +59,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "consultas-sin-compra.json": consultasSinCompra,
   "lista-clientes.json": listaClientes,
   "reserva-turnos.json": reservaTurnos,
+  "aviso-problemas.json": avisoProblemas,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;
