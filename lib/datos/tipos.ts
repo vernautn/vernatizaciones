@@ -42,7 +42,8 @@ export type SlugAutomatizacion =
   | "suscripciones-mercadopago"
   | "recompra"
   | "venta-cruzada"
-  | "presupuestos";
+  | "presupuestos"
+  | "referidos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

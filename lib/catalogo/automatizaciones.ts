@@ -62,7 +62,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         requerido: true,
         modelo: {
           archivo: "clientes.csv",
-          columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje"],
+          columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje", "Recomendado por"],
         },
       },
       {
@@ -2296,6 +2296,108 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo: "Le mandamos el presupuesto N° 8 a Juan Pérez ($ 180.000) y lo aceptó desde su link.",
+  },
+  {
+    slug: "referidos",
+    area: "ventas",
+    frecuencia: "dia",
+    icono: "referidos",
+    titulo: "Programa de referidos",
+    beneficio: "Sabé quién te trae clientes y agradeceselo con el beneficio que elijas.",
+    cuando: "Un cliente que llegó recomendado hace su primera compra",
+    entonces: [
+      "Lo sabemos por la columna «Recomendado por» de tus ventas o por el campo «¿Quién te recomendó?» del formulario de tu web",
+      "Te avisamos quién lo recomendó y qué beneficio le corresponde, con el ranking de los que más te recomiendan",
+      "Si querés, le mandamos a quien recomendó un mail de agradecimiento (una sola vez por cada cliente que trajo)",
+    ],
+    herramientas: ["sheets", "gmail", "formulario"],
+    rubros: ["comercio", "servicios", "gastronomia"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "referidos.json",
+    campos: [
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda:
+          "Necesita «Fecha» y «Cliente»; con «Mail», reconocemos mejor a cada cliente. Si al vender anotás quién lo recomendó, sumá la columna «Recomendado por» (un nombre o un mail).",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "ventas.csv", columnas: ["Fecha", "Cliente", "Monto", "Mail", "Recomendado por"] },
+      },
+      {
+        id: "planillaContactos",
+        tipo: "planilla",
+        etiqueta: "Planilla de contactos del formulario",
+        ayuda:
+          "La del «Seguimiento de clientes nuevos», con la columna «Recomendado por» (el formulario de tu web la completa con el campo «¿Quién te recomendó?»). Así cuentan también los que llegaron por la web.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: { archivo: "clientes.csv", columnas: ["Fecha", "Nombre", "Email", "Recomendado por"] },
+      },
+      {
+        id: "beneficio",
+        tipo: "texto",
+        etiqueta: "Beneficio para quien recomienda",
+        ayuda: "Lo que le das a quien te trae un cliente. Lo ponemos en tu aviso y en el agradecimiento; aplicarlo queda a tu cargo.",
+        requerido: true,
+        porDefecto: "un 10% de descuento en tu próxima compra",
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del aviso", ayuda: "Hora de Argentina. Solo te escribimos si hay algo nuevo.", requerido: true, porDefecto: "10:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Avisarte a",
+        ayuda: "Los mails que reciben el aviso, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "escribirAlReferidor",
+        tipo: "opcion",
+        etiqueta: "Agradecerle a quien recomendó",
+        ayuda: "Le mandamos un mail cuando el cliente que trajo hace su primera compra (si tenemos su mail).",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No, solo avisarme a mí" },
+          { valor: "si", etiqueta: "Sí, mandarle un agradecimiento" },
+        ],
+      },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto del agradecimiento",
+        requerido: true,
+        variables: ["referidor", "referido", "beneficio", "empresa"],
+        porDefecto: "¡Gracias por recomendarnos, {referidor}!",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Mensaje del agradecimiento",
+        requerido: true,
+        variables: ["referidor", "referido", "beneficio", "empresa"],
+        porDefecto:
+          "Hola {referidor}:\n\n{referido} nos conoció gracias a vos y ya es cliente de {empresa}. ¡Muchas gracias por recomendarnos!\n\nComo agradecimiento, tenés {beneficio}.\n\n¡Saludos!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Un cliente recomendado hizo su primera compra",
+        descripcion: "Juan Pérez llegó por recomendación de Ana López y compró $ 20.000.",
+        datos: [
+          { etiqueta: "Cliente nuevo", valor: "Juan Pérez" },
+          { etiqueta: "Lo recomendó", valor: "Ana López" },
+          { etiqueta: "Beneficio", valor: "10% de descuento" },
+        ],
+      },
+      pasos: [
+        { titulo: "Avisarte", resultado: "Ana López te recomendó a un cliente nuevo: le corresponde un 10% de descuento." },
+        { titulo: "Agradecerle a Ana", resultado: "Mail enviado: «¡Gracias por recomendarnos, Ana!»." },
+      ],
+    },
+    detalleDemo: "Recomendaciones que terminaron en venta: Ana López → Juan Pérez. Te avisamos y le agradecimos a Ana.",
   },
 ];
 

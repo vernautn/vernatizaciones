@@ -21,6 +21,7 @@ function snippet(url: string) {
   <label>Email <input name="email" type="email" required></label>
   <label>Teléfono <input name="telefono" type="tel" maxlength="40"></label>
   <label>Mensaje <textarea name="mensaje" maxlength="3000"></textarea></label>
+  <label>¿Quién te recomendó? <input name="recomendado_por" maxlength="120"></label>
   <input name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
   <button type="submit">Enviar</button>
 </form>`;
@@ -61,7 +62,8 @@ export function FormularioWeb({ token, pendiente }: { token: string; pendiente: 
           campos tienen que llamarse <code className="rounded bg-fondo px-1">nombre</code>,{" "}
           <code className="rounded bg-fondo px-1">email</code>,{" "}
           <code className="rounded bg-fondo px-1">telefono</code> y{" "}
-          <code className="rounded bg-fondo px-1">mensaje</code> (nombre y email son obligatorios). Al
+          <code className="rounded bg-fondo px-1">mensaje</code> (nombre y email son obligatorios). Si querés
+          saber quién te recomendó, sumá <code className="rounded bg-fondo px-1">recomendado_por</code>. Al
           enviarlo, la persona ve una página de «¡Gracias por escribir!».
         </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

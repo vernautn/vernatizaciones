@@ -148,6 +148,22 @@ prueba("fila: planilla vacía lleva los títulos (y los de la IA, si analizó)",
   assert.deepEqual(conIA[0].slice(-3), ["Categoría", "Prioridad", "Puntaje"]);
   assert.deepEqual(conIA[1].slice(-3), ["Reclamo", "Alta", 35]);
 });
+prueba("quién lo recomendó (campo opcional del formulario): al aviso y a «Recomendado por»", () => {
+  const recomendado = correr("datos-contacto.js", contactoDe({ ...lucia, recomendado_por: "  Ana   López " }))[0].json;
+  assert.equal(recomendado.recomendado, "Ana López");
+  assert.equal(correr("datos-contacto.js", contactoDe(lucia))[0].json.recomendado, "");
+  assert.match(aviso({}, "", recomendado).aviso, /quiero un presupuesto\.\n\nLo recomendó: Ana López\n/);
+  assert.doesNotMatch(aviso({}, "", datosContacto).aviso, /Lo recomendó/);
+  const fila = correr("armar-fila.js", {
+    entrada: items({ values: [["Fecha", "Nombre", "Email", "Recomendado por"]] }),
+    nodos: {
+      "Datos del contacto": items({ ...contactoFila, recomendado: "Ana López" }),
+      "Preparar el aviso": items({ analisis: null }),
+      "Elegir la pestaña": items({ hoja: "'Clientes'" }),
+    },
+  })[0].json;
+  assert.deepEqual(fila.cuerpo.values, [["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "Ana López"]]);
+});
 prueba("fila: sigue los títulos de la planilla", () => {
   assert.deepEqual(filaPara(["Correo", "Nombre y apellido", "Origen", "Consulta"]).cuerpo.values, [
     ["lucia@ejemplo.com", "Lucía", "", "=IMPORTXML(\"x\")"],

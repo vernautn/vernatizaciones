@@ -25,6 +25,7 @@ const Contacto = z.object({
   email: z.string().trim().max(200).pipe(z.email()),
   telefono: z.string().trim().max(40).default(""),
   mensaje: z.string().trim().max(3000).default(""),
+  recomendado_por: z.string().trim().max(120).default(""),
 });
 
 // Para que una web pueda mandarlo con fetch desde otro dominio.
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
     email: campos.email,
     telefono: campos.telefono ?? undefined,
     mensaje: campos.mensaje ?? undefined,
+    recomendado_por: campos.recomendado_por ?? undefined,
   });
   if (!datos.success) return responder("invalido", 400);
 

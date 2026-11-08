@@ -75,6 +75,7 @@ const aviso = [
   'Mensaje:',
   c.mensaje || '(sin mensaje)',
 ];
+if (c.recomendado) aviso.push('', `Lo recomendó: ${c.recomendado}`);
 if (analisis) {
   aviso.push(
     '',

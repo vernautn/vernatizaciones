@@ -184,6 +184,11 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "Un cliente quiso responder un presupuesto pero no pudimos anotarlo en tu planilla (le pedimos que pruebe de nuevo). Revisá que la cuenta de Google conectada pueda editarla.",
     "Pedir los links": "No pudimos armar los links de los presupuestos. Lo volvemos a intentar en la próxima vuelta.",
   },
+  "referidos": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de ventas o la de contactos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Avisarte": `Encontramos recomendaciones que terminaron en venta, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },
