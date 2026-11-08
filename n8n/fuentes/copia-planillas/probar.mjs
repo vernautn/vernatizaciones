@@ -144,6 +144,16 @@ prueba("verificar: si la copia no coincide, no la da por buena", () => {
   assert.deepEqual(JSON.parse(r.copias).map((c) => c.verificada), [false, false]);
 });
 
+prueba("verificar: nota un valor cambiado aunque la cantidad de celdas sea la misma", () => {
+  const r = verificar([
+    { sheets: [pestania(1000, "Hoja 1", [["Fecha", "Monto"], ["2026-11-01", 1600], [null, "=SUM(B2:B2)"]])] },
+    { sheets: [pestania(0, "Gastos", [["Proveedor"], ["Los Andes"], [null, null]]), pestania(1000, "Vacía", [[null]])] },
+    { error: { message: "404" } },
+  ]);
+  assert.match(r.detalle, /«Ventas»: La copia no coincide con la original en «Hoja 1»./);
+  assert.doesNotMatch(r.detalle, /«Gastos»/, "filas o celdas vacías de más al final no cuentan como diferencia");
+});
+
 prueba("verificar: todo bien", () => {
   const sinLaTercera = items(...armar().slice(0, 2));
   const r = correr("verificar.js", {

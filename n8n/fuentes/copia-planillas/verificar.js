@@ -1,8 +1,10 @@
 // @incluir planillas
+// @incluir huella
 // Verificación de cada copia: se vuelve a leer y se compara, pestaña por
-// pestaña, cuántas celdas con datos o fórmulas tiene contra la planilla
-// original. Sale un solo item con el resultado para el Historial y las
-// copias para guardar en la web (/api/n8n/copias).
+// pestaña, con la planilla original: cuántas celdas con datos o fórmulas
+// tiene y la huella de su contenido (un valor cambiado también se nota).
+// Sale un solo item con el resultado para el Historial y las copias para
+// guardar en la web (/api/n8n/copias).
 const armadas = $('Armar los cambios').all();
 const copiadas = $('Copiar los datos').all();
 const llena = (v) => v?.userEnteredValue !== undefined && v.userEnteredValue.stringValue !== '';
@@ -17,13 +19,15 @@ const resultados = $input.all().map((item, i) => {
   if (item.json.error) return { ...base, error: `No pudimos leer la copia para verificarla (${mensaje(item.json.error)}).` };
 
   const enCopia = {};
+  const huellas = {};
   for (const s of (item.json.sheets ?? []).filter(deGrilla)) {
     let n = 0;
     for (const fila of s.data?.[0]?.rowData ?? []) for (const v of fila.values ?? []) if (llena(v)) n++;
     enCopia[s.properties.title] = n;
+    huellas[s.properties.title] = huellaDe(s.data?.[0]?.rowData);
   }
   const distintas = [
-    ...Object.keys(a.porPestania).filter((t) => enCopia[t] !== a.porPestania[t]),
+    ...Object.keys(a.porPestania).filter((t) => enCopia[t] !== a.porPestania[t] || huellas[t] !== a.huellas?.[t]),
     ...Object.keys(enCopia).filter((t) => !(t in a.porPestania)),
   ];
   if (distintas.length) {

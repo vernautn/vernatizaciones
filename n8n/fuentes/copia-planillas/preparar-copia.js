@@ -1,4 +1,5 @@
 // @incluir planillas
+// @incluir huella
 // Qué hay que copiar de cada planilla: cuántas celdas con datos o fórmulas
 // tiene cada pestaña (para verificar la copia después). «Leer la planilla»
 // sigue aunque falle (continueRegularOutput): el error queda en el item. Si
@@ -23,6 +24,7 @@ return $input.all().map((item, i) => {
     return { json: { id, copiaId, titulo: '', celdas: 0, porPestania: {}, error: `No pudimos leerla (${mensajeDe(r.error).slice(0, 150)}).` } };
   }
   const porPestania = {};
+  const huellas = {};
   let celdas = 0;
   let todas = 0;
   for (const s of (r.sheets ?? []).filter(deGrilla)) {
@@ -34,13 +36,14 @@ return $input.all().map((item, i) => {
       }
     }
     porPestania[s.properties.title] = n;
+    huellas[s.properties.title] = huellaDe(s.data?.[0]?.rowData);
     celdas += n;
   }
   const titulo = texto(r.properties?.title);
   // El idioma y la zona horaria de la original, para que la copia lea igual fórmulas y fechas.
   const formato = { locale: texto(r.properties?.locale), timeZone: texto(r.properties?.timeZone) };
   if (todas > MAXIMO_CELDAS) {
-    return { json: { id, copiaId, titulo, formato, celdas, porPestania, error: `Es muy grande para copiarla (más de ${MAXIMO_CELDAS.toLocaleString('es-AR')} celdas).` } };
+    return { json: { id, copiaId, titulo, formato, celdas, porPestania, huellas, error: `Es muy grande para copiarla (más de ${MAXIMO_CELDAS.toLocaleString('es-AR')} celdas).` } };
   }
-  return { json: { id, copiaId, titulo, formato, celdas, porPestania, error: '' } };
+  return { json: { id, copiaId, titulo, formato, celdas, porPestania, huellas, error: '' } };
 });
