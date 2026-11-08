@@ -12,6 +12,7 @@ import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { acciones, type EstadoApp } from "@/lib/datos";
 import { fechaLarga } from "@/lib/formato";
 import { DialogoDesconectar } from "./dialogo-desconectar";
+import { UsoDeLaCuenta } from "./uso-cuenta";
 
 /*
   Por ahora el número se conecta pegando dos datos de Meta for Developers.
@@ -142,6 +143,7 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
         </form>
       )}
 
+      <UsoDeLaCuenta estado={estado} cuenta="whatsapp" conectada={whatsapp.conectada} />
       <div className="border-t border-borde pt-5">
         <h3 className="text-sm font-semibold">Para qué lo usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">

@@ -83,3 +83,28 @@ export function saludDeActiva(estado: EstadoApp, activa: AutomatizacionActiva, a
     ahora,
   );
 }
+
+/** Si la automatización necesita esa cuenta. */
+function necesita(auto: AutomatizacionCatalogo, cuenta: Cuenta) {
+  if (cuenta === "google") return auto.requiereGoogle;
+  if (cuenta === "mercadoPago") return Boolean(auto.requiereMercadoPago);
+  if (cuenta === "whatsapp") return Boolean(auto.requiereWhatsApp);
+  return Boolean(auto.requiereInstagram);
+}
+
+/**
+ * Qué automatizaciones usan una cuenta y la última ejecución de ellas que
+ * salió bien (control de conexiones en la pantalla Conexiones).
+ */
+export function usoDeCuenta(estado: EstadoApp, cuenta: Cuenta) {
+  const usan = estado.activas.filter((a) => {
+    const auto = obtenerAutomatizacion(a.tipo);
+    return auto ? necesita(auto, cuenta) : false;
+  });
+  return {
+    funcionando: usan.filter((a) => a.estado === "activa"),
+    enPausa: usan.filter((a) => a.estado !== "activa"),
+    // El Historial viene del más nuevo al más viejo.
+    ultimaBien: estado.ejecuciones.find((e) => e.resultado === "ok" && usan.some((a) => a.id === e.automatizacionId)),
+  };
+}

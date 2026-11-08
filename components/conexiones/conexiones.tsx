@@ -37,6 +37,7 @@ import { faltanParaAutomatizacion } from "@/lib/google/permisos";
 import { CuentaWhatsApp } from "./cuenta-whatsapp";
 import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
 import { DialogoDesconectar } from "./dialogo-desconectar";
+import { UsoDeLaCuenta } from "./uso-cuenta";
 import { fechaLarga } from "@/lib/formato";
 
 // Tiene que coincidir con lo que se le pide a Google (lib/google/permisos.ts).
@@ -216,6 +217,8 @@ export function Conexiones() {
           </div>
         </div>
 
+        <UsoDeLaCuenta estado={estado} cuenta="google" conectada={google.conectada} />
+
         <div className="border-t border-borde pt-5">
           <h3 className="text-sm font-semibold">Para qué la usamos</h3>
           <ul className="mt-3 grid gap-4 md:grid-cols-2">
@@ -329,6 +332,8 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
           )}
         </div>
       </div>
+
+      <UsoDeLaCuenta estado={estado} cuenta="mercadoPago" conectada={mercadoPago.conectada} />
 
       <div className="border-t border-borde pt-5">
         <h3 className="text-sm font-semibold">Para qué la usamos</h3>
@@ -473,6 +478,8 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
           )}
         </div>
       </div>
+
+      <UsoDeLaCuenta estado={estado} cuenta="instagram" conectada={instagram.conectada} />
 
       <div className="border-t border-borde pt-5">
         <h3 className="text-sm font-semibold">Para qué la usamos</h3>
