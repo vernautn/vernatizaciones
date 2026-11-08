@@ -142,6 +142,12 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   "revision-planillas": {
     "Avisarte": `Encontramos problemas en tus planillas, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },
+  "conciliacion-mercadopago": {
+    "Leer la planilla de ventas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas": "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Buscar los pagos": "No pudimos ver los pagos de tu cuenta de Mercado Pago. Si sigue pasando, volvé a conectarla en Conexiones.",
+    "Mandarte la conciliación": `Hicimos la conciliación pero no pudimos mandártela. ${VOLVER_A_CONECTAR}`,
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

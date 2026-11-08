@@ -1691,6 +1691,65 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Copiamos y verificamos 4 planillas (12.480 celdas con datos): las copias coinciden con las originales.",
   },
+  {
+    slug: "conciliacion-mercadopago",
+    area: "finanzas",
+    frecuencia: "semana",
+    icono: "balanza",
+    titulo: "Conciliación semanal de Mercado Pago",
+    beneficio: "Sabé que cada cobro está en tu planilla y cuánta plata te falta acreditar.",
+    cuando: "Cada lunes, a la hora que elijas, cruzamos tus cobros de Mercado Pago con tu planilla de ventas",
+    entonces: [
+      "Te avisamos los cobros que no están en la planilla y las ventas que después se devolvieron o tuvieron contracargo",
+      "Te contamos cuánto cobraste la última semana, cuánto se quedó Mercado Pago y cuánto te queda neto",
+      "Ves cuánta plata te falta acreditar y qué día la libera Mercado Pago",
+    ],
+    herramientas: ["mercadopago", "sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "conciliacion-mercadopago.json",
+    campos: [
+      {
+        id: "planillaVentas",
+        tipo: "planilla",
+        etiqueta: "Planilla de ventas",
+        ayuda: "La misma que usa «Pago de Mercado Pago → venta registrada»: la cruzamos por el N° de operación.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "ventas.csv",
+          columnas: ["Fecha", "Cliente", "Detalle", "Monto", "Medio de pago", "N° de operación"],
+        },
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del resumen", ayuda: "Hora de Argentina, los lunes.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben la conciliación, separados por comas.",
+        placeholder: "vos@tuempresa.com, administracion@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Es lunes a las 9:00",
+        descripcion: "Cruzamos los cobros de los últimos 30 días con tu planilla.",
+        datos: [
+          { etiqueta: "Cobros de Mercado Pago", valor: "84" },
+          { etiqueta: "Ventas en la planilla", valor: "83" },
+        ],
+      },
+      pasos: [
+        { titulo: "Cruzar cobros y planilla", resultado: "1 cobro de $ 12.400 no está en la planilla; 1 venta se devolvió." },
+        { titulo: "Calcular lo que falta acreditar", resultado: "$ 186.300 netos: $ 92.000 el jueves y el resto el lunes." },
+        { titulo: "Mandarte la conciliación", resultado: "Mail enviado con las diferencias, la semana y la plata por acreditar." },
+      ],
+    },
+    detalleDemo: "Revisamos 84 cobros de los últimos 30 días: 1 no está en tu planilla y 1 venta cambió (devoluciones o contracargos). Por acreditar: $ 186.300.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

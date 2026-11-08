@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  Scale,
   DatabaseBackup,
   FileCheck,
   FolderOpen,
@@ -52,6 +53,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   escudo: ShieldCheck,
   "planilla-revisada": FileCheck,
   copia: DatabaseBackup,
+  "balanza": Scale,
 };
 
 export function IconoAutomatizacion({

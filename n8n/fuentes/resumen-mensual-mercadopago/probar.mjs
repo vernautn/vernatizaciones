@@ -53,6 +53,7 @@ prueba("calcular el resumen: bruto, comisiones, neto, mejor día, medios y devol
   assert.match(r.texto, /se quedó con \$ 3\.600 en comisiones y retenciones \(9,0%\): te quedaron \$ 36\.400 netos\./);
   assert.match(r.texto, /El mejor día fue el sábado 19\/09, con \$ 30\.000\./);
   assert.match(r.texto, /Por medio de pago: tarjeta de crédito 75% · dinero en cuenta 25%\./);
+  assert.match(r.texto, /Comisiones por medio de pago: tarjeta de crédito \$ 3\.000 \(10,0%\) · dinero en cuenta \$ 600 \(6,0%\)\./);
   assert.match(r.texto, /Devoluciones: 1 pago por \$ 5\.000\./);
   assert.equal(r.detalle, "Resumen de septiembre de 2026 enviado: $ 40.000 en 2 pagos ($ 36.400 netos).");
 });

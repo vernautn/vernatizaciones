@@ -2,7 +2,8 @@
 // @incluir mercadopago
 // El resumen del mes con los pagos que cobró la cuenta: bruto, lo que se
 // quedó Mercado Pago (comisiones y retenciones), neto, ticket promedio, el
-// mejor día, los medios de pago y las devoluciones. Llega una página de
+// mejor día, los medios de pago (con la comisión de cada uno) y las
+// devoluciones. Llega una página de
 // resultados por item.
 const config = $('Datos de la configuración').first().json;
 const periodo = $('Armar el período').first().json;
@@ -29,6 +30,7 @@ let devueltas = 0;
 let devuelto = 0;
 const porDia = {};
 const porMedio = {};
+const comisionPorMedio = {};
 for (const p of pagos.values()) {
   const monto = Number(p.transaction_amount) || 0;
   if (['refunded', 'charged_back'].includes(p.status)) {
@@ -44,6 +46,7 @@ for (const p of pagos.values()) {
   porDia[fecha] = (porDia[fecha] ?? 0) + monto;
   const medio = medioDePago(p.payment_type_id);
   porMedio[medio] = (porMedio[medio] ?? 0) + monto;
+  comisionPorMedio[medio] = (comisionPorMedio[medio] ?? 0) + monto - Number(p.transaction_details?.net_received_amount ?? monto);
 }
 const redondo = (n) => Math.round(n * 100) / 100;
 bruto = redondo(bruto);
@@ -64,6 +67,12 @@ if (cantidad) {
     lineas.push(`El mejor día fue el ${DIAS[new Date(`${mejor[0]}T12:00:00Z`).getUTCDay()]} ${fechaTexto(mejor[0]).slice(0, 5)}, con ${pesos(redondo(mejor[1]))}.`);
   }
   lineas.push(`Por medio de pago: ${medios.join(' · ')}.`);
+  // Cuánto cobra Mercado Pago con cada medio (sobre lo que se cobró con ese medio).
+  const porcentaje = (parte, total) => `${((parte / total) * 100).toFixed(1).replace('.', ',')}%`;
+  const comisionesPorMedio = Object.entries(porMedio)
+    .sort((a, b) => b[1] - a[1])
+    .map(([nombre, total]) => `${nombre} ${pesos(redondo(comisionPorMedio[nombre]))} (${porcentaje(comisionPorMedio[nombre], total)})`);
+  lineas.push(`Comisiones por medio de pago: ${comisionesPorMedio.join(' · ')}.`);
 } else {
   lineas.push(`En ${periodo.mes} no cobraste por Mercado Pago.`);
 }

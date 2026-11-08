@@ -53,7 +53,8 @@ export type NombreIcono =
   | "lista-clientes"
   | "escudo"
   | "planilla-revisada"
-  | "copia";
+  | "copia"
+  | "balanza";
 
 export type TipoCampo =
   | "texto"
