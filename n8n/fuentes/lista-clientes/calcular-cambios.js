@@ -8,6 +8,13 @@
 //   la empresa corrigió algo, se respeta.
 // - Origen, Primer contacto, Último contacto, Compras, Total comprado y Última
 //   compra se calculan solos (Origen suma lo que ya decía).
+// - «Tipo»: «Cliente» si ya compró, «Prospecto» si todavía no (solo si la
+//   columna está vacía o dice una de esas dos: si escribiste otra cosa, como
+//   «Mayorista», se respeta).
+// - Si dos filas de la lista ya eran la misma persona (mismo mail, teléfono o
+//   Instagram), se avisa en el Historial y, si la planilla tiene la columna
+//   «Posible duplicado», se anota ahí con qué fila. No se borra ni se junta
+//   nada solo.
 // - Las demás columnas (por ejemplo «Notas») no se tocan nunca.
 const config = $('Datos de la configuración').first().json;
 const pedidos = $('Planillas a leer').all().map((i) => i.json);
@@ -18,7 +25,7 @@ const leida = (papel) => {
 };
 const mensajes = $('Contactos de los mensajes').isExecuted ? ($('Contactos de los mensajes').first().json.contactos ?? []) : [];
 
-const MODELO = ['Nombre', 'Mail', 'Teléfono', 'Instagram', 'Origen', 'Primer contacto', 'Último contacto', 'Compras', 'Total comprado', 'Última compra'];
+const MODELO = ['Nombre', 'Mail', 'Teléfono', 'Instagram', 'Tipo', 'Origen', 'Primer contacto', 'Último contacto', 'Compras', 'Total comprado', 'Última compra'];
 const ALIAS = {
   nombre: ['nombre', 'nombre y apellido', 'cliente', 'contacto', 'razon social'],
   mail: ['mail', 'email', 'e-mail', 'correo'],
@@ -30,6 +37,8 @@ const ALIAS = {
   compras: ['compras', 'cantidad de compras'],
   total: ['total comprado', 'total'],
   ultimaCompra: ['ultima compra'],
+  tipo: ['tipo', 'tipo de cliente', 'etapa'],
+  duplicado: ['posible duplicado', 'duplicado', 'repetido'],
 };
 const IDENTIDAD = ['nombre', 'mail', 'telefono', 'instagram'];
 const ANONIMO = /^(|consumidor final|cliente de mercado pago|cliente|varios|mostrador)$/;
@@ -77,13 +86,18 @@ const nuevoCliente = (fila, actual = []) => ({
   ultimaCompra: '',
 });
 const registrar = (c) => clavesDe(c).forEach((k) => indice.has(k) || indice.set(k, c));
+const MOTIVO = { mail: 'mismo mail', tel: 'mismo teléfono', ig: 'mismo Instagram' };
 
+// Filas de la lista que ya eran la misma persona: { fila, otra, motivo }.
+const duplicados = [];
 filasLista.slice(1).forEach((fila, i) => {
   // La fila 1 son los títulos: la primera de datos es la 2.
   const c = nuevoCliente(i + 2, fila);
   for (const k of IDENTIDAD) c[k] = col[k] === undefined ? '' : texto(fila[col[k]]);
   c.mail = mailDe(c.mail) || c.mail;
   if (clavesDe(c).length === 0) return;
+  const repetida = clavesDe(c).find((k) => indice.has(k));
+  if (repetida) duplicados.push({ fila: c.fila, otra: indice.get(repetida).fila, motivo: MOTIVO[repetida.split(':')[0]] });
   clientes.push(c);
   registrar(c);
 });
@@ -188,8 +202,12 @@ const valorDe = (c, k) => {
   if (k === 'origen') return [...c.origenes].sort().join(', ');
   if (k === 'compras') return conVentas ? c.compras : '';
   if (k === 'total') return conVentas ? Math.round(c.total * 100) / 100 : '';
+  if (k === 'tipo') return conVentas ? (c.compras > 0 ? 'Cliente' : 'Prospecto') : '';
+  if (k === 'duplicado') return '';
   return comoTexto(c[k]);
 };
+// Los valores de «Tipo» que pone la automatización (los demás son de la empresa y no se tocan).
+const TIPOS = new Set(['', 'cliente', 'prospecto']);
 
 const actualizar = [];
 let actualizados = 0;
@@ -218,10 +236,26 @@ for (const c of clientes.filter((x) => x.fila !== null && x.tocado)) {
     const total = Math.round(c.total * 100) / 100;
     if (col.total !== undefined && numero(actual('total')) !== total) cambios.push(['total', total]);
     if (col.ultimaCompra !== undefined && fechaISO(actual('ultimaCompra')) !== c.ultimaCompra) cambios.push(['ultimaCompra', c.ultimaCompra]);
+    if (col.tipo !== undefined && TIPOS.has(normalizar(actual('tipo')))) {
+      const tipo = valorDe(c, 'tipo');
+      if (texto(actual('tipo')) !== tipo) cambios.push(['tipo', tipo]);
+    }
   }
   if (cambios.length === 0) continue;
   actualizados++;
   for (const [k, v] of cambios) actualizar.push({ range: `${hoja}!${letra(col[k])}${c.fila}`, values: [[v]] });
+}
+
+// Los repetidos que ya estaban: se anotan en «Posible duplicado» (si la columna existe y no lo dice ya).
+let duplicadosAnotados = 0;
+if (col.duplicado !== undefined) {
+  for (const d of duplicados) {
+    const fila = filasLista[d.fila - 1] ?? [];
+    const valor = `Fila ${d.otra} (${d.motivo})`;
+    if (texto(fila[col.duplicado]) === valor) continue;
+    actualizar.push({ range: `${hoja}!${letra(col.duplicado)}${d.fila}`, values: [[valor]] });
+    duplicadosAnotados++;
+  }
 }
 
 // Un cliente nuevo se agrega solo si la planilla tiene dónde anotar algo que lo
@@ -244,6 +278,8 @@ return [
       agregar,
       nuevos: nuevos.length,
       actualizados,
+      duplicados: duplicados.slice(0, 50),
+      duplicadosAnotados,
       total: clientes.filter((c) => c.fila !== null).length + nuevos.length,
     },
   },

@@ -1354,12 +1354,12 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "planilla",
         etiqueta: "Planilla de la lista de clientes",
         ayuda:
-          "Una planilla vacía (o con las columnas del modelo). Podés sumarle columnas tuyas, como «Notas»: no las tocamos. Si corregís un nombre o un mail, se respeta. Si borrás una fila, la persona vuelve a aparecer.",
+          "Una planilla vacía (o con las columnas del modelo). «Tipo» dice si es cliente (ya compró) o prospecto. Si le sumás una columna «Posible duplicado», ahí te marcamos las filas repetidas. Podés sumarle columnas tuyas, como «Notas»: no las tocamos. Si corregís un nombre o un mail, se respeta. Si borrás una fila, la persona vuelve a aparecer.",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
           archivo: "lista-clientes.csv",
-          columnas: ["Nombre", "Mail", "Teléfono", "Instagram", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"],
+          columnas: ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"],
         },
       },
       {

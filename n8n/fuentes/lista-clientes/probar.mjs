@@ -55,7 +55,7 @@ const calcular = ({ lista = [], extra = {}, conMensajes = true, sinVentas = fals
     },
   })[0].json;
 };
-const MODELO = ["Nombre", "Mail", "Teléfono", "Instagram", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"];
+const MODELO = ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"];
 
 prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", () => {
   const r = calcular();
@@ -69,6 +69,7 @@ prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", 
     "lucia@ejemplo.com",
     "'11 5555-0142",
     "",
+    "Cliente", // ya compró
     "Compra, Formulario, WhatsApp",
     "2026-10-15",
     "2026-10-24", // 25/10 a las 02:30 UTC es el 24 en Argentina
@@ -76,13 +77,13 @@ prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", 
     100000.5,
     "2026-10-22",
   ]);
-  assert.deepEqual(porMail["juan@ejemplo.com"].slice(4), ["Formulario", "2026-10-20", "2026-10-20", 0, 0, ""]);
+  assert.deepEqual(porMail["juan@ejemplo.com"].slice(4), ["Prospecto", "Formulario", "2026-10-20", "2026-10-20", 0, 0, ""]);
   // Nada de fórmulas.
   assert.equal(porMail["raro@ejemplo.com"][0], "'=HYPERLINK(\"x\")");
   // Sin nombre: «Cliente de Mercado Pago» no es un nombre.
   assert.deepEqual(porMail["mp@ejemplo.com"].slice(0, 2), ["", "mp@ejemplo.com"]);
-  assert.deepEqual(porMail["'+5491166660000"].slice(0, 5), ["Carlos", "", "'+5491166660000", "", "WhatsApp"]);
-  assert.deepEqual(porMail["'17841400000000001"].slice(3, 5), ["'17841400000000001", "Instagram"]);
+  assert.deepEqual(porMail["'+5491166660000"].slice(0, 6), ["Carlos", "", "'+5491166660000", "", "Prospecto", "WhatsApp"]);
+  assert.deepEqual(porMail["'17841400000000001"].slice(3, 6), ["'17841400000000001", "Prospecto", "Instagram"]);
   // Las ventas sin mail ni teléfono no se pueden asignar a nadie.
   assert.ok(!r.agregar.some((f) => f[0] === "Consumidor final"));
 });
@@ -126,7 +127,42 @@ prueba("lista con datos: completa lo vacío, recalcula lo suyo y no toca lo dem�
 prueba("sin ventas ni mensajes: no cuenta compras (las deja vacías)", () => {
   const r = calcular({ sinVentas: true, conMensajes: false });
   assert.equal(r.nuevos, 3);
-  assert.deepEqual(r.agregar[1].slice(7), ["", "", ""]);
+  assert.deepEqual(r.agregar[1].slice(8), ["", "", ""]);
+  assert.equal(r.agregar[1][4], "", "sin ventas no se sabe si es cliente o prospecto");
+});
+
+prueba("tipo: cliente o prospecto, sin pisar lo que escribió la empresa", () => {
+  const lista = [
+    ["Nombre", "Mail", "Tipo"],
+    ["Lucía", "lucia@ejemplo.com", "Prospecto"], // ya compró: pasa a Cliente
+    ["Juan", "juan@ejemplo.com", "Mayorista"], // lo escribió la empresa: no se toca
+  ];
+  const r = calcular({ lista });
+  assert.ok(r.actualizar.some((a) => a.range === "'Clientes'!C2" && a.values[0][0] === "Cliente"));
+  assert.ok(!r.actualizar.some((a) => a.range === "'Clientes'!C3"));
+});
+
+prueba("repetidos que ya estaban en la lista: se avisan y se marcan, sin borrar nada", () => {
+  const lista = [
+    ["Nombre", "Mail", "Teléfono", "Posible duplicado"],
+    ["Lucía", "lucia@ejemplo.com", "", ""],
+    ["Juan", "juan@ejemplo.com", "", ""],
+    ["Lucía Fernández", "LUCIA@ejemplo.com", "", ""], // mismo mail que la fila 2
+    ["Lu", "", "+54 9 11 5555-0142", ""],
+    ["Lucy", "", "11 5555-0142", "Fila 5 (mismo teléfono)"], // ya estaba marcada
+  ];
+  const r = calcular({ lista, conMensajes: false });
+  assert.deepEqual(r.duplicados, [
+    { fila: 4, otra: 2, motivo: "mismo mail" },
+    { fila: 6, otra: 5, motivo: "mismo teléfono" },
+  ]);
+  assert.ok(r.actualizar.some((a) => a.range === "'Clientes'!D4" && a.values[0][0] === "Fila 2 (mismo mail)"));
+  assert.ok(!r.actualizar.some((a) => a.range === "'Clientes'!D6"), "ya decía lo mismo");
+  assert.equal(r.duplicadosAnotados, 1);
+  // Sin la columna, igual se cuentan (para el Historial).
+  const sinColumna = calcular({ lista: lista.map((f) => f.slice(0, 3)), conMensajes: false });
+  assert.equal(sinColumna.duplicados.length, 2);
+  assert.equal(sinColumna.duplicadosAnotados, 0);
 });
 
 prueba("una planilla con otras columnas no se toca", () => {
@@ -147,6 +183,12 @@ prueba("detalle: solo se anota si hubo cambios o si se disparó a mano", () => {
     detalle: "Tu lista de clientes ya estaba al día (7 clientes).",
     registrar: true,
   });
+  const conRepetidos = detalle({ nuevos: 0, actualizados: 0, total: 7, duplicados: [{ fila: 4, otra: 2, motivo: "mismo mail" }], duplicadosAnotados: 1 });
+  assert.equal(conRepetidos.registrar, true, "se anota cuando marca repetidos nuevos");
+  assert.equal(
+    conRepetidos.detalle,
+    "Tu lista de clientes ya estaba al día (7 clientes). Hay 1 posible duplicado en la lista (filas 2 y 4: mismo mail): revisalos y juntalos a mano.",
+  );
 });
 
 terminar();
