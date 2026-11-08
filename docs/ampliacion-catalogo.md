@@ -109,23 +109,25 @@ Cerrado en la Versión 6.2 (detalle abajo, en «Módulo 2»).
 
 ### Pedidos, logística y stock (módulo 4)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 37 | Gestión de pedidos después de una compra | Incompleta | Pago de Mercado Pago anota la venta y la tarea de preparar o entregar. |
-| 38 | Preparación de pedidos | Incompleta | Ídem 37. Falta la hoja de preparación. |
-| 39 | Etiquetas de envío | Credenciales | Mercado Envíos, Andreani, OCA o Correo Argentino. |
-| 40 | Seguimiento de envíos | Credenciales | Ídem 39. |
-| 41 | Entregas demoradas | Credenciales | Depende de 40. |
-| 42 | Entregas fallidas | Credenciales | Depende de 40. |
-| 43 | Cambios y devoluciones | Pendiente | |
-| 44 | Garantías | Pendiente | |
-| 45 | Inventario multicanal | Credenciales | Tienda online o Mercado Libre. |
-| 46 | Predicción de demanda | Pendiente | Ventas históricas de la planilla. |
-| 47 | Órdenes de compra automáticas | Incompleta | Alerta de stock agrupa lo que falta por proveedor. Falta armar la orden. |
-| 48 | Seguimiento de órdenes a proveedores | Pendiente | Depende de 47. |
-| 49 | Vencimientos de productos | Pendiente | Parecida a Alerta de stock. |
-| 50 | Diferencias de inventario | Pendiente | |
-| 51 | Rentabilidad por producto | Pendiente | Se une con 83. |
+Cerrado en la Versión 6.4 (detalle abajo, en «Módulo 4»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.4 | Qué hay |
+|---|---|---|---|---|
+| 37 | Gestión de pedidos después de una compra | Incompleta | **Funcional** (de punta a punta) | «Seguimiento de pedidos»: un aviso al cliente por cada cambio de estado. Sirve la planilla de ventas de Pago de Mercado Pago con una columna «Estado» (cada pago nuevo entra como pedido «Nuevo»). |
+| 38 | Preparación de pedidos | Incompleta | **Funcional** (de punta a punta) | La misma: hoja del día con qué preparar y cuánto de cada producto. |
+| 39 | Etiquetas de envío | Credenciales | **Credenciales** (sin cambios) | Mercado Envíos, Andreani, OCA o Correo Argentino. |
+| 40 | Seguimiento de envíos | Credenciales | **Parcial** (de punta a punta con la planilla) · **Credenciales** con el transportista | El aviso «en camino» lleva el link de seguimiento que cargues. Seguir el envío solo necesita la cuenta del transportista. |
+| 41 | Entregas demoradas | Credenciales | **Funcional con la planilla** (de punta a punta) | Envíos que tardan más de los días elegidos y pedidos listos sin retirar, en la hoja del día. Sin el transportista, cuenta desde que el pedido pasó a «Enviado». |
+| 42 | Entregas fallidas | Credenciales | **Funcional con la planilla** (probada automáticamente) | «No entregado» avisa al cliente para coordinar y queda en la hoja del día. Detectarlo solo necesita el transportista. |
+| 43 | Cambios y devoluciones | Pendiente | **Funcional** (de punta a punta) | «Cambios, devoluciones y garantías»: aviso a la empresa por cada pedido nuevo (sirve un Formulario de Google), avisos al cliente en cada paso y recordatorio de los que esperan respuesta. |
+| 44 | Garantías | Pendiente | **Funcional** (de punta a punta) | La misma: control del plazo por tipo (cambio, devolución, garantía). No rechaza nada solo. |
+| 45 | Inventario multicanal | Credenciales | **Credenciales** (sin cambios) | Tienda online o Mercado Libre. |
+| 46 | Predicción de demanda | Pendiente | **Funcional** (de punta a punta) | «Órdenes de compra»: ritmo de venta de las últimas 8 semanas por producto y cuántos días alcanza el stock. Sin IA: cuentas sobre las ventas. |
+| 47 | Órdenes de compra automáticas | Incompleta | **Funcional** (de punta a punta) | «Órdenes de compra a proveedores»: borradores por proveedor que la empresa aprueba con «Enviar» (nada sale solo). |
+| 48 | Seguimiento de órdenes a proveedores | Pendiente | **Funcional** (de punta a punta) | La misma: «Enviada» con la fecha de llegada esperada y aviso si se atrasa. |
+| 49 | Vencimientos de productos | Pendiente | **Funcional** (de punta a punta) | Alerta de stock bajo: con la columna «Vence», lo que vence pronto o ya venció y tiene stock. |
+| 50 | Diferencias de inventario | Pendiente | **Funcional** (de punta a punta) | Alerta de stock bajo: con la columna «Contado», las diferencias con «Stock», valorizadas con «Costo». |
+| 51 | Rentabilidad por producto | Pendiente | **Funcional** (de punta a punta) | «Rentabilidad por producto»: reporte mensual de ganancia por producto (se completa con la 83 en el módulo 7). |
 
 ### Atención al cliente y turnos (módulo 5)
 
@@ -350,4 +352,52 @@ En la empresa B quedaron **en pausa** después de probarlas (como las demás de 
 - **Pagar un link creado por la app**: con las cuentas de prueba, Mercado Pago no deja pagar una preferencia creada por nuestra aplicación (es de una cuenta real; ver CLAUDE.md). La creación y la detección del pago sí se probaron con datos reales.
 - **WhatsApp e Instagram**: la clasificación de las consultas espera la cuenta de Meta (etapa 7).
 - Los links de presupuestos y la página de reservas usan `NEXT_PUBLIC_URL_APP`: en producción tiene que ser el dominio (etapa 7).
+
+## Módulo 4: Pedidos, logística y stock (Versión 6.4, 2026-11-08)
+
+### Automatizaciones incorporadas (el catálogo pasa de 32 a 36)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Seguimiento de pedidos | Cada 15 minutos lee la planilla de pedidos: un aviso al cliente por cada cambio de «Estado» (recibido, en preparación, listo, en camino con el link de seguimiento, entregado, no entregado), anotado en «Último aviso» recién cuando el mail salió. Una vez por día, la hoja de preparación para la empresa: qué preparar y cuánto de cada producto, envíos demorados, pedidos sin retirar y entregas fallidas. | De punta a punta (empresa B: aviso «en preparación», hoja del día con 2 pedidos y 1 envío demorado, pedido sin estado numerado como «Nuevo»; después «en camino» con el link, sin repetir la hoja) |
+| Cambios, devoluciones y garantías | Cada 15 minutos: aviso a la empresa por cada pedido nuevo, con el control del plazo según el tipo; avisos al cliente en cada paso (con las instrucciones y la respuesta); recordatorio diario de los que esperan respuesta. | De punta a punta (empresa B, planilla con columnas de Formulario de Google: devolución fuera de plazo avisada a la empresa, acuse al cliente y, al aprobarla, aviso con la respuesta y las instrucciones) |
+| Órdenes de compra a proveedores | Cada 30 minutos; los borradores, una vez por día: lo que llegó al mínimo o se termina antes de que llegue (según las ventas), agrupado por proveedor, con la cantidad para los días elegidos (respetando «Pedir de a»); «Enviar» manda la orden al proveedor; aviso de las atrasadas. | De punta a punta (empresa B: borradores con las cantidades correctas, aviso de una orden atrasada, la orden aprobada salió al proveedor y quedó «Enviada»; la que no tenía mail volvió a «Revisar») |
+| Rentabilidad por producto | El 1 de cada mes: ventas del mes anterior contra el costo de cada producto; ganancia por producto, los que más dejan, los vendidos por debajo del costo, los de margen bajo y lo que no tiene costo. | De punta a punta (empresa B: octubre, 3 ventas, ganancia $ 9.000 = 30%) |
+
+Ampliada: **Alerta de stock bajo** suma vencimientos (columna «Vence») y diferencias de inventario (columna «Contado», valorizadas con «Costo»). Sin esas columnas, el aviso es el de siempre. Probada de punta a punta en B.
+
+En la empresa B quedaron **en pausa** después de probarlas.
+
+### Cómo se evita mandar avisos de más
+
+- La primera vez (sin «Último aviso» en la planilla), Pedidos y Cambios anotan el estado de cada fila sin avisar a nadie.
+- Las filas sin estado solo cuentan si son de los últimos 3 días: por eso Seguimiento de pedidos puede usar la planilla de ventas de Pago de Mercado Pago sin que las ventas viejas se vuelvan pedidos.
+- Cada aviso tiene su clave (pedido, estado anterior y nuevo): si la planilla falla después del mail, la vuelta siguiente solo lo anota.
+- Las órdenes de compra solo salen al proveedor con «Enviar»; los borradores se arman una vez por día y no repiten lo que ya está en una orden abierta.
+
+### Error encontrado y corregido en todo el proyecto: acentos rotos
+
+Probando Órdenes de compra con Google real, n8n leía «Mínimo» como «M铆nimo». Causa: el nodo HTTP de n8n, en «autodetectar», vuelve a decodificar la respuesta si ve tres caracteres seguidos entre \x80 y \xFF, y en las lecturas grandes de Google Sheets (`includeGridData`) adivinaba GBK. Afectaba desde los módulos anteriores a todas las que usan «Leer las planillas»: Lista de clientes, Consultas sin compra, Referidos, Revisión de planillas y Copia de seguridad. Lo que se encontró:
+
+- Una de las 6 copias de seguridad de B tenía 12 textos rotos (la verificación por huella no lo vio: comparaba dos lecturas rotas de la misma forma). Se reparó corriendo la copia de nuevo; ahora tiene 33 textos con acentos, todos bien.
+- El nombre roto «Cliente Rese帽a» de la lista de clientes de prueba (corregido a mano en el módulo 3) venía de esto.
+- La planilla original de pruebas no tiene ningún texto roto.
+
+Arreglo: la web arma cada nodo HTTP de cualquier plantilla con «Response Format: JSON» (`lib/n8n/respuesta-json.ts`, con una prueba sobre las 38 plantillas). Quedaron así 149 nodos; los workflows que la sincronización saltea por falta de una cuenta (Facturas de B, el Resumen de la empresa A, WhatsApp e Instagram) lo reciben al volver a armarse.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 17 pruebas nuevas (Pedidos 6, Cambios 5, Órdenes de compra 4, Rentabilidad 2), 2 casos nuevos en la Alerta de stock y 2 de `npm test` (23 en total, con el arreglo de los acentos). Las 36 plantillas pasan sus pruebas y regenerarlas no cambia nada. RLS, tipos, ESLint y `next build`.
+- **Con Google y Gmail reales** (empresa B, pestañas propias en la planilla de pruebas): las cuatro nuevas y la Alerta ampliada, activadas desde el panel, corridas (dos veces cuando había un segundo paso) y pausadas.
+
+### Errores encontrados y corregidos
+
+- Los acentos rotos (arriba).
+- En las pruebas: los datos de prueba de Órdenes de compra tenían un producto en una orden abierta (el código hacía bien en no repetirlo); un aviso de Cambios juntaba varias solicitudes en una sola clave que la web no acepta (ahora es uno por solicitud).
+- Redacción: «faltan 1» → «falta 1», «1 producto vence pronto o ya venció», y «pérdida» en vez de «ganancia» negativa en Rentabilidad.
+
+### Lo que necesita algo de afuera
+
+- **Etiquetas, seguimiento con el transportista e inventario multicanal (#39, #40, #45)**: la cuenta de Mercado Envíos, Andreani, OCA, Correo Argentino, la tienda online o Mercado Libre.
+- **Entregas fallidas (#42)** detectadas solas: el transportista. Hoy se marcan a mano con «No entregado».
 

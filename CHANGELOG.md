@@ -1,5 +1,18 @@
 # Cambios
 
+## Versión 6.4 — 2026-11-08 — PC escritorio
+
+Etapa 6b, módulo 4: **Pedidos, logística y stock** (funcionalidades 37 a 51). El catálogo pasa de 32 a 36 automatizaciones.
+
+- **Seguimiento de pedidos**: aviso al cliente por cada cambio de estado (con el link de seguimiento) y hoja del día para la empresa (qué preparar, envíos demorados, pedidos sin retirar, entregas fallidas). Sirve la planilla de ventas de Pago de Mercado Pago con una columna «Estado».
+- **Cambios, devoluciones y garantías**: aviso por cada pedido nuevo con el control del plazo, avisos al cliente en cada paso y recordatorio de los que esperan respuesta.
+- **Órdenes de compra a proveedores**: borradores por proveedor según el stock y las ventas de las últimas 8 semanas, que se mandan recién con «Enviar»; aviso de las atrasadas.
+- **Rentabilidad por producto**: reporte mensual de ganancia por producto.
+- **Alerta de stock bajo**: vencimientos (columna «Vence») y diferencias de inventario (columna «Contado»).
+- **Arreglo en todo el proyecto**: los nodos HTTP de n8n leían con los acentos rotos las planillas grandes (`includeGridData`); ahora se arman con respuesta JSON. Se reparó la copia de seguridad de prueba que había quedado con 12 textos rotos.
+- Probadas con Google y Gmail reales en la empresa B (y pausadas después). Etiquetas, seguimiento con el transportista e inventario multicanal siguen necesitando credenciales.
+- Base: la lista de tipos suma `pedidos`, `cambios-devoluciones`, `ordenes-compra` y `rentabilidad` (sin tocar datos).
+
 ## Versión 6.3 — 2026-11-08 — PC escritorio
 
 Etapa 6b, módulo 3: **Ventas y CRM** (funcionalidades 1 a 14). El catálogo pasa de 27 a 32 automatizaciones.
