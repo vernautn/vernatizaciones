@@ -30,6 +30,7 @@ import conciliacionMercadoPago from "@/n8n/templates/conciliacion-mercadopago.js
 import pagosNoCompletados from "@/n8n/templates/pagos-no-completados.json";
 import controlPagos from "@/n8n/templates/control-pagos.json";
 import devolucionesMercadoPago from "@/n8n/templates/devoluciones-mercadopago.json";
+import suscripcionesMercadoPago from "@/n8n/templates/suscripciones-mercadopago.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -72,6 +73,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "pagos-no-completados.json": pagosNoCompletados,
   "control-pagos.json": controlPagos,
   "devoluciones-mercadopago.json": devolucionesMercadoPago,
+  "suscripciones-mercadopago.json": suscripcionesMercadoPago,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

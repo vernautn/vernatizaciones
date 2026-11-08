@@ -160,6 +160,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   "devoluciones-mercadopago": {
     "Buscar las devoluciones": "No pudimos ver las devoluciones de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora; si sigue pasando, volvé a conectarla en Conexiones.",
   },
+  "suscripciones-mercadopago": {
+    "Buscar las suscripciones": "No pudimos ver las suscripciones de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora; si sigue pasando, volvé a conectarla en Conexiones.",
+    "Buscar los cobros rechazados": "No pudimos ver los cobros de tu cuenta de Mercado Pago. Lo volvemos a intentar en una hora.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

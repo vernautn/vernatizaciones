@@ -1958,6 +1958,71 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Devolvimos $ 24.300 a Martín Gómez (operación 1234567890). La pidió ventas@tuempresa.com y la aprobó vos.",
   },
+  {
+    slug: "suscripciones-mercadopago",
+    area: "finanzas",
+    frecuencia: "hora",
+    icono: "suscripcion",
+    titulo: "Suscripciones de Mercado Pago",
+    beneficio: "Seguí tus cobros recurrentes y no pierdas suscriptores por una tarjeta rechazada.",
+    cuando: "Alguien se suscribe, pausa o da de baja una suscripción, o no se le puede cobrar",
+    entonces: [
+      "Te avisamos cada alta, pausa y baja de tus suscripciones de Mercado Pago",
+      "Si un cobro se rechaza, te avisamos y, si querés, le escribimos al suscriptor para que revise su medio de pago",
+    ],
+    herramientas: ["mercadopago", "gmail"],
+    rubros: ["servicios", "comercio", "otro"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "suscripciones-mercadopago.json",
+    campos: [
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios del aviso",
+        ayuda: "Los mails que reciben las novedades de tus suscripciones, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "escribirAlCliente",
+        tipo: "opcion",
+        etiqueta: "Escribirle al suscriptor si no se le pudo cobrar",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No, avisarme solo a mí" },
+          { valor: "si", etiqueta: "Sí, escribirle al suscriptor" },
+        ],
+      },
+      {
+        id: "textoCliente",
+        tipo: "textoLargo",
+        etiqueta: "Mail al suscriptor",
+        requerido: false,
+        variables: ["monto", "suscripcion", "motivo", "empresa"],
+        porDefecto:
+          "Hola:\n\nNo pudimos cobrar {monto} de tu suscripción «{suscripcion}»: {motivo}. Revisá tu medio de pago en Mercado Pago; lo vamos a volver a intentar en los próximos días.\n\n¡Gracias!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "No se pudo cobrar una suscripción",
+        descripcion: "El cobro mensual de un suscriptor se rechazó.",
+        datos: [
+          { etiqueta: "Suscriptor", valor: "lucia@mail.com" },
+          { etiqueta: "Plan", valor: "Plan mensual · $ 15.000" },
+          { etiqueta: "Motivo", valor: "la tarjeta no tenía saldo suficiente" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar las suscripciones", resultado: "1 cobro rechazado y 2 altas nuevas." },
+        { titulo: "Avisarte", resultado: "Aviso enviado con los cobros rechazados, las altas y las bajas." },
+        { titulo: "Escribirle al suscriptor", resultado: "Le pedimos que revise su medio de pago." },
+      ],
+    },
+    detalleDemo: "Suscripciones: 1 cobro rechazado y 2 altas. Te avisamos. Les escribimos a lucia@mail.com.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

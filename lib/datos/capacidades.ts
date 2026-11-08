@@ -33,6 +33,7 @@ export const capacidades = {
     "pagos-no-completados",
     "control-pagos",
     "devoluciones-mercadopago",
+    "suscripciones-mercadopago",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
