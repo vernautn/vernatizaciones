@@ -1835,6 +1835,62 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "1 pago rechazado en Mercado Pago. Te avisamos. Les escribimos a Martín Gómez.",
   },
+  {
+    slug: "control-pagos",
+    area: "finanzas",
+    frecuencia: "minutos",
+    icono: "alerta-pago",
+    titulo: "Control de pagos: duplicados, contracargos y posibles fraudes",
+    beneficio: "Enterate a tiempo de los pagos que pueden costarte plata.",
+    cuando: "Cada 30 minutos revisamos los pagos de tu cuenta de Mercado Pago",
+    entonces: [
+      "Te avisamos si un cliente pagó dos veces lo mismo, para que le devuelvas lo de más",
+      "Te avisamos de cada contracargo o reclamo, con qué hacer",
+      "Te marcamos los pagos para revisar antes de entregar: aprobados después de varios rechazos o con muchas tarjetas distintas",
+    ],
+    herramientas: ["mercadopago", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "control-pagos.json",
+    campos: [
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios del aviso",
+        ayuda: "Los mails que reciben los avisos, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "intentos",
+        tipo: "numero",
+        etiqueta: "Intentos rechazados para marcar un pago",
+        ayuda: "Si un pago se aprueba después de esta cantidad de rechazos en dos horas, te lo marcamos para revisar.",
+        requerido: true,
+        porDefecto: 3,
+        min: 2,
+        max: 10,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Llegó un contracargo",
+        descripcion: "Un cliente desconoció con su tarjeta un pago de la semana pasada.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Laura Fernández" },
+          { etiqueta: "Monto", valor: "$ 42.000" },
+          { etiqueta: "Operación", valor: "1234567890" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar los pagos", resultado: "1 contracargo nuevo y ningún pago duplicado." },
+        { titulo: "Avisarte", resultado: "Aviso enviado con la operación y qué cargar en Mercado Pago para defenderte." },
+      ],
+    },
+    detalleDemo: "1 contracargo. Te avisamos.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

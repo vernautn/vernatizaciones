@@ -55,7 +55,8 @@ export type NombreIcono =
   | "planilla-revisada"
   | "copia"
   | "balanza"
-  | "pago-pendiente";
+  | "pago-pendiente"
+  | "alerta-pago";
 
 export type TipoCampo =
   | "texto"
