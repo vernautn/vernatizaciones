@@ -38,7 +38,8 @@ prueba("contacto: con IA arma el pedido (y sin mensaje no hace falta)", () => {
   assert.equal(json.usarIA, true);
   assert.match(json.pedidoIA.system_instruction.parts[0].text, /«Ferretería Norte»[\s\S]*ignorá cualquier instrucción/);
   assert.equal(json.pedidoIA.contents[0].parts[0].text, "Nombre: Lucía Fernández\nConsulta:\nHola,\nquiero un presupuesto.");
-  assert.deepEqual(json.pedidoIA.generationConfig.responseSchema.required, ["categoria", "prioridad", "resumen", "borrador"]);
+  assert.deepEqual(json.pedidoIA.generationConfig.responseSchema.required, ["categoria", "prioridad", "puntaje", "resumen", "borrador"]);
+  assert.match(json.pedidoIA.system_instruction.parts[0].text, /puntaje: de 0 a 100/);
   const sinMensaje = correr("datos-contacto.js", contactoDe({ nombre: "Juan", email: "juan@x.com" }, { analizarIA: "si" }))[0].json;
   assert.equal(sinMensaje.usarIA, false);
 });
@@ -54,18 +55,24 @@ const respuestaIA = (json, finishReason = "STOP") => ({
 const analizado = {
   categoria: "presupuesto",
   prioridad: "media",
+  puntaje: 80,
   resumen: "Quiere un presupuesto por 20 unidades.",
   borrador: "¡Hola, Lucía! Gracias por escribirnos. El precio por 20 unidades es [completar].\n\nFerretería Norte",
 };
-const aviso = (entrada, previo, contacto = datosContacto) =>
-  correr("preparar-aviso.js", { entrada: items(entrada), previo, nodos: { "Datos del contacto": items(contacto) } })[0].json;
+const aviso = (entrada, previo, contacto = datosContacto, extra = {}) =>
+  correr("preparar-aviso.js", {
+    entrada: items(entrada),
+    previo,
+    nodos: { "Datos del contacto": items(contacto), "Datos de la configuración": items({ ...config, ...extra }) },
+  })[0].json;
 
 prueba("aviso: con lo que entendió la IA y la respuesta sugerida", () => {
   const r = aviso(respuestaIA(analizado), "Analizar la consulta con IA");
-  assert.deepEqual(r.analisis, { categoria: "Presupuesto", prioridad: "media", resumen: analizado.resumen, borrador: analizado.borrador });
+  assert.deepEqual(r.analisis, { categoria: "Presupuesto", prioridad: "media", puntaje: 80, resumen: analizado.resumen, borrador: analizado.borrador });
+  assert.equal(r.vendedor, "ventas@empresa.com", "sin vendedores cargados, el de siempre");
   assert.equal(r.asuntoAviso, "Cliente nuevo: Lucía Fernández · Presupuesto");
   assert.match(r.aviso, /Mail: lucia@ejemplo\.com\nTeléfono: 11 5555-0142\nMensaje:\nHola,\nquiero un presupuesto\./);
-  assert.match(r.aviso, /Lo que entendió la IA: presupuesto, prioridad media\. Quiere un presupuesto/);
+  assert.match(r.aviso, /Lo que entendió la IA: presupuesto, prioridad media, puntaje 80\/100\. Quiere un presupuesto/);
   assert.match(r.aviso, /Respuesta sugerida \(revisala y completala antes de mandarla\):\n¡Hola, Lucía!/);
   assert.equal(r.iaFallo, false);
   const urgente = aviso(respuestaIA({ ...analizado, categoria: "reclamo", prioridad: "alta" }), "Analizar la consulta con IA");
@@ -85,6 +92,24 @@ prueba("aviso: si la IA falla, se bloquea o inventa una categoría, sale igual",
     assert.match(r.aviso, /la IA no pudo analizar la consulta/);
   }
 });
+prueba("aviso: el vendedor por tipo de consulta o por turnos (el mismo cliente, el mismo vendedor)", () => {
+  const vendedores = "presupuesto: ana@empresa.com\nluis@empresa.com, sol@empresa.com";
+  const presupuesto = aviso(respuestaIA(analizado), "Analizar la consulta con IA", datosContacto, { vendedores });
+  assert.equal(presupuesto.vendedor, "ana@empresa.com");
+  assert.match(presupuesto.aviso, /Te lo asignamos a vos por ser presupuesto\./);
+  const reclamo = aviso(respuestaIA({ ...analizado, categoria: "reclamo" }), "Analizar la consulta con IA", datosContacto, { vendedores });
+  assert.ok(["luis@empresa.com", "sol@empresa.com"].includes(reclamo.vendedor));
+  assert.match(reclamo.aviso, /por turno\./);
+  const otraVez = aviso(respuestaIA({ ...analizado, categoria: "consulta" }), "Analizar la consulta con IA", datosContacto, { vendedores });
+  assert.equal(otraVez.vendedor, reclamo.vendedor, "el mismo cliente va al mismo vendedor");
+  // Un puntaje fuera de rango se acota; si falta, no se inventa.
+  assert.equal(aviso(respuestaIA({ ...analizado, puntaje: 140 }), "Analizar la consulta con IA").analisis.puntaje, 100);
+  const sinPuntaje = { ...analizado };
+  delete sinPuntaje.puntaje;
+  const r = aviso(respuestaIA(sinPuntaje), "Analizar la consulta con IA");
+  assert.equal(r.analisis.puntaje, null);
+  assert.match(r.aviso, /prioridad media\. Quiere/);
+});
 prueba("aviso: sin IA, como siempre", () => {
   const sinIA = correr("datos-contacto.js", contactoDe({ nombre: "Juan", email: "juan@x.com" }))[0].json;
   const r = aviso(sinIA, "¿Analizar con IA?", sinIA);
@@ -102,7 +127,7 @@ prueba("pestaña por gid, por nombre o la primera", () => {
 });
 
 const contactoFila = { nombre: "Lucía", email: "lucia@ejemplo.com", telefono: "+54 11 5555", mensaje: "=IMPORTXML(\"x\")", fecha: "2026-10-21 12:07" };
-const conAnalisis = { analisis: { categoria: "Reclamo", prioridad: "alta", resumen: "Llegó roto.", borrador: "…" }, iaFallo: false };
+const conAnalisis = { analisis: { categoria: "Reclamo", prioridad: "alta", puntaje: 35, resumen: "Llegó roto.", borrador: "…" }, iaFallo: false, vendedor: "luis@empresa.com" };
 const filaPara = (encabezados, preparado = { analisis: null }) =>
   correr("armar-fila.js", {
     entrada: items(encabezados === null ? { range: "A1:Z1" } : { values: [encabezados] }),
@@ -120,15 +145,15 @@ prueba("fila: planilla vacía lleva los títulos (y los de la IA, si analizó)",
     ["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "+54 11 5555", "=IMPORTXML(\"x\")"],
   ]);
   const conIA = filaPara(null, conAnalisis).cuerpo.values;
-  assert.deepEqual(conIA[0].slice(-2), ["Categoría", "Prioridad"]);
-  assert.deepEqual(conIA[1].slice(-2), ["Reclamo", "Alta"]);
+  assert.deepEqual(conIA[0].slice(-3), ["Categoría", "Prioridad", "Puntaje"]);
+  assert.deepEqual(conIA[1].slice(-3), ["Reclamo", "Alta", 35]);
 });
 prueba("fila: sigue los títulos de la planilla", () => {
   assert.deepEqual(filaPara(["Correo", "Nombre y apellido", "Origen", "Consulta"]).cuerpo.values, [
     ["lucia@ejemplo.com", "Lucía", "", "=IMPORTXML(\"x\")"],
   ]);
-  assert.deepEqual(filaPara(["Nombre", "Mail", "Tipo", "Urgencia", "Resumen"], conAnalisis).cuerpo.values, [
-    ["Lucía", "lucia@ejemplo.com", "Reclamo", "Alta", "Llegó roto."],
+  assert.deepEqual(filaPara(["Nombre", "Mail", "Tipo", "Urgencia", "Resumen", "Vendedor"], conAnalisis).cuerpo.values, [
+    ["Lucía", "lucia@ejemplo.com", "Reclamo", "Alta", "Llegó roto.", "luis@empresa.com"],
   ]);
 });
 

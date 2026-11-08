@@ -1,10 +1,11 @@
 // La fila para la planilla de clientes, siguiendo los títulos de sus columnas.
 // Si la planilla está vacía, primero los títulos. Se carga como texto tal cual
 // (RAW): así, lo que alguien escriba en el formulario nunca se toma como fórmula.
-// Si la IA analizó la consulta, también van su categoría y su prioridad (si la
-// planilla tiene esas columnas, o si está vacía).
+// Si la IA analizó la consulta, también van su categoría, su prioridad y su
+// puntaje (si la planilla tiene esas columnas, o si está vacía). Si tiene la
+// columna «Vendedor», va a quién se le asignó.
 const MODELO = ['Fecha', 'Nombre', 'Email', 'Teléfono', 'Mensaje'];
-const MODELO_IA = [...MODELO, 'Categoría', 'Prioridad'];
+const MODELO_IA = [...MODELO, 'Categoría', 'Prioridad', 'Puntaje'];
 const ALIAS = {
   fecha: ['fecha', 'fecha y hora', 'cuando', 'dia'],
   nombre: ['nombre', 'nombre y apellido', 'cliente', 'contacto'],
@@ -14,6 +15,8 @@ const ALIAS = {
   categoria: ['categoria', 'tipo', 'tipo de consulta'],
   prioridad: ['prioridad', 'urgencia'],
   resumen: ['resumen'],
+  puntaje: ['puntaje', 'score', 'calificacion'],
+  vendedor: ['vendedor', 'asignado a', 'responsable'],
 };
 const normalizar = (texto) =>
   String(texto ?? '')
@@ -24,7 +27,7 @@ const normalizar = (texto) =>
 const columna = (titulo) => Object.keys(ALIAS).find((clave) => ALIAS[clave].includes(normalizar(titulo)));
 
 const contacto = $('Datos del contacto').first().json;
-const { analisis } = $('Preparar el aviso').first().json;
+const { analisis, vendedor } = $('Preparar el aviso').first().json;
 const { hoja } = $('Elegir la pestaña').first().json;
 const encabezados = $input.first().json.values?.[0] ?? [];
 
@@ -33,6 +36,8 @@ const valores = {
   categoria: analisis?.categoria ?? '',
   prioridad: analisis ? analisis.prioridad[0].toUpperCase() + analisis.prioridad.slice(1) : '',
   resumen: analisis?.resumen ?? '',
+  puntaje: analisis?.puntaje ?? '',
+  vendedor: vendedor ?? '',
 };
 const vacia = encabezados.length === 0;
 const modelo = analisis ? MODELO_IA : MODELO;

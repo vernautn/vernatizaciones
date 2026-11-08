@@ -40,6 +40,7 @@ const nodos = [
     ["planilla", "%%config.planillaClientes.id%%", "string"],
     ["gid", "%%config.planillaClientes.gid%%", "string"],
     ["emailVendedor", "%%config.emailVendedor%%", "string"],
+    ["vendedores", "%%config.vendedores%%", "string"],
     ["asunto", "%%config.asuntoBienvenida%%", "string"],
     ["texto", "%%config.textoBienvenida%%", "string"],
     ["empresa", "%%empresa.nombre%%", "string"],
@@ -54,7 +55,7 @@ nodos.push(
   nodoIA(nodo, "Analizar la consulta con IA", 960, "pedidoIA", { y: -100 }),
   codigoNodo("Preparar el aviso", 1200, "preparar-aviso.js"),
   nodo("Avisar al vendedor", "n8n-nodes-base.gmail", 2.1, 1440,
-    mail(`={{ ${config("emailVendedor")} }}`, "={{ $json.asuntoAviso }}", "={{ $json.aviso }}", {
+    mail("={{ $json.vendedor }}", "={{ $json.asuntoAviso }}", "={{ $json.aviso }}", {
       replyTo: `={{ ${contacto("email")} }}`,
     }),
     { ...reintentar, credentials: cred.gmail }),

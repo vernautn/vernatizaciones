@@ -69,9 +69,18 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "emailVendedor",
         tipo: "email",
         etiqueta: "Mail del vendedor",
-        ayuda: "A este mail le llega el aviso de cada cliente nuevo.",
+        ayuda: "A este mail le llega el aviso de cada cliente nuevo (si no repartís entre varios vendedores).",
         placeholder: "ventas@tuempresa.com",
         requerido: true,
+      },
+      {
+        id: "vendedores",
+        tipo: "textoLargo",
+        etiqueta: "Repartir entre vendedores (opcional)",
+        ayuda:
+          "Un mail por línea y se reparten por turnos (el mismo cliente, siempre al mismo vendedor). Con la IA, podés asignar por tipo de consulta: «presupuesto: ana@tuempresa.com». Los tipos son presupuesto, pedido, turno, reclamo, consulta y otra.",
+        placeholder: "presupuesto: ana@tuempresa.com\nluis@tuempresa.com\nsol@tuempresa.com",
+        requerido: false,
       },
       {
         id: "asuntoBienvenida",

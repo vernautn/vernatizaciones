@@ -10,5 +10,7 @@ const cliente = instagram ? r.nombre || 'un cliente' : r.nombre ? `${r.nombre} (
 const motivo = r.motivo || (enviada ? '' : 'no le pudimos responder');
 
 const tareas =
-  r.derivar || !enviada ? [{ detalle: `Responderle a ${cliente} por ${canal}${motivo ? `: ${motivo}` : ''}`, vence: hoyISO() }] : [];
+  r.derivar || !enviada
+    ? [{ detalle: `Responderle a ${cliente} por ${canal}${r.categoria ? ` (${r.categoria})` : ''}${motivo ? `: ${motivo}` : ''}`, vence: hoyISO() }]
+    : [];
 return [{ json: { tareas } }];

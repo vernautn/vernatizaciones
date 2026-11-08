@@ -64,6 +64,13 @@ prueba("leer la respuesta: la de la IA, o un respaldo si falló", () => {
 
   const deriva = leer(pedido, gemini({ respuesta: "Ya te escribe alguien.", derivar: true, motivo: "Quiere hacer un pedido" }), "Pensar la respuesta con IA");
   assert.deepEqual([deriva.derivar, deriva.motivo], [true, "Quiere hacer un pedido"]);
+  assert.deepEqual([deriva.categoria, deriva.puntaje], ["", null], "si la IA no clasifica, no se inventa");
+  assert.match(pedido.pedido.system_instruction.parts[0].text, /el cliente no lo ve\): en categoria/);
+
+  const clasificada = leer(pedido, gemini({ respuesta: "Ya te escribe alguien.", derivar: true, categoria: "pedido", puntaje: 130 }), "Pensar la respuesta con IA");
+  assert.deepEqual([clasificada.categoria, clasificada.puntaje], ["pedido", 100]);
+  const rara = leer(pedido, gemini({ respuesta: "Hola", derivar: false, categoria: "venta", puntaje: "mucho" }), "Pensar la respuesta con IA");
+  assert.deepEqual([rara.categoria, rara.puntaje], ["", null]);
 
   for (const [salida, nombre] of [
     [{ error: { message: "503" } }, "error de la IA"],
@@ -101,6 +108,11 @@ prueba("armar el aviso: la conversación y el link para escribirle", () => {
   assert.match(a.texto, /Motivo: Quiere hacer un pedido\./);
   assert.match(a.texto, /Cliente: Hola\nCliente: ¿Puedo encargar 3 cajas de tornillos\?\nRespuesta: Ya le aviso/);
   assert.match(a.texto, /https:\/\/wa\.me\/5491155550000$/);
+  assert.doesNotMatch(a.texto, /Tipo de consulta/, "sin clasificación, no se muestra");
+  const clasificado = correr("armar-aviso.js", {
+    nodos: { "Leer la respuesta": items({ ...respuesta, categoria: "pedido", puntaje: 85 }), "Guardar la respuesta": items({}) },
+  })[0].json;
+  assert.match(clasificado.texto, /Motivo: Quiere hacer un pedido\.\nTipo de consulta: pedido · puntaje 85\/100\./);
   const b = aviso(false);
   assert.equal(b.asunto, "No pudimos responderle a Laura por WhatsApp");
   assert.doesNotMatch(b.texto, /Respuesta: /);
@@ -181,6 +193,7 @@ prueba("qué anotar: una tarea solo si hace falta una persona o no se pudo respo
   assert.deepEqual(anotar(respuesta), [{ detalle: "Responderle a Laura (+5491155550000) por WhatsApp: Quiere hacer un pedido", vence: hoy }]);
   assert.deepEqual(anotar({ ...respuesta, derivar: false }), []);
   assert.equal(anotar({ ...respuesta, derivar: false, motivo: "" }, false)[0].detalle, "Responderle a Laura (+5491155550000) por WhatsApp: no le pudimos responder");
+  assert.equal(anotar({ ...respuesta, categoria: "pedido" })[0].detalle, "Responderle a Laura (+5491155550000) por WhatsApp (pedido): Quiere hacer un pedido");
   const ig = anotar({ ...respuesta, canal: "instagram", nombre: "", contacto: "1784" });
   assert.equal(ig[0].detalle, "Responderle a un cliente por Instagram: Quiere hacer un pedido");
 

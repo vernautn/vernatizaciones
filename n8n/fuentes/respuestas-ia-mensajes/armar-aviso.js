@@ -24,9 +24,13 @@ const primera = !enviada
   : soloAviso
     ? `${cliente} empezó una conversación por ${canal} y le respondió la IA. No hace falta que hagas nada; si querés, podés seguirla vos.`
     : `${cliente} te escribió por ${canal} y hace falta que sigas vos la conversación.`;
+const clasificacion = r.categoria
+  ? `Tipo de consulta: ${r.categoria}${r.puntaje === null || r.puntaje === undefined ? '' : ` · puntaje ${r.puntaje}/100`}.`
+  : '';
 const texto = [
   primera,
   r.motivo ? `Motivo: ${r.motivo}.` : '',
+  clasificacion,
   '',
   'La conversación:',
   ...conversacion.slice(-10).map(linea),
