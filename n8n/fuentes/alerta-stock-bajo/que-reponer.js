@@ -153,7 +153,7 @@ const lineaVence = (v) =>
   `• ${v.producto}: ${v.dias < 0 ? `venció el ${fechaTexto(v.vence)}` : v.dias === 0 ? 'vence hoy' : `vence el ${fechaTexto(v.vence)} (en ${plural(v.dias, 'día', 'días')})`} — quedan ${cantidad(v.stock)}`;
 const totalDiferencias = diferencias.every((d) => d.valor !== null) ? diferencias.reduce((s, d) => s + d.valor, 0) : null;
 const lineaDiferencia = (d) =>
-  `• ${d.producto}: contaste ${cantidad(d.contado)}, la planilla dice ${cantidad(d.stock)} (${d.contado < d.stock ? 'faltan' : 'sobran'} ${cantidad(Math.abs(d.contado - d.stock))}${d.valor !== null ? `, ${pesos(Math.abs(d.valor))}` : ''})`;
+  `• ${d.producto}: contaste ${cantidad(d.contado)}, la planilla dice ${cantidad(d.stock)} (${Math.abs(d.contado - d.stock) === 1 ? (d.contado < d.stock ? 'falta' : 'sobra') : d.contado < d.stock ? 'faltan' : 'sobran'} ${cantidad(Math.abs(d.contado - d.stock))}${d.valor !== null ? `, ${pesos(Math.abs(d.valor))}` : ''})`;
 const cuerpo = [
   'Hola:',
   ...(reponer.length

@@ -101,6 +101,8 @@ prueba("vencimientos y diferencias de inventario (#49, #50)", () => {
   })[0].json;
   assert.deepEqual([sinVencer.cantidad, sinVencer.vencimientos, sinVencer.diferencias, sinVencer.asunto], [0, 0, 1, "Stock: 1 diferencia de inventario"]);
   assert.doesNotMatch(sinVencer.texto, /stock mínimo/);
+  // Singular: «falta 1» (lo vimos en la prueba con Google).
+  assert.match(planear([hoja[0], ["Pipeta", 3, 2, "", "", 2, 900]]).texto, /contaste 2, la planilla dice 3 \(falta 1, \$ 900\)/);
 });
 
 prueba("armar el detalle", () => {

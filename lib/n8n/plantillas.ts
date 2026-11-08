@@ -2,6 +2,7 @@ import "server-only";
 import type { AutomatizacionCatalogo } from "@/lib/catalogo";
 import { idDeCarpeta, idDePlanilla, separarEmails } from "@/lib/catalogo/validacion";
 import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
+import { conRespuestaJson } from "./respuesta-json";
 import alertaStockBajo from "@/n8n/templates/alerta-stock-bajo.json";
 import avisoProblemas from "@/n8n/templates/aviso-problemas.json";
 import avisoVentaGrande from "@/n8n/templates/aviso-venta-grande.json";
@@ -55,7 +56,7 @@ import type { WorkflowN8n } from "./cliente";
 */
 
 /** Plantillas disponibles, por el nombre de archivo que figura en el catálogo. */
-const porArchivo: Record<string, WorkflowN8n> = {
+const plantillas: Record<string, WorkflowN8n> = {
   "resumen-diario.json": resumenDiario,
   "facturas-a-planilla.json": facturasAPlanilla,
   "seguimiento-clientes.json": seguimientoClientes,
@@ -94,8 +95,13 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "rentabilidad.json": rentabilidad,
 };
 
-export const plantillaErrores: WorkflowN8n = avisarErrores;
-export const plantillaMantenimiento: WorkflowN8n = mantenimiento;
+// Todas con «Response Format: JSON» en los nodos HTTP (ver lib/n8n/respuesta-json.ts).
+const porArchivo: Record<string, WorkflowN8n> = Object.fromEntries(
+  Object.entries(plantillas).map(([archivo, plantilla]) => [archivo, conRespuestaJson(plantilla)]),
+);
+
+export const plantillaErrores: WorkflowN8n = conRespuestaJson(avisarErrores as WorkflowN8n);
+export const plantillaMantenimiento: WorkflowN8n = conRespuestaJson(mantenimiento as WorkflowN8n);
 
 export function plantillaDe(auto: AutomatizacionCatalogo): WorkflowN8n | undefined {
   return porArchivo[auto.plantillaN8n];
