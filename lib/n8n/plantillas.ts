@@ -33,6 +33,7 @@ import devolucionesMercadoPago from "@/n8n/templates/devoluciones-mercadopago.js
 import suscripcionesMercadoPago from "@/n8n/templates/suscripciones-mercadopago.json";
 import recompra from "@/n8n/templates/recompra.json";
 import ventaCruzada from "@/n8n/templates/venta-cruzada.json";
+import presupuestos from "@/n8n/templates/presupuestos.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -78,6 +79,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "suscripciones-mercadopago.json": suscripcionesMercadoPago,
   "recompra.json": recompra,
   "venta-cruzada.json": ventaCruzada,
+  "presupuestos.json": presupuestos,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

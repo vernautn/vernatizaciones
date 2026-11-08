@@ -1,4 +1,5 @@
 import "server-only";
+import { deAUna, dentroDelLimite } from "@/lib/limites";
 import { consultarMotor, usaMotor } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { ConfigAutomatizacion } from "@/lib/datos/tipos";
@@ -81,21 +82,8 @@ export interface DatosTurno {
 
 export type ResultadoReserva = "reservado" | "ocupado" | "fuera-de-horario" | "servicio-invalido";
 
-/*
-  Las reservas de una misma empresa van de a una: así la segunda que pide el
-  mismo horario ya ve la primera en la planilla (n8n revisa antes de anotar).
-*/
-const filas = new Map<string, Promise<unknown>>();
-
-function deAUna<T>(clave: string, tarea: () => Promise<T>): Promise<T> {
-  const anterior = filas.get(clave) ?? Promise.resolve();
-  const esta = anterior.catch(() => {}).then(tarea);
-  filas.set(clave, esta);
-  void esta.finally(() => {
-    if (filas.get(clave) === esta) filas.delete(clave);
-  });
-  return esta;
-}
+// Las reservas de una misma empresa van de a una (deAUna): así la segunda que pide el
+// mismo horario ya ve la primera en la planilla (n8n revisa antes de anotar).
 
 /** Reserva el turno. Tira ErrorMotor si n8n no contesta (el turno no quedó). */
 export async function reservarTurno(pagina: PaginaReservas, turno: DatosTurno): Promise<ResultadoReserva> {
@@ -120,20 +108,6 @@ export async function reservarTurno(pagina: PaginaReservas, turno: DatosTurno): 
   });
 }
 
-/*
-  Límites por IP (y por mail) para que nadie llene la agenda de una empresa ni
-  use la página para mandar mails a cualquiera. Ventana deslizante en memoria.
-*/
-const pedidos = new Map<string, { ventanaMs: number; veces: number[] }>();
-
-export function dentroDelLimite(clave: string, maximo: number, ventanaMs: number) {
-  const ahora = Date.now();
-  const veces = (pedidos.get(clave)?.veces ?? []).filter((t) => ahora - t < ventanaMs);
-  const permitido = veces.length < maximo;
-  if (permitido) veces.push(ahora);
-  pedidos.set(clave, { ventanaMs, veces });
-  if (pedidos.size > 10_000) {
-    for (const [k, p] of pedidos) if (p.veces.every((t) => ahora - t >= p.ventanaMs)) pedidos.delete(k);
-  }
-  return permitido;
-}
+// Límites por IP (y por mail) para que nadie llene la agenda de una empresa ni
+// use la página para mandar mails a cualquiera: lib/limites.ts.
+export { dentroDelLimite };

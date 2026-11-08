@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  FileSignature,
   ShoppingBasket,
   RefreshCcw,
   Repeat,
@@ -66,6 +67,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "suscripcion": Repeat,
   "recompra": RefreshCcw,
   "venta-cruzada": ShoppingBasket,
+  "presupuesto": FileSignature,
 };
 
 export function IconoAutomatizacion({

@@ -76,7 +76,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "vendedores",
         tipo: "textoLargo",
-        etiqueta: "Repartir entre vendedores (opcional)",
+        etiqueta: "Repartir entre vendedores",
         ayuda:
           "Un mail por línea y se reparten por turnos (el mismo cliente, siempre al mismo vendedor). Con la IA, podés asignar por tipo de consulta: «presupuesto: ana@tuempresa.com». Los tipos son presupuesto, pedido, turno, reclamo, consulta y otra.",
         placeholder: "presupuesto: ana@tuempresa.com\nluis@tuempresa.com\nsol@tuempresa.com",
@@ -1021,7 +1021,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "texto",
         tipo: "textoLargo",
-        etiqueta: "Mensaje para los clientes (opcional)",
+        etiqueta: "Mensaje para los clientes",
         ayuda: "Si lo dejás vacío, solo te llega la lista a vos y no les escribimos.",
         requerido: false,
         variables: ["cliente", "empresa"],
@@ -1325,7 +1325,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "texto",
         tipo: "textoLargo",
-        etiqueta: "Mensaje de seguimiento (opcional)",
+        etiqueta: "Mensaje de seguimiento",
         ayuda: "Se le manda una sola vez a cada persona. Si lo dejás vacío, solo te llega la lista a vos.",
         requerido: false,
         variables: ["nombre", "empresa"],
@@ -2074,7 +2074,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "ciclos",
         tipo: "textoLargo",
-        etiqueta: "Cada cuántos días se recompra cada producto (opcional)",
+        etiqueta: "Cada cuántos días se recompra cada producto",
         ayuda: "Una línea por producto, por ejemplo «Alimento balanceado: 30». Para los demás, lo aprendemos de tus ventas.",
         placeholder: "Alimento balanceado: 30\nShampoo: 45",
         requerido: false,
@@ -2177,6 +2177,125 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo: "Te mandamos ideas de venta cruzada para 12 clientes (8 combinaciones de productos que se compran juntos).",
+  },
+  {
+    slug: "presupuestos",
+    area: "ventas",
+    frecuencia: "minutos",
+    icono: "presupuesto",
+    titulo: "Presupuestos con aceptación online",
+    beneficio: "Mandá presupuestos que el cliente acepta con un clic, con recordatorio y vencimiento.",
+    cuando: "Ponés «Enviar» en un presupuesto de tu planilla (lo revisamos cada 15 minutos)",
+    entonces: [
+      "Le mandamos al cliente el detalle y el total, con un link propio para aceptarlo o rechazarlo",
+      "Si no responde, le recordamos una sola vez; si pasa la fecha, queda «Vencido»",
+      "Cuando responde, lo anotamos en tu planilla y te avisamos por mail",
+      "Con «Armar», calculamos el total con tu lista de precios (o la IA arma un borrador para que lo revises)",
+    ],
+    herramientas: ["sheets", "gmail", "ia"],
+    rubros: ["servicios", "industria", "comercio"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "presupuestos.json",
+    campos: [
+      {
+        id: "planillaPresupuestos",
+        tipo: "planilla",
+        etiqueta: "Planilla de presupuestos",
+        ayuda:
+          "Una fila por presupuesto. Necesita «Mail», «Detalle» (una línea por producto, como «2 x Silla») y «Estado»; las demás columnas las agregamos si faltan. Poné «Enviar» para mandarlo o «Armar» para que calculemos el total.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "presupuestos.csv",
+          columnas: ["N°", "Fecha", "Cliente", "Mail", "Detalle", "Total", "Estado", "Enviado el", "Vence", "Respondido el", "Comentario"],
+        },
+      },
+      {
+        id: "planillaPrecios",
+        tipo: "planilla",
+        etiqueta: "Lista de precios",
+        ayuda: "Con «Producto» y «Precio». Si un presupuesto no tiene total, lo calculamos con estos precios.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: { archivo: "precios.csv", columnas: ["Producto", "Precio"] },
+      },
+      {
+        id: "diasValidez",
+        tipo: "numero",
+        etiqueta: "Días de validez",
+        ayuda: "Si el presupuesto no tiene fecha en «Vence», vale estos días desde que sale.",
+        requerido: true,
+        porDefecto: 15,
+        min: 1,
+        max: 90,
+      },
+      {
+        id: "diasRecordatorio",
+        tipo: "numero",
+        etiqueta: "Recordatorio a los (días)",
+        ayuda: "Si el cliente no respondió, le recordamos el presupuesto una vez a los días que digas. 0 = sin recordatorio.",
+        requerido: true,
+        porDefecto: 3,
+        min: 0,
+        max: 30,
+      },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Avisarte a",
+        ayuda: "Te avisamos acá cuando un cliente acepta o rechaza un presupuesto.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "armarConIA",
+        tipo: "opcion",
+        etiqueta: "Borradores con IA",
+        ayuda:
+          "En los presupuestos en «Armar» que tu lista de precios no alcanza a calcular, la IA lee lo que pidió el cliente y arma las líneas. Los precios los pone tu lista, nunca la IA, y el borrador queda en «Revisar»: no sale hasta que vos pongas «Enviar».",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No" },
+          { valor: "si", etiqueta: "Sí, armar borradores con IA" },
+        ],
+      },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto",
+        requerido: true,
+        variables: ["cliente", "numero", "total", "empresa"],
+        porDefecto: "Tu presupuesto N° {numero} de {empresa}",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Mensaje",
+        ayuda: "Si no ponés {link}, lo agregamos al final: es lo que le permite aceptarlo.",
+        requerido: true,
+        variables: ["cliente", "numero", "detalle", "total", "vence", "link", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTe mandamos el presupuesto que nos pediste:\n\n{detalle}\n\nTotal: {total} (válido hasta el {vence}).\n\nLo podés aceptar o rechazar desde acá: {link}\n\nCualquier duda, respondé este mail.\n\n¡Saludos!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pusiste «Enviar» en un presupuesto",
+        descripcion: "Juan Pérez pidió 4 sillas y una mesa de roble.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Juan Pérez" },
+          { etiqueta: "Detalle", valor: "4 x Silla de roble · 1 x Mesa de roble" },
+          { etiqueta: "Total", valor: "$ 180.000 (con tu lista de precios)" },
+        ],
+      },
+      pasos: [
+        { titulo: "Mandarle el presupuesto", resultado: "Mail enviado a Juan con el detalle y su link para aceptarlo." },
+        { titulo: "Anotarlo en la planilla", resultado: "N° 8 · Enviado · vence en 15 días." },
+        { titulo: "Juan lo acepta desde el link", resultado: "Quedó «Aceptado» en tu planilla y te avisamos por mail." },
+      ],
+    },
+    detalleDemo: "Le mandamos el presupuesto N° 8 a Juan Pérez ($ 180.000) y lo aceptó desde su link.",
   },
 ];
 

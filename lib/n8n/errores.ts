@@ -173,6 +173,17 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las ventas": "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
     "Mandarte las ideas": `Encontramos ideas de venta cruzada pero no pudimos mandártelas. ${VOLVER_A_CONECTAR}`,
   },
+  "presupuestos": {
+    "Leer la planilla de presupuestos":
+      "No pudimos abrir tu planilla de presupuestos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los presupuestos":
+      "No pudimos leer tu planilla de presupuestos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer la lista de precios":
+      "No pudimos abrir tu lista de precios. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Anotar la respuesta":
+      "Un cliente quiso responder un presupuesto pero no pudimos anotarlo en tu planilla (le pedimos que pruebe de nuevo). Revisá que la cuenta de Google conectada pueda editarla.",
+    "Pedir los links": "No pudimos armar los links de los presupuestos. Lo volvemos a intentar en la próxima vuelta.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

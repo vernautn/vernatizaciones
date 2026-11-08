@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Todo menos archivos estáticos, imágenes, los endpoints de n8n, de Meta, de los
-    // formularios web y de las páginas de reservas (no usan sesión) y las planillas modelo.
-    "/((?!_next/static|_next/image|favicon.ico|api/n8n|api/formularios|api/meta|api/reservas|reservar/|planillas-modelo|.*\\.(?:svg|png|jpg|jpeg|gif|webp|csv)$).*)",
+    // formularios web y de las páginas de reservas y presupuestos (no usan sesión) y las planillas modelo.
+    "/((?!_next/static|_next/image|favicon.ico|api/n8n|api/formularios|api/meta|api/reservas|reservar/|api/presupuestos|presupuesto/|planillas-modelo|.*\\.(?:svg|png|jpg|jpeg|gif|webp|csv)$).*)",
   ],
 };
