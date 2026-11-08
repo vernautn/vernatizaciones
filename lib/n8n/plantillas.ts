@@ -27,6 +27,7 @@ import saludoCumpleanos from "@/n8n/templates/saludo-cumpleanos.json";
 import seguimientoClientes from "@/n8n/templates/seguimiento-clientes.json";
 import vencimientosProveedores from "@/n8n/templates/vencimientos-proveedores.json";
 import conciliacionMercadoPago from "@/n8n/templates/conciliacion-mercadopago.json";
+import pagosNoCompletados from "@/n8n/templates/pagos-no-completados.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -66,6 +67,7 @@ const porArchivo: Record<string, WorkflowN8n> = {
   "revision-planillas.json": revisionPlanillas,
   "copia-planillas.json": copiaPlanillas,
   "conciliacion-mercadopago.json": conciliacionMercadoPago,
+  "pagos-no-completados.json": pagosNoCompletados,
 };
 
 export const plantillaErrores: WorkflowN8n = avisarErrores;

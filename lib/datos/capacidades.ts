@@ -30,6 +30,7 @@ export const capacidades = {
     "revision-planillas",
     "copia-planillas",
     "conciliacion-mercadopago",
+    "pagos-no-completados",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

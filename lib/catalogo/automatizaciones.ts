@@ -1750,6 +1750,91 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Revisamos 84 cobros de los últimos 30 días: 1 no está en tu planilla y 1 venta cambió (devoluciones o contracargos). Por acreditar: $ 186.300.",
   },
+  {
+    slug: "pagos-no-completados",
+    area: "finanzas",
+    frecuencia: "minutos",
+    icono: "pago-pendiente",
+    titulo: "Pagos que no se completaron",
+    beneficio: "Recuperá las ventas que se cayeron en el pago.",
+    cuando: "Un pago de Mercado Pago se rechaza (y el cliente no vuelve a intentar) o queda pendiente",
+    entonces: [
+      "Te avisamos quién era, cuánto y por qué no se completó",
+      "Si querés, le escribimos al cliente para que lo intente de nuevo, con tu link de pago",
+      "A los pagos en efectivo pendientes les mandamos un recordatorio el día antes de que venzan",
+    ],
+    herramientas: ["mercadopago", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["mercadopago"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "pagos-no-completados.json",
+    campos: [
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios del aviso",
+        ayuda: "Los mails que reciben el aviso de cada pago que no se completó, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "escribirAlCliente",
+        tipo: "opcion",
+        etiqueta: "Escribirle al cliente",
+        ayuda:
+          "Le mandamos un mail para que lo vuelva a intentar (si Mercado Pago nos pasa su mail). A los rechazados por seguridad nunca les escribimos.",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No, avisarme solo a mí" },
+          { valor: "si", etiqueta: "Sí, escribirle al cliente" },
+        ],
+      },
+      {
+        id: "linkDePago",
+        tipo: "texto",
+        etiqueta: "Link para volver a pagar",
+        ayuda: "Opcional: tu link de pago de Mercado Pago o tu tienda. Va en el mail al cliente.",
+        placeholder: "https://mpago.la/…",
+        requerido: false,
+      },
+      {
+        id: "textoRechazado",
+        tipo: "textoLargo",
+        etiqueta: "Mail al cliente si el pago se rechazó",
+        requerido: false,
+        variables: ["cliente", "monto", "motivo", "link", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTu pago de {monto} no se pudo completar: {motivo}.\n\nSi querés, podés volver a intentarlo, con la misma tarjeta o con otro medio de pago: {link}\n\n¡Gracias!\n{empresa}",
+      },
+      {
+        id: "textoPendiente",
+        tipo: "textoLargo",
+        etiqueta: "Recordatorio al cliente si el pago está pendiente",
+        requerido: false,
+        variables: ["cliente", "monto", "vence", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTe recordamos que tu pago de {monto} todavía está pendiente y vence el {vence}. Si ya lo hiciste, no tenés que hacer nada.\n\n¡Gracias!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Se rechazó un pago",
+        descripcion: "Un cliente intentó pagar dos veces con su tarjeta y no volvió a intentar.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Martín Gómez" },
+          { etiqueta: "Monto", valor: "$ 18.500" },
+          { etiqueta: "Motivo", valor: "la tarjeta no tenía saldo suficiente" },
+        ],
+      },
+      pasos: [
+        { titulo: "Detectar el pago que no se completó", resultado: "2 intentos rechazados y ningún pago después." },
+        { titulo: "Avisarte", resultado: "Aviso enviado con el cliente, el monto y el motivo." },
+        { titulo: "Escribirle al cliente", resultado: "Le mandamos tu link para que lo intente de nuevo." },
+      ],
+    },
+    detalleDemo: "1 pago rechazado en Mercado Pago. Te avisamos. Les escribimos a Martín Gómez.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

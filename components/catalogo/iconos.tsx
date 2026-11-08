@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  CreditCard,
   Scale,
   DatabaseBackup,
   FileCheck,
@@ -54,6 +55,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "planilla-revisada": FileCheck,
   copia: DatabaseBackup,
   "balanza": Scale,
+  "pago-pendiente": CreditCard,
 };
 
 export function IconoAutomatizacion({

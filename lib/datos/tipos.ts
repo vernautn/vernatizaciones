@@ -35,7 +35,8 @@ export type SlugAutomatizacion =
   | "aviso-problemas"
   | "revision-planillas"
   | "copia-planillas"
-  | "conciliacion-mercadopago";
+  | "conciliacion-mercadopago"
+  | "pagos-no-completados";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

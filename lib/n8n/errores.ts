@@ -148,6 +148,9 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Buscar los pagos": "No pudimos ver los pagos de tu cuenta de Mercado Pago. Si sigue pasando, volvé a conectarla en Conexiones.",
     "Mandarte la conciliación": `Hicimos la conciliación pero no pudimos mandártela. ${VOLVER_A_CONECTAR}`,
   },
+  "pagos-no-completados": {
+    "Buscar los pagos": "No pudimos ver los pagos de tu cuenta de Mercado Pago. Lo volvemos a intentar en media hora; si sigue pasando, volvé a conectarla en Conexiones.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },
