@@ -49,6 +49,8 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "links-pago": [ALCANCES.editarPlanillas],
   // Anota el N°, el último aviso y cuándo cambió cada pedido.
   "pedidos": [ALCANCES.editarPlanillas],
+  // Anota el N°, el estado y los avisos de cada pedido de cambio.
+  "cambios-devoluciones": [ALCANCES.editarPlanillas],
   // Crea una copia de cada planilla y la actualiza todos los días.
   "copia-planillas": [ALCANCES.editarPlanillas],
 };
