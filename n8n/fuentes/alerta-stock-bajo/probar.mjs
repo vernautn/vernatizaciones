@@ -72,6 +72,37 @@ prueba("qué reponer: sin las columnas que hacen falta avisa", () => {
   assert.throws(() => planear([["Producto", "Stock"], ["X", 1]]), /^Error: vz: .*falta la columna «Mínimo»/);
 });
 
+prueba("vencimientos y diferencias de inventario (#49, #50)", () => {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  const dia = (n) => {
+    const d = new Date(`${hoy}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const serie = (iso) => Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86400000);
+  const hoja = [
+    ["Producto", "Stock", "Mínimo", "Proveedor", "Vence", "Contado", "Costo"],
+    ["Yogur (lote 12)", 6, 2, "Lácteos SA", serie(dia(3)), "", 500], // vence en 3 días
+    ["Leche (lote 9)", 4, 2, "Lácteos SA", dia(-1).split("-").reverse().join("/"), "", 300], // ya venció (texto DD/MM/AAAA)
+    ["Queso", 10, 2, "Lácteos SA", serie(dia(40)), 8, 2000], // lejos de vencer; faltan 2 en el conteo
+    ["Manteca", 0, 2, "Lácteos SA", serie(dia(1)), "", 800], // vence pero sin stock: no; sí para reponer
+    ["Crema", 5, 2, "Lácteos SA", "", 5, 900], // contado igual: nada
+  ];
+  const plan = planear(hoja);
+  assert.deepEqual([plan.cantidad, plan.vencimientos, plan.diferencias, plan.hayAlgo], [1, 2, 1, true]);
+  assert.equal(plan.asunto, "Stock: 1 para reponer, 2 vencimientos, 1 diferencia de inventario");
+  assert.match(plan.texto, /Vencimientos \(los próximos 15 días y lo vencido con stock\):\n• Leche \(lote 9\): venció el \d\d\/\d\d\/\d{4} — quedan 4\n• Yogur \(lote 12\): vence el \d\d\/\d\d\/\d{4} \(en 3 días\) — quedan 6/);
+  assert.match(plan.texto, /Diferencias de inventario \(lo contado contra lo anotado\):\n• Queso: contaste 8, la planilla dice 10 \(faltan 2, \$ 4\.000\)\nEn total, faltan \$ 4\.000 en mercadería\.\nCuando corrijas el stock, borrá lo que anotaste en «Contado»\./);
+  assert.match(plan.texto, /Mientras sigan así, te lo vamos a recordar cada día\./);
+  // Con 0 días no se avisan vencimientos; sin nada para reponer, el aviso sale igual por lo demás.
+  const sinVencer = correr("que-reponer.js", {
+    entrada: items({ values: hoja.filter((_, i) => i !== 4) }),
+    nodos: { ...nodos, "Datos de la configuración": items({ ...config, diasVencimiento: 0 }) },
+  })[0].json;
+  assert.deepEqual([sinVencer.cantidad, sinVencer.vencimientos, sinVencer.diferencias, sinVencer.asunto], [0, 0, 1, "Stock: 1 diferencia de inventario"]);
+  assert.doesNotMatch(sinVencer.texto, /stock mínimo/);
+});
+
 prueba("armar el detalle", () => {
   const detalle = (plan) =>
     correr("armar-detalle.js", { nodos: { ...nodos, "Qué reponer": items(plan) } })[0].json;

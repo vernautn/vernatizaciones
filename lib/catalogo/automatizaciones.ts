@@ -554,6 +554,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     entonces: [
       "Si algún producto llegó a su mínimo, te llega un aviso",
       "Con la lista de lo que hay que reponer, por proveedor",
+      "Si tu planilla tiene «Vence», también lo que vence pronto o ya venció; si tiene «Contado», las diferencias con lo anotado",
     ],
     herramientas: ["sheets", "gmail"],
     rubros: ["comercio", "gastronomia", "industria"],
@@ -565,7 +566,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "planillaStock",
         tipo: "planilla",
         etiqueta: "Planilla de stock",
-        ayuda: "Una fila por producto, con el stock que tenés y el mínimo que no querés perforar.",
+        ayuda:
+          "Una fila por producto (o por lote), con el stock que tenés y el mínimo que no querés perforar. Opcional: «Vence» (fecha de vencimiento), «Contado» (lo que contaste al hacer inventario) y «Costo» (para valorizar las diferencias).",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -577,9 +579,19 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "hora",
         tipo: "hora",
         etiqueta: "Hora del aviso",
-        ayuda: "Hora de Argentina. Si no hay nada para reponer, no te llega nada.",
+        ayuda: "Hora de Argentina. Si no hay nada para avisar, no te llega nada.",
         requerido: true,
         porDefecto: "08:00",
+      },
+      {
+        id: "diasVencimiento",
+        tipo: "numero",
+        etiqueta: "Avisar los vencimientos con (días de anticipación)",
+        ayuda: "Solo si tu planilla tiene la columna «Vence». 0 = no avisar vencimientos.",
+        requerido: false,
+        porDefecto: 15,
+        min: 0,
+        max: 90,
       },
       {
         id: "destinatarios",

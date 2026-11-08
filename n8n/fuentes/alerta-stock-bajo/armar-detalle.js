@@ -13,6 +13,9 @@ if (plan.cantidad === 0) {
   if (plan.sinStock > 0) detalle += ` (${plan.sinStock} sin stock)`;
   detalle += `. Aviso enviado a ${plural(destinatarios, 'destinatario', 'destinatarios')}.`;
 }
+if (plan.vencimientos > 0) detalle += ` ${plural(plan.vencimientos, 'producto vence', 'productos vencen')} pronto (o ya vencieron).`;
+if (plan.diferencias > 0) detalle += ` ${plural(plan.diferencias, 'diferencia', 'diferencias')} entre lo contado y la planilla.`;
+if (plan.cantidad === 0 && (plan.vencimientos > 0 || plan.diferencias > 0)) detalle += ` Aviso enviado a ${plural(destinatarios, 'destinatario', 'destinatarios')}.`;
 if (plan.sinMinimo > 0) {
   detalle += ` ${plural(plan.sinMinimo, 'producto no tiene', 'productos no tienen')} el mínimo cargado en la planilla.`;
 }

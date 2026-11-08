@@ -35,6 +35,7 @@ const nodos = [
     ["planilla", "%%config.planillaStock.id%%", "string"],
     ["gid", "%%config.planillaStock.gid%%", "string"],
     ["destinatarios", "%%config.destinatarios.lista%%", "string"],
+    ["diasVencimiento", "%%config.diasVencimiento%%", "string"],
     ["empresa", "%%empresa.nombre%%", "string"],
   ], { y: 100 }),
 ];
@@ -51,7 +52,7 @@ nodos.push(
     }),
     { ...reintentar, credentials: cred.sheets }),
   codigoNodo("Qué reponer", 1200, "que-reponer.js"),
-  si("¿Hay algo para reponer?", 1440, "={{ $json.cantidad > 0 }}"),
+  si("¿Hay algo para reponer?", 1440, "={{ $json.hayAlgo }}"),
   nodo("Mandar el aviso", "n8n-nodes-base.gmail", 2.1, 1680,
     mail(`={{ ${config("destinatarios")} }}`, "={{ $json.asunto }}", "={{ $json.texto }}"),
     { ...reintentar, credentials: cred.gmail, y: 0 }),
