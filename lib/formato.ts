@@ -43,7 +43,8 @@ export function pesos(n: number) {
 export function haceCuanto(iso: string, ahora = Date.now()) {
   const segundos = Math.round((new Date(iso).getTime() - ahora) / 1000);
   const abs = Math.abs(segundos);
-  if (abs < 45) return "recién";
+  // La hora del panel se actualiza de a minuto: algo de recién puede parecer «en el futuro».
+  if (abs < 45 || (segundos > 0 && segundos < 120)) return "recién";
   if (abs < 3600) return relativo.format(Math.round(segundos / 60), "minute");
   if (abs < 86400) return relativo.format(Math.round(segundos / 3600), "hour");
   if (abs < 86400 * 30) return relativo.format(Math.round(segundos / 86400), "day");
