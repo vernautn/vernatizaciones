@@ -52,22 +52,24 @@ Estados: **Funcional** (existente y funcional) · **Incompleta** (existe una par
 
 ### Ventas y CRM (módulo 3)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 1 | Clasificación de prospectos con IA | Incompleta | Seguimiento con IA clasifica consultas del formulario (tipo, prioridad, resumen). Falta para WhatsApp e Instagram y un puntaje. |
-| 2 | Asignación inteligente de vendedores | Pendiente | Hoy el aviso va a un solo mail. |
-| 3 | Centralización de prospectos de todos los canales | Incompleta | Lista de clientes junta formulario, ventas, WhatsApp e Instagram. Falta separar prospectos de clientes. |
-| 4 | Detección y unificación de duplicados | Incompleta | Lista de clientes unifica por mail, teléfono o Instagram. Falta revisar planillas existentes. |
-| 5 | Recuperación de formularios incompletos | Pendiente | Necesita capturar el formulario a medio llenar en la web de la empresa (script propio). |
-| 6 | Generación automática de presupuestos | Pendiente | IA + planilla de precios. |
-| 7 | Seguimiento de presupuestos enviados | Pendiente | Depende de 6. |
-| 8 | Aprobación y firma de presupuestos | Pendiente / Credenciales | Aprobación con link propio; firma con validez legal necesita un proveedor de firma electrónica. |
-| 9 | Recuperación de carritos abandonados | Credenciales | Necesita la tienda online (Tiendanube, WooCommerce, Shopify). |
-| 10 | Recuperación de links de pago abandonados | Pendiente | Mercado Pago no avisa el abandono: hay que crear los links desde la app y revisar cuáles no se pagaron. |
-| 11 | Venta cruzada inteligente | Pendiente | IA sobre la planilla de ventas. |
-| 12 | Recordatorios de recompra | Incompleta | Clientes que dejaron de comprar avisa por días sin comprar. Falta por producto o ciclo. |
-| 13 | Clientes con riesgo de abandono | Incompleta | Ídem 12. Falta usar la frecuencia de cada cliente. |
-| 14 | Programa de referidos | Pendiente | |
+Cerrado en la Versión 6.3 (detalle abajo, en «Módulo 3»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.3 | Qué hay |
+|---|---|---|---|---|
+| 1 | Clasificación de prospectos con IA | Incompleta | **Funcional** (de punta a punta en el formulario; WhatsApp e Instagram probadas automáticamente) | Seguimiento con IA suma un puntaje de 0 a 100 (qué tan probable es la venta), en el aviso y en la planilla. Las Respuestas con IA por WhatsApp e Instagram clasifican cada consulta (tipo y puntaje) para el aviso y la tarea; el cliente no lo ve. |
+| 2 | Asignación inteligente de vendedores | Pendiente | **Funcional** (probada automáticamente) | Seguimiento: campo «Repartir entre vendedores» (por tipo de consulta o por turnos; el mismo cliente, siempre al mismo vendedor). Sin vendedores cargados, como siempre. En la empresa B no hay vendedores cargados. |
+| 3 | Centralización de prospectos de todos los canales | Incompleta | **Funcional** (de punta a punta) | Lista de clientes completa «Tipo»: Cliente (compró) o Prospecto (todavía no). Solo cambia lo que ella misma escribió. |
+| 4 | Detección y unificación de duplicados | Incompleta | **Funcional** (de punta a punta) | Lista de clientes marca en «Posible duplicado» las filas repetidas que ya estaban (mismo mail, teléfono o Instagram) y lo dice en el Historial. No borra ni junta nada sola. |
+| 5 | Recuperación de formularios incompletos | Pendiente | **No se hace** (privacidad) | Habría que guardar lo que una persona escribió y no mandó. Queda descartado: va contra lo que esa persona decidió. |
+| 6 | Generación automática de presupuestos | Pendiente | **Funcional** (de punta a punta, con IA real) | «Presupuestos con aceptación online»: «Armar» calcula el total con la lista de precios; si no alcanza y se eligió, la IA arma las líneas (los precios los pone la lista, nunca la IA). Todo queda en «Revisar». |
+| 7 | Seguimiento de presupuestos enviados | Pendiente | **Funcional** (de punta a punta) | La misma: recordatorio único a los días elegidos y «Vencido» pasada la fecha. |
+| 8 | Aprobación y firma de presupuestos | Pendiente / Credenciales | **Aprobación funcional** (de punta a punta) · **Firma: credenciales** | Link propio y firmado para aceptar o rechazar, con comentario; queda en la planilla y avisa a la empresa. La firma con validez legal sigue necesitando un proveedor de firma electrónica. |
+| 9 | Recuperación de carritos abandonados | Credenciales | **Credenciales** (sin cambios) | Necesita la tienda online (Tiendanube, WooCommerce, Shopify). |
+| 10 | Recuperación de links de pago abandonados | Pendiente | **Funcional** (con Mercado Pago real; el pago de un link nuestro no se puede probar con cuentas de prueba) | «Links de pago con seguimiento»: crea el link desde la planilla, lo manda, detecta el pago por su referencia, recuerda una vez y vence. |
+| 11 | Venta cruzada inteligente | Pendiente | **Funcional** (de punta a punta) | «Ideas de venta cruzada»: los lunes, qué ofrecerle a cada cliente según lo que compran juntos los demás (sin IA: cuentas sobre las ventas). |
+| 12 | Recordatorios de recompra | Incompleta | **Funcional** (de punta a punta) | «Recordatorio de recompra»: por el ciclo de cada producto (fijo o aprendido de las ventas), una vez por compra. |
+| 13 | Clientes con riesgo de abandono | Incompleta | **Funcional** (de punta a punta) | Clientes que dejaron de comprar: criterio nuevo «según la frecuencia de cada cliente» (más del doble de lo que suele tardar). |
+| 14 | Programa de referidos | Pendiente | **Funcional** (de punta a punta) | «Programa de referidos» y el campo «¿Quién te recomendó?» del formulario web. |
 
 ### Finanzas y pagos (módulo 2)
 
@@ -297,3 +299,55 @@ Ampliada: **Resumen mensual de Mercado Pago** suma «Comisiones por medio de pag
 - Pagos rechazados, pendientes, contracargos y suscripciones reales para probar esos casos de punta a punta: hacen falta pagos de prueba con las cuentas de prueba (los hace el usuario, ver CLAUDE.md).
 - Facturación automática (#25): el certificado de ARCA o la cuenta de un sistema de facturación.
 - Avisos al instante de contracargos y pagos (webhooks de Mercado Pago): etapa 7, con dominio público.
+
+## Módulo 3: Ventas y CRM (Versión 6.3, 2026-11-08)
+
+### Automatizaciones incorporadas (el catálogo pasa de 27 a 32)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Recordatorio de recompra | Todos los días: a quién le toca volver a comprar qué (ciclo fijo por producto o aprendido de sus compras o de las de los demás) y un mail por cliente, una vez por compra. | De punta a punta (empresa B: le recordó solo a la clienta a la que le tocaba; la segunda vuelta no repitió) |
+| Ideas de venta cruzada | Los lunes: productos que se compran juntos (al menos 2 clientes en común) y, cliente por cliente, qué le podrías ofrecer. | De punta a punta (empresa B: «Pipeta» para los dos clientes que compran alimento y no pipeta) |
+| Presupuestos con aceptación online | Cada 15 minutos lee la planilla de presupuestos: «Enviar» (o «Reenviar») manda el detalle y un link propio para aceptarlo o rechazarlo; «Armar» calcula el total o arma un borrador con IA; recordatorio y vencimiento. La respuesta del cliente queda en la planilla y le llega un aviso a la empresa. | De punta a punta (empresa B: envío, recordatorio, vencido, «Revisar» con el motivo, borrador de la IA, aceptación desde la página con comentario, link alterado rechazado, no se puede responder dos veces) |
+| Programa de referidos | Todos los días cruza «Recomendado por» (ventas o contactos del formulario) con las ventas: avisa cada recomendación que terminó en compra, con el beneficio y el ranking, y opcionalmente agradece por mail a quien recomendó. | De punta a punta (empresa B: dos recomendaciones, una por nombre y otra por el formulario; agradecimiento solo a la que tenía mail; la segunda vuelta no repitió) |
+| Links de pago con seguimiento | Cada 30 minutos: «Generar» crea el link de Checkout Pro en la cuenta de Mercado Pago de la empresa (con referencia propia y vencimiento), lo anota y se lo manda al cliente; busca el pago por la referencia, marca «Pagado» con la fecha y el N° de operación, recuerda una vez y vence. | Con Mercado Pago real (empresa B: link creado de verdad en la cuenta de prueba, mail enviado, y un pago aprobado real detectado por su referencia) |
+
+En la empresa B quedaron **en pausa** después de probarlas (como las demás de prueba).
+
+### Lo que se amplió (sin cambiar cómo se usan las que había)
+
+- **Seguimiento de clientes nuevos**: puntaje de la IA (0 a 100), reparto entre vendedores (por tipo de consulta o por turnos) y el campo opcional `recomendado_por` del formulario (va al aviso y a la columna «Recomendado por», si la planilla la tiene).
+- **Respuestas con IA por WhatsApp e Instagram**: tipo de consulta y puntaje en el aviso y en la tarea.
+- **Lista de clientes al día**: «Tipo» (Cliente o Prospecto) y «Posible duplicado».
+- **Clientes que dejaron de comprar**: criterio «según la frecuencia de cada cliente» (los que compraron al menos 3 veces; el resto, con los días fijos).
+- **Planillas modelo**: `presupuestos.csv`, `precios.csv`, `links-de-pago.csv`; «Recomendado por» en `ventas.csv` y `clientes.csv`.
+
+### Cómo funciona el link de cada presupuesto
+
+- n8n no puede firmar (no tiene `crypto`): pide los links a `/api/n8n/presupuestos`, que los firma con el secreto de la web. El token es «id de la automatización . N° . firma», y la firma incluye el mail del cliente: nadie puede armar el link de otro presupuesto, y si cambia el mail en la planilla, el link viejo deja de andar. El link no lleva datos personales.
+- La página `/presupuesto/<token>` le pide el presupuesto a n8n («ver»), comprueba la firma con el mail de la planilla y recién ahí lo muestra (sin el mail). Responder vuelve a leerlo, de a una respuesta por empresa, y n8n revisa que siga pendiente antes de anotar.
+- Límites en memoria por IP (`lib/limites.ts`, compartido con Reserva de turnos). Si la automatización está en pausa, el link dice que no está disponible.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 31 pruebas nuevas en las plantillas (Presupuestos 12, Links de pago 7, Recompra 5, Referidos 4, Venta cruzada 3) y las ampliadas (Seguimiento 13, Respuestas con IA 8, Lista de clientes 8, Clientes que dejaron de comprar 4). Las 32 plantillas pasan sus pruebas y regenerarlas no cambia nada. `npm test` (21, con la firma de los links), RLS, tipos, ESLint y `next build`.
+- **Con Google, Gmail, Gemini y Mercado Pago reales** (empresa B, planilla de pruebas con pestañas propias para cada una): las cinco nuevas y las cuatro ampliadas, activadas desde el panel, corridas dos veces (la segunda, para ver que no repiten) y pausadas. El formulario web con «¿Quién te recomendó?» guardó la recomendación en la planilla del Seguimiento.
+
+### Errores encontrados y corregidos
+
+- La búsqueda de precios tomaba una frase entera («…y que les den una mano de lustre») como el producto «Lustre» y calculaba $ 8.500: ahora un parecido solo cuenta con una o dos palabras de más (prueba incluida).
+- El pedido a la IA pisaba el texto que había pedido el cliente (lo encontró la prueba automática).
+- «(opcional)» aparecía dos veces en cinco campos del catálogo (dos venían de antes).
+- El Historial de Clientes que dejaron de comprar decía «más de 60 días» con el criterio por frecuencia.
+- La pantalla de configuración listaba como obligatorias columnas que la automatización agrega sola.
+- El armado compartido de mails termina la vuelta si todos ya salieron: en Links de pago se habría salteado el Historial de un pago recién detectado; usa nodos propios que siempre llegan al Historial.
+
+### Lo que no se hace o necesita algo de afuera
+
+- **Formularios incompletos (#5)**: no se hace, por privacidad.
+- **Carritos abandonados (#9)**: necesita la tienda online.
+- **Firma con validez legal (#8)**: necesita un proveedor de firma electrónica (la aceptación por link sí está).
+- **Pagar un link creado por la app**: con las cuentas de prueba, Mercado Pago no deja pagar una preferencia creada por nuestra aplicación (es de una cuenta real; ver CLAUDE.md). La creación y la detección del pago sí se probaron con datos reales.
+- **WhatsApp e Instagram**: la clasificación de las consultas espera la cuenta de Meta (etapa 7).
+- Los links de presupuestos y la página de reservas usan `NEXT_PUBLIC_URL_APP`: en producción tiene que ser el dominio (etapa 7).
+

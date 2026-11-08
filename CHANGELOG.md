@@ -1,5 +1,17 @@
 # Cambios
 
+## Versión 6.3 — 2026-11-08 — PC escritorio
+
+Etapa 6b, módulo 3: **Ventas y CRM** (funcionalidades 1 a 14). El catálogo pasa de 27 a 32 automatizaciones.
+
+- **Presupuestos con aceptación online**: desde una planilla, «Enviar» manda el detalle con un link propio (firmado por la web) para aceptarlo o rechazarlo; recordatorio, vencimiento y aviso a la empresa cuando el cliente responde. «Armar» calcula el total con la lista de precios o arma un borrador con IA que queda en «Revisar». Página pública `/presupuesto/<token>`.
+- **Links de pago con seguimiento**: crea links de Mercado Pago desde la planilla, los manda, detecta el pago por su referencia, recuerda una vez y vence.
+- **Recordatorio de recompra**, **Ideas de venta cruzada** y **Programa de referidos** (con «¿Quién te recomendó?» en el formulario web).
+- Ampliadas: Seguimiento (puntaje de la IA y reparto entre vendedores), Respuestas con IA por WhatsApp e Instagram (tipo de consulta y puntaje), Lista de clientes (Cliente o Prospecto y posibles duplicados) y Clientes que dejaron de comprar (según la frecuencia de cada cliente).
+- Probadas con Google, Gmail, Gemini y Mercado Pago reales en la empresa B (y pausadas después). Errores corregidos en las pruebas: la búsqueda de precios tomaba una frase entera como un producto, el pedido a la IA pisaba el texto del cliente, «(opcional)» repetido en cinco campos y el detalle por frecuencia de Clientes que dejaron de comprar.
+- Formularios incompletos (#5) no se hace por privacidad; carritos (#9) y firma con validez legal (#8) necesitan credenciales de afuera.
+- Base: la lista de tipos suma `recompra`, `venta-cruzada`, `presupuestos`, `referidos` y `links-pago` (sin tocar datos).
+
 ## Versión 6.2 — 2026-11-08 — PC escritorio
 
 Etapa 6b, módulo 2: **Finanzas y Mercado Pago** (funcionalidades 15 a 27). El catálogo pasa de 22 a 27 automatizaciones.
