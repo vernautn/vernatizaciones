@@ -1,5 +1,18 @@
 # Cambios
 
+## Versión 6.2 — 2026-11-08 — PC escritorio
+
+Etapa 6b, módulo 2: **Finanzas y Mercado Pago** (funcionalidades 15 a 27). El catálogo pasa de 22 a 27 automatizaciones.
+
+- **Conciliación semanal de Mercado Pago**: cobros que no están en la planilla de ventas (por N° de operación, o por fecha y monto si no hay esa columna), ventas devueltas o con contracargo, la semana y la plata por acreditar por día. Probada de punta a punta con datos reales.
+- **Pagos que no se completaron**: rechazados (solo si el cliente no volvió a pagar) y pendientes, con aviso a la empresa y mail opcional al cliente.
+- **Control de pagos**: duplicados, contracargos, reclamos y señales de posible fraude.
+- **Devoluciones de Mercado Pago**: se piden desde Activas y alguien las aprueba; idempotentes, con doble control y un webhook que exige el secreto de la web. Seguimiento de todas las devoluciones.
+- **Suscripciones de Mercado Pago**: altas, pausas, bajas y cobros rechazados.
+- **Resumen mensual**: comisión por medio de pago.
+- La web manda su secreto en todas las llamadas a n8n; tabla `devoluciones` con RLS.
+- La facturación automática (#25) queda pendiente de credenciales de ARCA.
+
 ## Versión 6.1 — 2026-11-07 — PC escritorio
 
 Etapa 6b, módulo 1: **Seguridad y monitoreo** (funcionalidades 91 a 99 del roadmap, ver `docs/ampliacion-catalogo.md`). El catálogo pasa de 19 a 22 automatizaciones, en nueve áreas.

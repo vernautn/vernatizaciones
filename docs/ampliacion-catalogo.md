@@ -71,21 +71,25 @@ Estados: **Funcional** (existente y funcional) · **Incompleta** (existe una par
 
 ### Finanzas y pagos (módulo 2)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 15 | Recuperación de pagos rechazados | Pendiente | Búsqueda de pagos rechazados en Mercado Pago (ya tenemos la búsqueda) y mail al cliente. |
-| 16 | Seguimiento de pagos pendientes | Pendiente | Pagos `pending` / `in_process`. |
-| 17 | Detección de pagos duplicados | Pendiente | Mismo pagador y monto en poco tiempo. |
-| 18 | Conciliación de Mercado Pago | Incompleta | Cada pago se carga como venta. Falta cruzar con lo acreditado (reportes de liquidación). |
-| 19 | Solicitudes de devolución | Pendiente | Con aprobación humana antes de devolver. |
-| 20 | Seguimiento de reembolsos | Pendiente | Reembolsos totales y parciales de los pagos. |
-| 21 | Contracargos | Pendiente / Validación externa | API de contracargos de Mercado Pago; los avisos al instante necesitan webhooks con dominio público (etapa 7). |
-| 22 | Alertas de posibles fraudes | Pendiente | Mercado Pago no da un puntaje de fraude: se hace con reglas (montos, rechazos, contracargos). |
-| 23 | Gestión de suscripciones | Pendiente | Suscripciones de Mercado Pago (`preapproval`). |
-| 24 | Suscripciones con problemas de cobro | Pendiente | Depende de 23. |
-| 25 | Facturación automática después del pago | Credenciales | Factura electrónica de ARCA (certificado digital) o un sistema de facturación con API. |
-| 26 | Control de comisiones | Incompleta | Resumen mensual de Mercado Pago calcula comisiones y neto. Falta seguimiento por medio de pago. |
-| 27 | Proyección de dinero por cobrar | Pendiente | Fechas de acreditación de Mercado Pago + cobros pendientes. |
+Cerrado en la Versión 6.2 (detalle abajo, en «Módulo 2»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.2 | Qué hay |
+|---|---|---|---|---|
+| 15 | Recuperación de pagos rechazados | Pendiente | **Funcional** (con integración real) | «Pagos que no se completaron»: rechazados que el cliente no volvió a pagar; aviso a la empresa y, si se elige, mail al cliente con el link de pago. |
+| 16 | Seguimiento de pagos pendientes | Pendiente | **Funcional** (con integración real) | La misma: pendientes y en revisión; recordatorio al cliente el día antes de que venza. |
+| 17 | Detección de pagos duplicados | Pendiente | **Funcional** (con integración real) | «Control de pagos»: mismo cliente y monto, por la misma compra o con menos de una hora. |
+| 18 | Conciliación de Mercado Pago | Incompleta | **Funcional** (de punta a punta) | «Conciliación semanal de Mercado Pago»: cobros que no están en la planilla (por N° de operación o por fecha y monto) y ventas devueltas o con contracargo. |
+| 19 | Solicitudes de devolución | Pendiente | **Funcional** (con integración real hasta el pedido) | «Devoluciones de Mercado Pago»: se pide desde Activas y alguien la aprueba; idempotente y con doble control. Falta hacer una devolución real en la cuenta de prueba (espera el OK del usuario). |
+| 20 | Seguimiento de reembolsos | Pendiente | **Funcional** (con integración real) | La misma: cada hora avisa las devoluciones que salieron (también las hechas en Mercado Pago). |
+| 21 | Contracargos | Pendiente / Validación externa | **Funcional** (con integración real) | «Control de pagos»: contracargos y reclamos por consulta cada 30 minutos (sin webhooks: los avisos al instante quedan para la etapa 7). |
+| 22 | Alertas de posibles fraudes | Pendiente | **Funcional** (con integración real) | «Control de pagos»: aprobado después de varios rechazos, rechazos por seguridad, muchas tarjetas en un día. Son señales para revisar, no certezas. |
+| 23 | Gestión de suscripciones | Pendiente | **Funcional** (con integración real) | «Suscripciones de Mercado Pago»: altas, pausas y bajas. |
+| 24 | Suscripciones con problemas de cobro | Pendiente | **Funcional** (con integración real) | La misma: cobros rechazados, con mail opcional al suscriptor. |
+| 25 | Facturación automática después del pago | Credenciales | **Credenciales** (sin cambios) | Necesita el certificado de ARCA (factura electrónica) o la cuenta de un sistema de facturación con API. |
+| 26 | Control de comisiones | Incompleta | **Funcional** (de punta a punta) | El Resumen mensual suma la comisión de cada medio de pago; la conciliación, la de la semana. |
+| 27 | Proyección de dinero por cobrar | Pendiente | **Funcional** (de punta a punta) | La conciliación muestra la plata por acreditar por día y los pagos en espera. |
+
+«Con integración real» = corrida contra la API de Mercado Pago de la cuenta de prueba de B, que no tiene rechazos, contracargos ni suscripciones: la lógica de esos casos está cubierta por pruebas automáticas.
 
 ### Administración y proveedores (módulo 7)
 
@@ -252,3 +256,44 @@ Las tres están en el área nueva «Seguridad y monitoreo». En la empresa B que
 
 - Programar `scripts/respaldo-plataforma.mjs` en el servidor (o usar las copias de Supabase Pro) y guardar `N8N_ENCRYPTION_KEY` aparte.
 - El aviso de problemas sale por el Gmail de la empresa: si lo que falla es justamente Gmail, no llega. Con el SMTP propio de producción se puede mandar desde la plataforma.
+
+## Módulo 2: Finanzas y Mercado Pago (Versión 6.2, 2026-11-08)
+
+### Automatizaciones incorporadas (el catálogo pasa de 22 a 27)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Conciliación semanal de Mercado Pago | Cada lunes cruza los cobros de los últimos 30 días con la planilla de ventas (por N° de operación o, si no está esa columna, por fecha y monto), avisa ventas devueltas o con contracargo, resume la semana y muestra la plata por acreditar por día. | De punta a punta (empresa B: cruzó el cobro real de $ 2.500 con su fila y calculó bien los $ 2.397,50 a acreditar el 09/11) |
+| Pagos que no se completaron | Cada 30 minutos: rechazados (agrupados, solo si el cliente no volvió a pagar) y pendientes. Aviso a la empresa y, si se elige, mail al cliente (nunca a los rechazados por seguridad). | Con integración real (sin casos en la cuenta de prueba) + 9 pruebas automáticas |
+| Control de pagos: duplicados, contracargos y posibles fraudes | Cada 30 minutos: pagos duplicados, contracargos y reclamos (también de pagos viejos) y señales de posible fraude. | Con integración real + 6 pruebas automáticas |
+| Devoluciones de Mercado Pago | Pedidos de devolución desde Activas que alguien tiene que aprobar; seguimiento de las devoluciones cada hora. | Con integración real: búsqueda del pago real, pedido guardado, rechazo de un monto mayor al permitido y del webhook sin el secreto (403). La devolución real espera el OK del usuario. |
+| Suscripciones de Mercado Pago | Cada hora: altas, pausas, bajas y cobros rechazados de suscripciones. | Con integración real (la cuenta de prueba no tiene suscripciones) + 4 pruebas automáticas |
+
+Ampliada: **Resumen mensual de Mercado Pago** suma «Comisiones por medio de pago» (probado con los cobros reales de octubre: tarjeta de crédito $ 102,50, 4,1%).
+
+### Seguridad de las devoluciones
+
+- Nada se devuelve solo: pedido y aprobación separados, con un diálogo que muestra monto, cliente y operación y avisa que no se puede deshacer.
+- La web y n8n revisan, cada uno, que el pago sea de la cuenta conectada, esté aprobado y que el monto no pase lo que queda por devolver.
+- El id del pedido va como clave de idempotencia a Mercado Pago: si se corta y se reintenta, no se devuelve dos veces. Si no se sabe cómo terminó, el pedido queda «en curso» y se puede volver a aprobar.
+- El webhook exige el secreto de la web (credencial compartida «vernatizaciones · llamadas de la web»): sin él, n8n contesta 403.
+- Si dos personas aprueban a la vez, sigue una sola. Todo queda en «Cambios en tu cuenta» y en el Historial.
+- Por ahora cualquier persona de la empresa puede aprobar (las empresas tienen una sola persona); los roles quedan para el módulo 7.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 45 pruebas nuevas en las plantillas (todas pasan; las 22 anteriores sin cambios), `npm test`, RLS (con la tabla `devoluciones`: nadie puede pedir ni aprobar salteando al servidor), tipos, ESLint y `next build`.
+- **Con Mercado Pago y Google reales** (empresa B): las cinco nuevas activadas desde el panel y corridas contra la cuenta de prueba; conciliación y resumen mensual con datos reales; devoluciones hasta el pedido y los controles de seguridad.
+
+### Errores encontrados y corregidos
+
+- La planilla de ventas de prueba no tenía la columna «N° de operación» (Pago de Mercado Pago respeta las columnas que hay): la conciliación ahora cruza por fecha y monto y lo aclara.
+- Un control de RLS nuevo estaba mal escrito y pasaba siempre: se corrigió antes de darlo por bueno.
+- «dentro de 1 minuto» en lo recién hecho (la hora del panel se actualiza de a minuto): ahora dice «recién».
+
+### Lo que falta o necesita al usuario
+
+- La devolución real en la cuenta de prueba (pedido de $ 100 de la operación 184549317391, pendiente de aprobar).
+- Pagos rechazados, pendientes, contracargos y suscripciones reales para probar esos casos de punta a punta: hacen falta pagos de prueba con las cuentas de prueba (los hace el usuario, ver CLAUDE.md).
+- Facturación automática (#25): el certificado de ARCA o la cuenta de un sistema de facturación.
+- Avisos al instante de contracargos y pagos (webhooks de Mercado Pago): etapa 7, con dominio público.
