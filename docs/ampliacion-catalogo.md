@@ -16,7 +16,7 @@ Pedido del usuario (2026-11-07): ampliar el catálogo con un roadmap de 99 funci
 
 - **Catálogo**: `lib/catalogo/automatizaciones.ts` (una entrada por automatización: área, textos, campos de configuración, simulación de «Probar», permisos que necesita). La configuración, la simulación y las tarjetas se arman solas desde ahí.
 - **Ejecución**: cada automatización activa es un workflow de n8n armado desde su plantilla (`n8n/templates`, generada desde `n8n/fuentes/<automatización>/`, con pruebas en `probar.mjs`). La web los crea, publica y despublica por la API de n8n.
-- **Datos**: Supabase con RLS (`automatizaciones_activas`, `ejecuciones`, `conexiones`, `elementos_vistos`, `mensajes`, `avisos`). Lo que procesan las automatizaciones queda en las planillas de la empresa.
+- **Datos**: Supabase con RLS (`automatizaciones_activas`, `ejecuciones`, `conexiones`, `elementos_vistos`, `mensajes`, `avisos`; desde la 6.1 también `actividad`, `eventos_pendientes`, `mantenimiento` y `copias_planillas`). Lo que procesan las automatizaciones queda en las planillas de la empresa.
 - **Errores**: un workflow compartido avisa cada falla a `/api/n8n/ejecuciones`, que la traduce a un mensaje claro (`lib/n8n/errores.ts`); lo ya procesado se marca en `elementos_vistos` para no repetir.
 - **Integraciones**: Google (Sheets, Gmail, Drive, Calendar), Mercado Pago (OAuth, búsqueda de pagos), WhatsApp Cloud API e Instagram (webhook de Meta), Gemini (IA), formulario web y página de reservas propios.
 
@@ -182,17 +182,19 @@ Estados: **Funcional** (existente y funcional) · **Incompleta** (existe una par
 
 ### Seguridad y monitoreo (módulo 1)
 
-| # | Funcionalidad | Estado antes del módulo 1 | Qué había / qué faltaba |
-|---|---|---|---|
-| 91 | Monitor general | Incompleta | Activas (estado y última ejecución), Historial e Inicio (ejecuciones de 7 días). Faltaba ver la salud: atrasadas, fallas por automatización, conexiones. |
-| 92 | Alertas de automatizaciones fallidas | Incompleta | Historial y el aviso de cuenta desconectada. Faltaba avisar por mail. |
-| 93 | Reintentos automáticos | Incompleta | Cada paso reintenta 3 veces; las que revisan cada pocos minutos lo vuelven a intentar solas. Faltaba reintentar las de horario (diarias, semanales). |
-| 94 | Eventos no procesados | Pendiente | Si n8n no respondía, el formulario o el mensaje se perdían; si la web estaba apagada, la ejecución no quedaba en el Historial ni se marcaba lo procesado (riesgo de duplicados). |
-| 95 | Registro de actividad | Pendiente | |
-| 96 | Credenciales y conexiones | Incompleta | Se detecta la cuenta desconectada cuando falla. Faltaba ver la salud de cada conexión. |
-| 97 | Calidad de datos | Incompleta | Cada automatización revisa sus columnas al correr. Faltaba una revisión preventiva. |
-| 98 | Copias de seguridad | Pendiente | Planillas de la empresa (se puede con los permisos actuales) y de la plataforma (Supabase y n8n; en producción, etapa 7). |
-| 99 | Pruebas de recuperación | Pendiente | |
+Cerrado en la Versión 6.1 (detalle abajo, en «Módulo 1»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.1 | Qué hay |
+|---|---|---|---|---|
+| 91 | Monitor general | Incompleta | **Funcional** (de punta a punta) | «Cómo vienen tus automatizaciones» en Inicio y la salud en cada tarjeta de Activas: funciona, atrasada, falló, se va a reintentar, la última vuelta se cortó, hay pedidos esperando, falta una cuenta. |
+| 92 | Alertas de automatizaciones fallidas | Incompleta | **Funcional** (de punta a punta) | Automatización nueva «Aviso de problemas en tus automatizaciones»: un mail diario solo si hay algo. |
+| 93 | Reintentos automáticos | Incompleta | **Funcional** (con integración real) | Las diarias, semanales y mensuales que fallan por un problema pasajero se vuelven a correr solas (hasta 3 veces), solo si no habían mandado ni escrito nada. |
+| 94 | Eventos no procesados | Pendiente | **Funcional** (con integración real) | Formularios y mensajes que llegan con n8n caído quedan en espera y se entregan cuando vuelve; lo que n8n no pudo anotar con la web caída se recupera (con sus claves, sin duplicar). |
+| 95 | Registro de actividad | Pendiente | **Funcional** (de punta a punta) | Historial → «Cambios en tu cuenta»: quién activó, cambió, pausó, probó, conectó o desconectó, y lo que hizo el sistema solo (reintentos, recuperaciones, cuentas vencidas). |
+| 96 | Credenciales y conexiones | Incompleta | **Funcional** (de punta a punta) | En Conexiones, quién usa cada cuenta y cuándo anduvo bien por última vez; las cuentas vencidas entran en el monitor y en el aviso diario. |
+| 97 | Calidad de datos | Incompleta | **Funcional** (de punta a punta) | Automatización nueva «Revisión de tus planillas»: avisa si una planilla no se abre, perdió la pestaña del link o no tiene las columnas esperadas. |
+| 98 | Copias de seguridad | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Copia de seguridad de tus planillas» y `scripts/respaldo-plataforma.mjs` (Supabase y n8n). En producción, el respaldo de la plataforma se programa en el servidor (etapa 7). |
+| 99 | Pruebas de recuperación | Pendiente | **Funcional** (con integración real) | Cada copia de planilla se verifica al hacerla (cantidad de celdas y huella del contenido por pestaña); el respaldo de la plataforma también. Las recuperaciones del mantenimiento se probaron con la web y n8n apagados. |
 
 ## Dependencias entre módulos
 
@@ -202,6 +204,51 @@ Estados: **Funcional** (existente y funcional) · **Incompleta** (existe una par
 - Atención (módulo 5) con cuentas reales depende de Meta (etapa 7).
 - Logística (módulo 4): etiquetas y seguimiento de envíos necesitan la cuenta del transportista.
 
-## Módulo 1: Seguridad y monitoreo
+## Módulo 1: Seguridad y monitoreo (Versión 6.1, 2026-11-07)
 
-(Se completa al cerrar el módulo.)
+### Automatizaciones incorporadas (el catálogo pasa de 19 a 22)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Aviso de problemas en tus automatizaciones | Todos los días a la hora elegida revisa las demás (fallas de las últimas 24 horas y lo que pide atención en el monitor) y, solo si hay algo, manda un mail. | De punta a punta (empresa B: mail real con una falla real de las últimas 24 horas) |
+| Revisión de tus planillas | Todos los días abre las planillas de las automatizaciones funcionando y avisa solo lo que seguro está mal. | De punta a punta (empresa B: sin problemas, y con dos links rotos a propósito, que detectó y avisó) |
+| Copia de seguridad de tus planillas | Todos los días deja una copia de cada planilla (datos y fórmulas de todas las pestañas) en el Drive de la empresa y la verifica. Las versiones de días anteriores quedan en el historial de versiones de cada copia. En Activas se ven las copias con su link. | De punta a punta (empresa B: 6 planillas, tres vueltas: crear, reemplazar y verificar por huella) |
+
+Las tres están en el área nueva «Seguridad y monitoreo». En la empresa B quedaron **en pausa** después de probarlas (como las demás de prueba).
+
+### Lo que se amplió (sin cambiar cómo se usan las 19)
+
+- **Mantenimiento automático** (`lib/n8n/mantenimiento.ts`, workflow compartido «vernatizaciones · mantenimiento», cada 5 minutos): recupera lo que quedó sin anotar, actualiza cuándo corrió cada automatización, corre los reintentos y entrega lo que quedó esperando. Vale para las 19.
+- **Registro compartido** (`lib/n8n/registro.ts`): `/api/n8n/ejecuciones` y el mantenimiento anotan igual. Si falla un paso que le habla a la web, el problema es nuestro: no se anota como error de la empresa; si era «Registrar en el historial», se arma lo que quería anotar desde los datos de la ejecución.
+- **Seguimiento de clientes y las Respuestas con IA**: si n8n no responde, el contacto o el mensaje queda en espera (`eventos_pendientes`) y se entrega después (formularios hasta 7 días, mensajes hasta 1 día; si no, queda en el Historial para que se ocupe la empresa). A quien completa el formulario se le dice que lo recibimos, porque es así.
+- **Las diarias, semanales y mensuales** se reintentan solas ante problemas pasajeros.
+- **Registro de actividad** en el Historial, **monitor** en Inicio y Activas, **control de conexiones** en Conexiones.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: `npm test` (19 pruebas de las reglas de recuperación, reintentos y salud, con las plantillas reales); las pruebas de los nodos de las 22 plantillas (todas pasan; las 19 originales sin cambios: regenerarlas no cambia nada); `scripts/probar-rls.mjs` (32 controles, con las tablas nuevas); `tsc`, ESLint y `next build`.
+- **Con integración real** (n8n y Supabase reales, empresa B):
+  - Web apagada y una automatización que falla al consultar la web: no ensucia el Historial ni se reintenta (era una prueba a mano de una que corre cada hora).
+  - Reintento programado: el mantenimiento la volvió a correr, anotó el resultado y quedó en «Cambios en tu cuenta».
+  - Web apagada justo en «Registrar en el historial»: al volver, se recuperó tal cual (mismo detalle y número de ejecución), disparado por `/api/n8n/nuevos`.
+  - n8n apagado y un contacto por el formulario: quedó en espera, se respondió «recibido» y se entregó al volver n8n; uno vencido quedó avisado en el Historial. El mantenimiento no se rompe con n8n caído.
+  - El mantenimiento programado en n8n llama a la web solo y el monitor se actualiza.
+- **De punta a punta**: las tres automatizaciones nuevas (arriba), el monitor, el control de conexiones y el registro de actividad.
+- **Respaldo de la plataforma**: 12 tablas, usuarios y 24 workflows guardados y verificados.
+
+### Errores encontrados y corregidos
+
+- La base tiene una lista fija de tipos de automatización (`automatizaciones_activas_tipo_check`): la primera activación del aviso falló («No pudimos guardar») y la web deshizo bien el workflow en n8n. Se amplió la lista con una migración por automatización nueva.
+- Turbopack se quedó con la plantilla vieja de la copia de seguridad (pasa a veces, está anotado en CLAUDE.md): se reinició la web y se volvió a sincronizar.
+
+### Lo que no se probó con integraciones reales
+
+- El paso del contacto en espera a «Seguimiento de clientes» con sus mails reales (para no mandar mails de prueba se entregó a «Lista de clientes»).
+- Mensajes de WhatsApp e Instagram en espera: dependen de Meta (etapa 7).
+- La recuperación con claves de un pago de Mercado Pago o un mail de Facturas reales (probada con pruebas automáticas sobre las plantillas reales).
+- El respaldo de la plataforma en producción (etapa 7: programarlo en el servidor y sumar las credenciales cifradas de n8n).
+
+### Pendiente para producción (etapa 7)
+
+- Programar `scripts/respaldo-plataforma.mjs` en el servidor (o usar las copias de Supabase Pro) y guardar `N8N_ENCRYPTION_KEY` aparte.
+- El aviso de problemas sale por el Gmail de la empresa: si lo que falla es justamente Gmail, no llega. Con el SMTP propio de producción se puede mandar desde la plataforma.

@@ -1,5 +1,19 @@
 # Cambios
 
+## Versión 6.1 — 2026-11-07 — PC escritorio
+
+Etapa 6b, módulo 1: **Seguridad y monitoreo** (funcionalidades 91 a 99 del roadmap, ver `docs/ampliacion-catalogo.md`). El catálogo pasa de 19 a 22 automatizaciones, en nueve áreas.
+
+- **Catálogo en nueve áreas** (Ventas y CRM, Finanzas y pagos, Administración y proveedores, Pedidos, logística y stock, Atención al cliente y turnos, Marketing, Dirección y análisis, Personal y organización, Seguridad y monitoreo), con la auditoría de las 19 y la matriz de las 99 funcionalidades.
+- **Tres automatizaciones nuevas**, probadas de punta a punta con Google real en la empresa B: **Aviso de problemas en tus automatizaciones** (un mail diario solo si algo falló o pide atención), **Revisión de tus planillas** (avisa si una planilla no se abre, perdió la pestaña del link o no tiene las columnas esperadas) y **Copia de seguridad de tus planillas** (copia diaria de cada planilla en el Drive de la empresa, verificada pestaña por pestaña; las versiones anteriores quedan en el historial de versiones de la copia).
+- **Mantenimiento automático** cada 5 minutos: recupera lo que n8n no pudo anotar con la web caída (también las claves, para no procesar dos veces un pago o un mail), vuelve a correr las diarias, semanales y mensuales que fallaron por un problema pasajero (solo si no habían mandado ni escrito nada) y entrega los formularios y mensajes que llegaron con n8n caído (antes se perdían).
+- **Monitor**: «Cómo vienen tus automatizaciones» en Inicio y la salud de cada una en Activas (atrasada, falló, se va a reintentar, esperando al motor, falta una cuenta).
+- **Registro de actividad**: Historial → «Cambios en tu cuenta» (quién hizo qué y lo que hizo el sistema solo).
+- **Conexiones**: quién usa cada cuenta y cuándo anduvo bien por última vez.
+- **Respaldo de la plataforma**: `scripts/respaldo-plataforma.mjs` guarda las tablas, los usuarios y los workflows, y lo verifica.
+- Pruebas: `npm test` (reglas de recuperación, reintentos y salud), las de los nodos de las 22 plantillas (las 19 originales sin cambios), RLS con las tablas nuevas y `next build`. Probado con la web y n8n apagados a propósito.
+- Base: tablas `actividad`, `eventos_pendientes`, `mantenimiento` y `copias_planillas`, columnas de última vuelta y reintentos en `automatizaciones_activas`, y la lista de tipos ampliada.
+
 ## Versión 6 — 2026-11-07 — PC escritorio
 
 Etapa 6: lista para clientes. Nombre definitivo: **vernatizaciones**.
