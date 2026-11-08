@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir grilla
+// @incluir celdas
 // @incluir presupuestos
 // El presupuesto que pide la web (por su N°). «ver»: lo que muestra la página
 // del link (el mail va solo para que la web compruebe la firma del link; no

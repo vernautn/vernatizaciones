@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  HandCoins,
   HeartHandshake,
   FileSignature,
   ShoppingBasket,
@@ -70,6 +71,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "venta-cruzada": ShoppingBasket,
   "presupuesto": FileSignature,
   "referidos": HeartHandshake,
+  "link-pago": HandCoins,
 };
 
 export function IconoAutomatizacion({

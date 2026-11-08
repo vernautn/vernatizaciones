@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir grilla
+// @incluir celdas
 // @incluir presupuestos
 // Cuáles salieron (el nodo de Gmail sigue aunque uno falle) y qué anotar en la
 // planilla: los presupuestos mandados (o que ya habían salido en otra vuelta)

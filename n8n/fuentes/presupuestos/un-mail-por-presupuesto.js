@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir grilla
+// @incluir celdas
 // @incluir presupuestos
 // Un mail por presupuesto para mandar o recordar, con su link propio (lo
 // firma la web: /api/n8n/presupuestos). Los que ya salieron en otra vuelta

@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir grilla
+// @incluir celdas
 // @incluir presupuestos
 // Qué hacer en esta vuelta con cada presupuesto de la planilla, según su «Estado»:
 // - «Enviar» (o «Reenviar»): si está completo (mail, detalle y total, o los

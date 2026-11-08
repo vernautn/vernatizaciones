@@ -2208,7 +2208,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         requerido: true,
         modelo: {
           archivo: "presupuestos.csv",
-          columnas: ["N°", "Fecha", "Cliente", "Mail", "Detalle", "Total", "Estado", "Enviado el", "Vence", "Respondido el", "Comentario"],
+          columnas: ["Cliente", "Mail", "Detalle", "Total", "Estado"],
         },
       },
       {
@@ -2398,6 +2398,97 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo: "Recomendaciones que terminaron en venta: Ana López → Juan Pérez. Te avisamos y le agradecimos a Ana.",
+  },
+  {
+    slug: "links-pago",
+    area: "ventas",
+    frecuencia: "minutos",
+    icono: "link-pago",
+    titulo: "Links de pago con seguimiento",
+    beneficio: "Cobrá con un link de Mercado Pago y sabé quién pagó y quién no, sin revisar a mano.",
+    cuando: "Ponés «Generar» en un cobro de tu planilla (la revisamos cada 30 minutos)",
+    entonces: [
+      "Creamos el link de pago en tu cuenta de Mercado Pago y lo anotamos en la planilla",
+      "Se lo mandamos al cliente por mail (o lo copiás de la planilla para mandarlo por WhatsApp)",
+      "Cuando paga, lo marcamos «Pagado» con la fecha y el N° de operación",
+      "Si no paga, le recordamos una vez; pasado el vencimiento, queda «Vencido» y el link ya no se puede usar",
+    ],
+    herramientas: ["mercadopago", "sheets", "gmail"],
+    rubros: ["comercio", "servicios", "industria"],
+    usaHerramientas: ["mercadopago", "sheets", "gmail"],
+    requiereGoogle: true,
+    requiereMercadoPago: true,
+    plantillaN8n: "links-pago.json",
+    campos: [
+      {
+        id: "planillaCobros",
+        tipo: "planilla",
+        etiqueta: "Planilla de cobros",
+        ayuda:
+          "Una fila por cobro. Necesita «Concepto», «Monto» y «Estado»; con «Mail», le mandamos el link al cliente. Las demás columnas (Link, Referencia, Vence, Pagado el…) las agregamos si faltan. Poné «Generar» para crear el link.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "links-de-pago.csv",
+          columnas: ["Cliente", "Mail", "Concepto", "Monto", "Estado"],
+        },
+      },
+      {
+        id: "diasVence",
+        tipo: "numero",
+        etiqueta: "Días para pagar",
+        ayuda: "Si el cobro no tiene fecha en «Vence», el link se puede pagar estos días. Después, Mercado Pago ya no lo acepta.",
+        requerido: true,
+        porDefecto: 7,
+        min: 1,
+        max: 30,
+      },
+      {
+        id: "diasRecordatorio",
+        tipo: "numero",
+        etiqueta: "Recordatorio a los (días)",
+        ayuda: "Si no pagó, le recordamos una vez a los días que digas. 0 = sin recordatorio.",
+        requerido: true,
+        porDefecto: 2,
+        min: 0,
+        max: 30,
+      },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto",
+        requerido: true,
+        variables: ["cliente", "concepto", "monto", "empresa"],
+        porDefecto: "Tu link de pago de {empresa}",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Mensaje",
+        ayuda: "Si no ponés {link}, lo agregamos al final.",
+        requerido: true,
+        variables: ["cliente", "concepto", "monto", "link", "vence", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nTe mandamos el link para pagar {concepto} ({monto}) con Mercado Pago:\n{link}\n\nPodés pagarlo hasta el {vence}.\n\n¡Gracias!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pusiste «Generar» en un cobro",
+        descripcion: "Seña de una mesa de roble para Juan Pérez.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Juan Pérez" },
+          { etiqueta: "Concepto", valor: "Seña mesa de roble" },
+          { etiqueta: "Monto", valor: "$ 60.000" },
+        ],
+      },
+      pasos: [
+        { titulo: "Crear el link en Mercado Pago", resultado: "Link creado, vence en 7 días. Quedó en tu planilla." },
+        { titulo: "Mandárselo a Juan", resultado: "Mail enviado: «Tu link de pago de Muebles Sur»." },
+        { titulo: "Juan paga", resultado: "Quedó «Pagado» con la fecha y el N° de operación." },
+      ],
+    },
+    detalleDemo: "Creamos el link de pago de Juan Pérez ($ 60.000) y se pagó al día siguiente.",
   },
 ];
 

@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir grilla
+// @incluir celdas
 // @incluir presupuestos
 // Todo lo que se anota en la planilla en esta vuelta, en un solo pedido
 // (values:batchUpdate, celda por celda): vencidos y presupuestos para

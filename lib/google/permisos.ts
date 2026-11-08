@@ -45,6 +45,8 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "reserva-turnos": [ALCANCES.editarPlanillas, ALCANCES.calendario],
   // Anota en la planilla de presupuestos su N°, cuándo salió y la respuesta del cliente.
   "presupuestos": [ALCANCES.editarPlanillas],
+  // Anota cada link de pago, si se pagó y cuándo.
+  "links-pago": [ALCANCES.editarPlanillas],
   // Crea una copia de cada planilla y la actualiza todos los días.
   "copia-planillas": [ALCANCES.editarPlanillas],
 };

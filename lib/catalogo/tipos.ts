@@ -62,7 +62,8 @@ export type NombreIcono =
   | "recompra"
   | "venta-cruzada"
   | "presupuesto"
-  | "referidos";
+  | "referidos"
+  | "link-pago";
 
 export type TipoCampo =
   | "texto"

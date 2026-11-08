@@ -43,7 +43,8 @@ export type SlugAutomatizacion =
   | "recompra"
   | "venta-cruzada"
   | "presupuestos"
-  | "referidos";
+  | "referidos"
+  | "links-pago";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

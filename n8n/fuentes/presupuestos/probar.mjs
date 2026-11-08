@@ -44,7 +44,7 @@ const celdas = (data) => Object.fromEntries(data.map((d) => [d.range, d.values[0
 
 // Las ayudas, sueltas.
 const ayudas = new Function(
-  `${leerCodigo(aqui, "../ayudas/planillas.js")}\n${leerCodigo(aqui, "../ayudas/grilla.js")}\n${leerCodigo(aqui, "../ayudas/presupuestos.js")}
+  `${leerCodigo(aqui, "../ayudas/planillas.js")}\n${leerCodigo(aqui, "../ayudas/grilla.js")}\n${leerCodigo(aqui, "../ayudas/celdas.js")}\n${leerCodigo(aqui, "../ayudas/presupuestos.js")}
   return { letra, leerDetalle, lineasDe, precioDe, seguro };`,
 )();
 
