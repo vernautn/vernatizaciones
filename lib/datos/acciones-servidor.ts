@@ -11,6 +11,7 @@
 */
 
 import { randomBytes, randomUUID } from "node:crypto";
+import { z } from "zod";
 import { automatizaciones, conLinkPublico, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
@@ -671,5 +672,34 @@ export async function desconectarInstagram(): Promise<Resultado> {
     return ERROR_GENERAL;
   }
   await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de Instagram (las automatizaciones que la usan quedaron en pausa).");
+  return { ok: true };
+}
+
+const MarcarAtendida = z.object({
+  canal: z.enum(["whatsapp", "instagram"]),
+  contacto: z.string().trim().min(1).max(100),
+});
+
+/**
+ * Bandeja de mensajes: alguien de la empresa ya le respondió al cliente.
+ * Marca los mensajes de esa conversación que esperaban (solo de su empresa).
+ */
+export async function marcarConversacionAtendida(canal: string, contacto: string): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  const datos = MarcarAtendida.safeParse({ canal, contacto });
+  if (!datos.success) return { ok: false, error: "No encontramos esa conversación." };
+  const { error } = await supabaseAdmin()
+    .from("mensajes")
+    .update({ atendido_el: new Date().toISOString(), atendido_por: ctx.usuarioId })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("canal", datos.data.canal)
+    .eq("contacto", datos.data.contacto)
+    .eq("direccion", "entrante")
+    .is("atendido_el", null);
+  if (error) {
+    console.error("marcar conversación atendida", error);
+    return { ok: false, error: "No pudimos guardar el cambio. Probá de nuevo." };
+  }
   return { ok: true };
 }

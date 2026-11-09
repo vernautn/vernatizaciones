@@ -18,9 +18,19 @@ if (!enviada) {
 } else {
   detalle = `Respondimos por ${canal} a ${cliente}`;
   detalle += r.texto ? `, que preguntó «${corto(r.texto)}».` : '.';
-  if (r.derivar) detalle += avisado ? ' Hace falta una persona: te mandamos la conversación por mail.' : ' Hace falta una persona.';
+  if (r.insatisfecho) detalle += avisado ? ' El cliente parece disconforme: te mandamos la conversación por mail.' : ' El cliente parece disconforme.';
+  else if (r.derivar) detalle += avisado ? ' Hace falta una persona: te mandamos la conversación por mail.' : ' Hace falta una persona.';
   else if (avisado) detalle += ' Es una conversación nueva: te avisamos por mail.';
 }
+// La planilla de información (si la configuraste): sin ella, la IA respondió solo con lo de la configuración.
+const planilla = $('Armar el pedido').isExecuted ? $('Armar el pedido').first().json.estadoPlanilla : '';
+const problemaPlanilla = {
+  fallo: ' No pudimos leer tu planilla de información: la IA respondió solo con lo de la configuración. Fijate que siga existiendo y que la cuenta de Google conectada pueda verla.',
+  desconectada: ' No pudimos leer tu planilla de información porque tu cuenta de Google se desconectó: volvé a conectarla en Conexiones.',
+  vacia: ' Tu planilla de información está vacía: la IA respondió solo con lo de la configuración.',
+}[planilla];
+if (problemaPlanilla) detalle += problemaPlanilla;
 detalle += fraseTareas(tareas);
 
-return [{ json: { resultado: enviada && !tareas.fallaron ? 'ok' : 'error', detalle: detalle.slice(0, 1900) } }];
+const ok = enviada && !tareas.fallaron && planilla !== 'fallo' && planilla !== 'desconectada';
+return [{ json: { resultado: ok ? 'ok' : 'error', detalle: detalle.slice(0, 1900) } }];

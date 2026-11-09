@@ -411,38 +411,56 @@ export type Database = {
       };
       mensajes: {
         Row: {
+          atendido_el: string | null;
+          atendido_por: string | null;
           automatizacion_id: string | null;
           canal: string;
+          categoria: string | null;
           contacto: string;
+          derivar: boolean | null;
           direccion: string;
           empresa_id: string;
           fecha: string;
           id: string;
+          insatisfecho: boolean | null;
           mensaje_id: string | null;
+          motivo: string | null;
           nombre: string | null;
           texto: string;
         };
         Insert: {
+          atendido_el?: string | null;
+          atendido_por?: string | null;
           automatizacion_id?: string | null;
           canal: string;
+          categoria?: string | null;
           contacto: string;
+          derivar?: boolean | null;
           direccion: string;
           empresa_id: string;
           fecha?: string;
           id?: string;
+          insatisfecho?: boolean | null;
           mensaje_id?: string | null;
+          motivo?: string | null;
           nombre?: string | null;
           texto: string;
         };
         Update: {
+          atendido_el?: string | null;
+          atendido_por?: string | null;
           automatizacion_id?: string | null;
           canal?: string;
+          categoria?: string | null;
           contacto?: string;
+          derivar?: boolean | null;
           direccion?: string;
           empresa_id?: string;
           fecha?: string;
           id?: string;
+          insatisfecho?: boolean | null;
           mensaje_id?: string | null;
+          motivo?: string | null;
           nombre?: string | null;
           texto?: string;
         };

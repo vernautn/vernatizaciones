@@ -1,0 +1,4 @@
+﻿N°,Fecha,Cliente,Mail,Teléfono,Canal,Detalle,Estado,Respuesta
+1,2026-11-03,Rosa Díaz,rosa.diaz@ejemplo.com,,Formulario,La silla llegó con una pata floja,En revisión,
+2,2026-11-05,Juan Pérez,juan.perez@ejemplo.com,,Mail,Me cobraron dos veces el envío,Resuelto,Te devolvimos el envío repetido a tu tarjeta.
+3,2026-11-07,Laura,,+54 9 11 5555-0000,WhatsApp,La mesa llegó rayada,Nuevo,

@@ -16,14 +16,18 @@ if (enviada) conversacion.push({ rol: 'negocio', texto: r.respuesta });
 const soloAviso = enviada && !r.derivar;
 const asunto = !enviada
   ? `No pudimos responderle a ${r.nombre || 'un cliente'} por ${canal}`
-  : soloAviso
-    ? `Nueva conversación por ${canal}: ${r.nombre || 'un cliente'}`
-    : `${r.nombre || 'Un cliente'} necesita que le respondas por ${canal}`;
+  : r.insatisfecho
+    ? `${r.nombre || 'Un cliente'} está disconforme: respondele por ${canal}`
+    : soloAviso
+      ? `Nueva conversación por ${canal}: ${r.nombre || 'un cliente'}`
+      : `${r.nombre || 'Un cliente'} necesita que le respondas por ${canal}`;
 const primera = !enviada
   ? `${cliente} te escribió por ${canal} y no pudimos mandarle la respuesta. Revisá la conexión de ${canal} en Conexiones y respondele vos.`
-  : soloAviso
-    ? `${cliente} empezó una conversación por ${canal} y le respondió la IA. No hace falta que hagas nada; si querés, podés seguirla vos.`
-    : `${cliente} te escribió por ${canal} y hace falta que sigas vos la conversación.`;
+  : r.insatisfecho
+    ? `${cliente} te escribió por ${canal} y parece molesto o disconforme. La IA le pidió disculpas y le dijo que le escribe una persona: conviene que le respondas vos cuanto antes.`
+    : soloAviso
+      ? `${cliente} empezó una conversación por ${canal} y le respondió la IA. No hace falta que hagas nada; si querés, podés seguirla vos.`
+      : `${cliente} te escribió por ${canal} y hace falta que sigas vos la conversación.`;
 const clasificacion = r.categoria
   ? `Tipo de consulta: ${r.categoria}${r.puntaje === null || r.puntaje === undefined ? '' : ` · puntaje ${r.puntaje}/100`}.`
   : '';

@@ -6,7 +6,7 @@ const { pedido: _pedido, ...contexto } = pedido;
 const RESPALDO = '¡Gracias por escribirnos! En un ratito te responde una persona del equipo.';
 
 if (!pedido.usarIA) {
-  return [{ json: { ...contexto, respuesta: pedido.respuesta, derivar: false, motivo: '', categoria: '', puntaje: null } }];
+  return [{ json: { ...contexto, respuesta: pedido.respuesta, derivar: false, insatisfecho: false, motivo: '', categoria: '', puntaje: null } }];
 }
 
 let leido = null;
@@ -39,8 +39,14 @@ function recortar(t) {
 
 const respuesta = recortar(String(leido?.respuesta ?? '').trim().slice(0, 1500));
 if (!leido || !respuesta) {
-  return [{ json: { ...contexto, respuesta: RESPALDO, derivar: true, motivo: 'La IA no pudo responder este mensaje', categoria: '', puntaje: null } }];
+  return [
+    {
+      json: { ...contexto, respuesta: RESPALDO, derivar: true, insatisfecho: false, motivo: 'La IA no pudo responder este mensaje', categoria: '', puntaje: null },
+    },
+  ];
 }
+// Un cliente molesto siempre necesita una persona (aunque la IA no lo haya marcado).
+const insatisfecho = leido.insatisfecho === true;
 // Para el negocio: qué quiere el cliente y qué tan probable es que compre (si la IA no lo dice, no se inventa).
 const CATEGORIAS = ['presupuesto', 'pedido', 'turno', 'reclamo', 'consulta', 'otra'];
 const puntaje = Number(leido.puntaje);
@@ -49,8 +55,9 @@ return [
     json: {
       ...contexto,
       respuesta,
-      derivar: leido.derivar === true,
-      motivo: String(leido.motivo ?? '').trim().slice(0, 300),
+      derivar: leido.derivar === true || insatisfecho,
+      insatisfecho,
+      motivo: String(leido.motivo ?? '').trim().slice(0, 300) || (insatisfecho ? 'El cliente está disconforme' : ''),
       categoria: CATEGORIAS.includes(leido.categoria) ? leido.categoria : '',
       puntaje: leido.puntaje !== undefined && leido.puntaje !== null && Number.isFinite(puntaje) ? Math.min(100, Math.max(0, Math.round(puntaje))) : null,
     },

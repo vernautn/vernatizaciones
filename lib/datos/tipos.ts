@@ -3,6 +3,10 @@
   localStorage en la etapa 1, Supabase desde la etapa 2) respeta esta forma.
 */
 
+import type { CanalMensaje, MensajeBandeja } from "@/lib/mensajes/bandeja";
+
+export type { CanalMensaje, Conversacion, MensajeBandeja } from "@/lib/mensajes/bandeja";
+
 export type Rubro = "comercio" | "servicios" | "gastronomia" | "industria" | "otro";
 
 export type HerramientaEmpresa =
@@ -48,7 +52,8 @@ export type SlugAutomatizacion =
   | "pedidos"
   | "cambios-devoluciones"
   | "ordenes-compra"
-  | "rentabilidad";
+  | "rentabilidad"
+  | "reclamos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
@@ -220,6 +225,8 @@ export interface EstadoApp {
   copias: CopiaDePlanilla[];
   /** Los pedidos de devolución, del más nuevo al más viejo. */
   devoluciones: Devolucion[];
+  /** Los mensajes de WhatsApp e Instagram de los últimos 30 días (bandeja de mensajes). */
+  mensajes: MensajeBandeja[];
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;
@@ -275,4 +282,6 @@ export interface Acciones {
   /** Aprueba un pedido y le pide a Mercado Pago que devuelva la plata. */
   aprobarDevolucion(id: string): Promise<Resultado>;
   rechazarDevolucion(id: string): Promise<Resultado>;
+  /** Marca como atendida una conversación de la bandeja de mensajes (alguien de la empresa ya le respondió). */
+  marcarConversacionAtendida(canal: CanalMensaje, contacto: string): Promise<Resultado>;
 }

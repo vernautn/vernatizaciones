@@ -80,19 +80,23 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
 
   const texto = mensaje.texto.slice(0, 4000);
   const contacto = mensaje.de.slice(0, 100);
-  const { error } = await admin.from("mensajes").insert({
-    empresa_id: conexion.empresa_id,
-    automatizacion_id: automatizacion.id,
-    canal,
-    contacto,
-    nombre: mensaje.nombre.slice(0, 200) || null,
-    direccion: "entrante",
-    texto: texto || `[${mensaje.tipo}]`,
-    mensaje_id: mensaje.id.slice(0, 200),
-  });
-  if (error) {
+  const { data: guardado, error } = await admin
+    .from("mensajes")
+    .insert({
+      empresa_id: conexion.empresa_id,
+      automatizacion_id: automatizacion.id,
+      canal,
+      contacto,
+      nombre: mensaje.nombre.slice(0, 200) || null,
+      direccion: "entrante",
+      texto: texto || `[${mensaje.tipo}]`,
+      mensaje_id: mensaje.id.slice(0, 200),
+    })
+    .select("id")
+    .single();
+  if (error || !guardado) {
     // 23505: Meta repitió el aviso de un mensaje que ya se respondió.
-    if (error.code !== "23505") console.error(`${canal}: guardar el mensaje`, error);
+    if (error?.code !== "23505") console.error(`${canal}: guardar el mensaje`, error);
     return;
   }
 
@@ -115,7 +119,8 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
   const anterior = anteriores?.[1];
   const nueva = !anterior || Date.now() - Date.parse(anterior.fecha) > CONVERSACION_NUEVA;
 
-  const datos = { canal, contacto, nombre: mensaje.nombre, tipo: mensaje.tipo, texto, historial, nueva };
+  // entrante_id: n8n lo devuelve con la clasificación de la IA (para la bandeja de mensajes).
+  const datos = { canal, contacto, nombre: mensaje.nombre, tipo: mensaje.tipo, texto, historial, nueva, entrante_id: guardado.id };
   try {
     await ejecutarAhora(automatizacion.id, datos);
   } catch (e) {

@@ -77,6 +77,7 @@ const estadoServidor: EstadoApp = {
   pendientes: [],
   copias: [],
   devoluciones: [],
+  mensajes: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -123,6 +124,8 @@ function calcularSnapshot(): EstadoApp {
     pendientes: [],
     copias: [],
     devoluciones: [],
+    // Sin WhatsApp ni Instagram reales no llegan mensajes.
+    mensajes: [],
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,
@@ -539,6 +542,9 @@ export const acciones: Acciones = {
   },
   async rechazarDevolucion() {
     return { ok: false, error: SIN_DEVOLUCIONES };
+  },
+  async marcarConversacionAtendida() {
+    return { ok: false, error: "En la demo no llegan mensajes de WhatsApp ni de Instagram." };
   },
 };
 

@@ -6,6 +6,7 @@ const RUTAS_PRIVADAS = [
   "/inicio",
   "/automatizaciones",
   "/activas",
+  "/mensajes",
   "/conexiones",
   "/historial",
   "/onboarding",

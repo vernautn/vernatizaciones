@@ -11,6 +11,11 @@ const motivo = r.motivo || (enviada ? '' : 'no le pudimos responder');
 
 const tareas =
   r.derivar || !enviada
-    ? [{ detalle: `Responderle a ${cliente} por ${canal}${r.categoria ? ` (${r.categoria})` : ''}${motivo ? `: ${motivo}` : ''}`, vence: hoyISO() }]
+    ? [
+        {
+          detalle: `Responderle a ${cliente} por ${canal}${r.insatisfecho ? ' (está disconforme)' : r.categoria ? ` (${r.categoria})` : ''}${motivo ? `: ${motivo}` : ''}`,
+          vence: hoyISO(),
+        },
+      ]
     : [];
 return [{ json: { tareas } }];

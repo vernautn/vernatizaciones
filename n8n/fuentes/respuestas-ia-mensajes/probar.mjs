@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { corredor, items, prueba, terminar } from "../prueba.mjs";
+import { corredor, grilla, items, prueba, terminar } from "../prueba.mjs";
 
 const correr = corredor(dirname(fileURLToPath(import.meta.url)));
 const config = {
@@ -184,6 +184,80 @@ prueba("conversación nueva: la web la marca y, si la empresa lo pidió, le avis
     nodos: { "Leer la respuesta": items(nueva), "Guardar la respuesta": items({}), "Avisarte por mail": items({}) },
   })[0].json;
   assert.match(detalle.detalle, /Es una conversación nueva: te avisamos por mail\.$/);
+});
+
+prueba("planilla de información (#54): se suma al pedido y, si falla, se responde igual", () => {
+  const conPlanilla = (leida, extra = {}) =>
+    correr("armar-pedido.js", {
+      nodos: {
+        "Datos de la configuración": items({ ...config, planillaInfo: "P1", planillaInfoGid: "", ...extra }),
+        ...entrada({ texto: "¿Cuánto sale la silla?", historial: [], entrante_id: "e-1" }),
+        "Leer la información": items(leida),
+      },
+    })[0].json;
+  const p = conPlanilla(
+    grilla({
+      Precios: [["Producto", "Precio", "Stock"], ["Silla de roble", "$ 45.000", 3], ["Mesa", "$ 120.000", ""], [], ["", "", ""]],
+      Horarios: [["Sábados de 9 a 13 h"]],
+    }),
+  );
+  assert.equal(p.estadoPlanilla, "leida");
+  assert.equal(p.entranteId, "e-1");
+  const sistema = p.pedido.system_instruction.parts[0].text;
+  assert.match(
+    sistema,
+    /Información al día \(de la planilla del negocio; si no coincide con la de arriba, vale esta\):\n<<<\nPrecios:\nProducto: Silla de roble · Precio: \$ 45\.000 · Stock: 3\nProducto: Mesa · Precio: \$ 120\.000\n\nHorarios:\nSábados de 9 a 13 h\n>>>$/,
+  );
+  // Con la pestaña del link, solo esa.
+  const soloHorarios = conPlanilla(grilla({ Precios: [["Producto", "Precio"], ["Silla", "$ 1"]], Horarios: [["Abierto"]] }), { planillaInfoGid: "1" });
+  assert.doesNotMatch(soloHorarios.pedido.system_instruction.parts[0].text, /Silla/);
+  // Si falla, se responde con lo de la configuración.
+  const fallo = conPlanilla({ error: { message: "The resource you are requesting could not be found" } });
+  assert.equal(fallo.estadoPlanilla, "fallo");
+  assert.equal(fallo.usarIA, true);
+  assert.doesNotMatch(fallo.pedido.system_instruction.parts[0].text, /Información al día/);
+  assert.equal(conPlanilla({ error: { message: 'The credential "Google Sheets · B" needs to be reconnected.' } }).estadoPlanilla, "desconectada");
+  assert.equal(conPlanilla(grilla({ Hoja: [] })).estadoPlanilla, "vacia");
+  assert.equal(armar({ texto: "Hola", historial: [] }).estadoPlanilla, "", "sin planilla configurada");
+
+  const detalle = (estadoPlanilla) =>
+    correr("armar-detalle.js", {
+      nodos: {
+        "Armar el pedido": items({ estadoPlanilla }),
+        "Leer la respuesta": items({ ...respuesta, derivar: false }),
+        "Guardar la respuesta": items({}),
+      },
+    })[0].json;
+  assert.equal(detalle("leida").resultado, "ok");
+  assert.equal(detalle("fallo").resultado, "error");
+  assert.match(detalle("fallo").detalle, /No pudimos leer tu planilla de información: la IA respondió solo con lo de la configuración/);
+  assert.match(detalle("desconectada").detalle, /tu cuenta de Google se desconectó/);
+  assert.equal(detalle("vacia").resultado, "ok");
+});
+
+prueba("cliente disconforme (#56): siempre deriva, el aviso lo dice y se anota", () => {
+  const pedido = armar({ texto: "Hace una semana que espero el pedido y nadie me contesta", historial: [] });
+  assert.match(pedido.pedido.system_instruction.parts[0].text, /insatisfecho = true y derivar = true/);
+  assert.deepEqual(pedido.pedido.generationConfig.responseSchema.properties.insatisfecho, {
+    type: "BOOLEAN",
+    description: "true si el cliente está molesto, disconforme o se queja",
+  });
+  const r = leer(pedido, gemini({ respuesta: "Perdón por la demora, ya te escribe alguien.", derivar: false, insatisfecho: true, categoria: "reclamo" }), "Pensar la respuesta con IA");
+  assert.deepEqual([r.derivar, r.insatisfecho, r.motivo, r.categoria], [true, true, "El cliente está disconforme", "reclamo"]);
+  const tranquilo = leer(pedido, gemini({ respuesta: "Hola", derivar: false }), "Pensar la respuesta con IA");
+  assert.equal(tranquilo.insatisfecho, false);
+
+  const molesto = { ...respuesta, ...r, texto: pedido.texto };
+  const aviso = correr("armar-aviso.js", { nodos: { "Leer la respuesta": items(molesto), "Guardar la respuesta": items({}) } })[0].json;
+  assert.equal(aviso.asunto, "Laura está disconforme: respondele por WhatsApp");
+  assert.match(aviso.texto, /parece molesto o disconforme\. La IA le pidió disculpas/);
+  assert.match(aviso.texto, /Tipo de consulta: reclamo\./);
+  const tarea = correr("que-anotar.js", { nodos: { "Leer la respuesta": items(molesto), "Guardar la respuesta": items({}) } })[0].json.tareas[0];
+  assert.equal(tarea.detalle, "Responderle a Laura (+5491155550000) por WhatsApp (está disconforme): El cliente está disconforme");
+  const detalle = correr("armar-detalle.js", {
+    nodos: { "Leer la respuesta": items(molesto), "Guardar la respuesta": items({}), "Avisarte por mail": items({}) },
+  })[0].json;
+  assert.match(detalle.detalle, /El cliente parece disconforme: te mandamos la conversación por mail\.$/);
 });
 
 prueba("qué anotar: una tarea solo si hace falta una persona o no se pudo responder", () => {

@@ -3,16 +3,31 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { History, House, LayoutGrid, LogOut, Plug, Zap, type LucideIcon } from "lucide-react";
+import { History, House, LayoutGrid, LogOut, MessagesSquare, Plug, Zap, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { acciones, cantidadActivas, useEstado } from "@/lib/datos";
+import { acciones, cantidadActivas, useEstado, type EstadoApp } from "@/lib/datos";
+import { cantidadEsperando } from "@/lib/mensajes/bandeja";
+import { useAhora } from "@/lib/use-ahora";
 import { cn } from "@/lib/cn";
 import { MARCA } from "@/lib/marca";
 
-const items: { href: string; nombre: string; Icono: LucideIcon; contador?: boolean }[] = [
+/** contador: el número al lado del nombre (y lo que dice para los lectores de pantalla). */
+type Contador = (estado: EstadoApp, ahora: number | null) => { valor: number; texto: string; alerta?: boolean };
+
+const items: { href: string; nombre: string; Icono: LucideIcon; contador?: Contador }[] = [
   { href: "/inicio", nombre: "Inicio", Icono: House },
   { href: "/automatizaciones", nombre: "Automatizaciones", Icono: LayoutGrid },
-  { href: "/activas", nombre: "Activas", Icono: Zap, contador: true },
+  { href: "/activas", nombre: "Activas", Icono: Zap, contador: (e) => ({ valor: cantidadActivas(e), texto: " en funcionamiento" }) },
+  {
+    href: "/mensajes",
+    nombre: "Mensajes",
+    Icono: MessagesSquare,
+    contador: (e, ahora) => ({
+      valor: ahora === null ? 0 : cantidadEsperando(e.mensajes, ahora),
+      texto: " esperan a una persona",
+      alerta: true,
+    }),
+  },
   { href: "/conexiones", nombre: "Conexiones", Icono: Plug },
   { href: "/historial", nombre: "Historial", Icono: History },
 ];
@@ -22,7 +37,7 @@ export function BarraLateral() {
   const pathname = usePathname();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
-  const activas = cantidadActivas(estado);
+  const ahora = useAhora();
 
   async function salir() {
     setSaliendo(true);
@@ -62,6 +77,7 @@ export function BarraLateral() {
         <ul className="flex gap-1 lg:flex-col">
           {items.map(({ href, nombre, Icono, contador }) => {
             const actual = pathname === href || pathname.startsWith(`${href}/`);
+            const cuenta = contador?.(estado, ahora);
             return (
               <li key={href} className="shrink-0">
                 <Link
@@ -76,15 +92,15 @@ export function BarraLateral() {
                 >
                   <Icono aria-hidden className="size-5" strokeWidth={1.75} />
                   {nombre}
-                  {contador && activas > 0 && (
+                  {cuenta && cuenta.valor > 0 && (
                     <span
                       className={cn(
                         "ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
-                        actual ? "bg-marca text-white" : "bg-fondo text-texto",
+                        actual ? "bg-marca text-white" : cuenta.alerta ? "bg-alerta-suave text-alerta" : "bg-fondo text-texto",
                       )}
                     >
-                      {activas}
-                      <span className="sr-only"> en funcionamiento</span>
+                      {cuenta.valor}
+                      <span className="sr-only">{cuenta.texto}</span>
                     </span>
                   )}
                 </Link>

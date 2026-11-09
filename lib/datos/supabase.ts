@@ -25,6 +25,7 @@ import type {
   Empresa,
   EstadoApp,
   EventoPendiente,
+  MensajeBandeja,
   HerramientaEmpresa,
   Resultado,
   Rubro,
@@ -60,6 +61,7 @@ const estadoVacio: EstadoApp = {
   pendientes: [],
   copias: [],
   devoluciones: [],
+  mensajes: [],
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -134,7 +136,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -170,8 +172,15 @@ async function recargar() {
       .select("id, pago_id, monto, monto_pago, cliente, motivo, estado, pedida_por, pedida_el, resuelta_por, resuelta_el, resultado")
       .order("pedida_el", { ascending: false })
       .limit(50),
+    // La bandeja de mensajes: los últimos 30 días (los más nuevos, si son muchos).
+    supabase
+      .from("mensajes")
+      .select("id, canal, contacto, nombre, direccion, texto, fecha, categoria, derivar, insatisfecho, motivo, atendido_el")
+      .gte("fecha", new Date(Date.now() - 30 * 86400_000).toISOString())
+      .order("fecha", { ascending: false })
+      .limit(1500),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -240,6 +249,22 @@ async function recargar() {
         resueltaPor: d.resuelta_por,
         resueltaEl: d.resuelta_el,
         resultado: d.resultado,
+      }),
+    ),
+    mensajes: (mensajes.data ?? []).map(
+      (m): MensajeBandeja => ({
+        id: m.id,
+        canal: m.canal as MensajeBandeja["canal"],
+        contacto: m.contacto,
+        nombre: m.nombre,
+        direccion: m.direccion as MensajeBandeja["direccion"],
+        texto: m.texto,
+        fecha: m.fecha,
+        categoria: m.categoria as MensajeBandeja["categoria"],
+        derivar: m.derivar,
+        insatisfecho: m.insatisfecho,
+        motivo: m.motivo,
+        atendidoEl: m.atendido_el,
       }),
     ),
     actividad: (actividad.data ?? []).map((a) => ({
@@ -438,6 +463,7 @@ export const acciones: Acciones = {
   pedirDevolucion: (datos) => yRecargar(() => devoluciones.pedirDevolucion(datos)),
   aprobarDevolucion: (id) => yRecargar(() => devoluciones.aprobarDevolucion(id)),
   rechazarDevolucion: (id) => yRecargar(() => devoluciones.rechazarDevolucion(id)),
+  marcarConversacionAtendida: (canal, contacto) => yRecargar(() => servidor.marcarConversacionAtendida(canal, contacto)),
   desconectarInstagram: () => yRecargar(() => servidor.desconectarInstagram()),
 
   async avisarme(slug) {

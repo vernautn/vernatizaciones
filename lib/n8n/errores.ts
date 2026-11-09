@@ -216,6 +216,12 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos abrir tu planilla de ventas o la de costos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
     "Mandarte el reporte": `Calculamos la rentabilidad, pero no pudimos mandarte el reporte. ${VOLVER_A_CONECTAR}`,
   },
+  "reclamos": {
+    "Leer la planilla de reclamos":
+      "No pudimos abrir tu planilla de reclamos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los reclamos":
+      "No pudimos leer tu planilla de reclamos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

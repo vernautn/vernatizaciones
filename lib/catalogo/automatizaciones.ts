@@ -32,6 +32,18 @@ const campoAvisarNuevas: CampoConfig = {
   ],
 };
 
+/** Opcional de las Respuestas con IA: información que cambia seguido (precios, stock, horarios), leída de una planilla en cada mensaje. */
+const campoPlanillaInfo: CampoConfig = {
+  id: "planillaInfo",
+  tipo: "planilla",
+  etiqueta: "Planilla con información al día",
+  ayuda:
+    "Si tus precios, tu stock o tus horarios cambian seguido, tenelos en una planilla y pegá el link: la IA la lee en cada mensaje, así responde siempre con lo último. Lee todas las pestañas (o solo la del link, si copiás el link de una pestaña). Si no coincide con lo que escribiste arriba, vale la planilla.",
+  placeholder: "https://docs.google.com/spreadsheets/d/…",
+  requerido: false,
+  modelo: { archivo: "informacion.csv", columnas: ["Producto", "Precio", "Stock", "Comentario"] },
+};
+
 export const automatizaciones: AutomatizacionCatalogo[] = [
   {
     slug: "seguimiento-clientes",
@@ -632,8 +644,9 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     beneficio: "Contestá las consultas de siempre al instante, a toda hora.",
     cuando: "Te llega un mensaje por WhatsApp",
     entonces: [
-      "La IA responde con la información de tu negocio",
-      "Si no sabe qué contestar, te pasa la conversación por mail",
+      "La IA responde con la información de tu negocio (y, si querés, con tu planilla de precios y stock al día)",
+      "Si no sabe qué contestar o el cliente está disconforme, te pasa la conversación por mail",
+      "Todas las conversaciones quedan en Mensajes, con las que esperan a una persona",
       "Si querés, te avisa de cada conversación nueva y anota la tarea de seguir las que necesitan una persona",
     ],
     herramientas: ["whatsapp", "ia", "gmail"],
@@ -662,6 +675,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         placeholder: "vos@tuempresa.com",
         requerido: true,
       },
+      campoPlanillaInfo,
       campoAvisarNuevas,
       campoPendientes("cada vez que haga falta una persona (un pedido, una reserva, un reclamo)"),
     ],
@@ -699,8 +713,9 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     beneficio: "Contestá los mensajes directos al instante, a toda hora.",
     cuando: "Te llega un mensaje directo en Instagram",
     entonces: [
-      "La IA responde con la información de tu negocio",
-      "Si no sabe qué contestar, te pasa la conversación por mail",
+      "La IA responde con la información de tu negocio (y, si querés, con tu planilla de precios y stock al día)",
+      "Si no sabe qué contestar o el cliente está disconforme, te pasa la conversación por mail",
+      "Todas las conversaciones quedan en Mensajes, con las que esperan a una persona",
       "Si querés, te avisa de cada conversación nueva y anota la tarea de seguir las que necesitan una persona",
     ],
     herramientas: ["instagram", "ia", "gmail"],
@@ -729,6 +744,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         placeholder: "vos@tuempresa.com",
         requerido: true,
       },
+      campoPlanillaInfo,
       campoAvisarNuevas,
       campoPendientes("cada vez que haga falta una persona (un pedido, una reserva, un reclamo)"),
     ],
@@ -2884,6 +2900,109 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo: "Rentabilidad de octubre de 2026: 32 productos con costo, ganancia $ 1.240.000 (31%). 1 producto se vendió por debajo del costo.",
+  },
+  {
+    slug: "reclamos",
+    area: "atencion",
+    frecuencia: "minutos",
+    icono: "reclamo",
+    titulo: "Reclamos de clientes",
+    beneficio: "Ningún reclamo queda olvidado: cada uno tiene su número, su estado y el cliente sabe en qué está.",
+    cuando: "Llega un reclamo por WhatsApp, Instagram o tu formulario, o le cambiás el «Estado» en tu planilla (la revisamos cada 15 minutos)",
+    entonces: [
+      "Los reclamos que detecta la IA en WhatsApp e Instagram, y los del formulario de tu web, se suman solos a tu planilla con un número",
+      "Le avisamos al cliente cada paso por mail: recibido, en revisión y resuelto (con tu respuesta)",
+      "Una vez por día te mandamos los reclamos abiertos y cuáles pasaron el plazo para resolverlos",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios", "industria"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "reclamos.json",
+    campos: [
+      {
+        id: "planillaReclamos",
+        tipo: "planilla",
+        etiqueta: "Planilla de reclamos",
+        ayuda:
+          "Una fila por reclamo. Puede empezar vacía: las columnas las agregamos nosotros. También puede ser la planilla de respuestas de un Formulario de Google. Para avanzar un reclamo, cambiá «Estado» (Nuevo, En revisión, Resuelto o No corresponde).",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "reclamos.csv",
+          columnas: ["N°", "Fecha", "Cliente", "Mail", "Teléfono", "Canal", "Detalle", "Estado", "Respuesta"],
+        },
+      },
+      {
+        id: "traerMensajes",
+        tipo: "opcion",
+        etiqueta: "Sumar los reclamos de WhatsApp e Instagram",
+        ayuda:
+          "Los mensajes que la IA de las respuestas automáticas marca como reclamo o de un cliente disconforme. Varios mensajes seguidos de la misma persona son un solo reclamo.",
+        requerido: false,
+        porDefecto: "si",
+        opciones: [
+          { valor: "si", etiqueta: "Sí" },
+          { valor: "", etiqueta: "No" },
+        ],
+      },
+      {
+        id: "planillaContactos",
+        tipo: "planilla",
+        etiqueta: "Planilla de contactos del formulario (opcional)",
+        ayuda:
+          "La de «Seguimiento de clientes nuevos» con el análisis con IA: los contactos que la IA marca «Reclamo» en «Categoría» se suman a tus reclamos (los de la última semana).",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+      },
+      {
+        id: "avisarCliente",
+        tipo: "opcion",
+        etiqueta: "Avisarle al cliente",
+        ayuda: "Un mail por cada cambio de estado, si el reclamo tiene mail. La primera vez anotamos cómo está cada reclamo sin avisar a nadie.",
+        requerido: false,
+        porDefecto: "si",
+        opciones: [
+          { valor: "si", etiqueta: "Sí, en cada cambio" },
+          { valor: "", etiqueta: "No, solo avisarme a mí" },
+        ],
+      },
+      {
+        id: "diasRespuesta",
+        tipo: "numero",
+        etiqueta: "Plazo para resolver un reclamo (días)",
+        ayuda: "En el resumen diario marcamos los que lo pasaron.",
+        requerido: true,
+        porDefecto: 2,
+        min: 1,
+        max: 60,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del resumen", ayuda: "Hora de Argentina. Solo si hay reclamos abiertos.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Mandarme el resumen a",
+        ayuda: "Los mails que reciben el resumen de reclamos abiertos, separados por comas.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Un cliente se quejó por WhatsApp",
+        descripcion: "La IA vio que Laura está disconforme: su mesa llegó rayada.",
+        datos: [
+          { etiqueta: "Cliente", valor: "Laura (+54 9 11 5555-0000)" },
+          { etiqueta: "Mensaje", valor: "La mesa llegó rayada y nadie me contesta" },
+        ],
+      },
+      pasos: [
+        { titulo: "Sumarlo a tu planilla", resultado: "Reclamo N° 12, «Nuevo», canal WhatsApp." },
+        { titulo: "Avisarle al cliente cuando lo resuelvas", resultado: "Cuando pongas «Resuelto», le llega tu respuesta por mail (si tiene mail)." },
+        { titulo: "Resumen del día", resultado: "3 reclamos abiertos, 1 fuera de plazo." },
+      ],
+    },
+    detalleDemo: "Sumamos el reclamo N° 12 (de WhatsApp) a tu planilla. Avisamos a los clientes: N° 9 (Rosa) → Resuelto.",
   },
 ];
 
