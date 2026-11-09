@@ -60,7 +60,8 @@ nodos.push(
     // Si falla, se sigue (los agradecimientos no dependen de este) y se reintenta en la vuelta siguiente.
     { ...reintentar, onError: "continueRegularOutput", credentials: cred.gmail, y: -100 }),
 );
-const mails = nodosMailsAClientes(constructor, { x: 2400, despues: "Armar el detalle" });
+// Mails promocionales: con el link de baja y sin los que se dieron de baja.
+const mails = nodosMailsAClientes(constructor, { x: 2400, despues: "Armar el detalle", promocional: true });
 nodos.push(
   ...mails.nodos,
   codigoNodo("Armar el detalle", 3600, "armar-detalle.js"),

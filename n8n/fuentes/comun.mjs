@@ -204,6 +204,17 @@ export const nodoLeerPlanillas = (nodo, x, extra = {}) =>
     }),
     { ...reintentar, credentials: cred.sheets, ...extra });
 
+/**
+ * «Pedir las bajas»: antes de mandar mails promocionales, la web devuelve el
+ * link de baja de cada destinatario y quiénes ya se dieron de baja
+ * (/api/n8n/suscripciones). El código lo usa con «// @incluir bajas»
+ * (conBaja). `mails` es una expresión que da la lista de mails.
+ */
+export const nodoPedirBajas = (nodo, x, mails, extra = {}) =>
+  nodo("Pedir las bajas", "n8n-nodes-base.httpRequest", 4.2, x,
+    alWeb("%%motor.suscripcionesUrl%%", { automatizacion_id: "%%automatizacion.id%%", mails: `={{ (${mails}).join(',') }}` }),
+    { ...reintentar, ...extra });
+
 /** «Registrar en el historial»: manda resultado y detalle (y, si hay, las claves de lo que ya se procesó). */
 export const nodoHistorial = (nodo, x, extra = {}, campos = {}) =>
   nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, x,
@@ -232,7 +243,7 @@ export function escribirPlantilla(destino, name, nodos, connections) {
  * n8n/fuentes/mails-a-clientes. Devuelve los nodos y sus conexiones; el «no» del
  * IF y «Resultado de los envíos» siguen hacia `despues`.
  */
-export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
+export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues, promocional = false }) {
   const nodos = [
     si("¿Hay a quién escribirle?", x, "={{ $('A quiénes escribirles').first().json.candidatos.length > 0 }}"),
     nodo("Filtrar los ya enviados", "n8n-nodes-base.httpRequest", 4.2, x + 240,
@@ -241,6 +252,8 @@ export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
         claves: "={{ $('A quiénes escribirles').first().json.ids }}",
       }),
       { ...reintentar, y: 0 }),
+    // Mails promocionales: el link de baja de cada uno y sin los que se dieron de baja.
+    ...(promocional ? [nodoPedirBajas(nodo, x + 360, "$('A quiénes escribirles').first().json.candidatos.map((c) => c.para)", { y: -150 })] : []),
     codigoNodo("Un mail por cliente", x + 480, "../mails-a-clientes/un-mail-por-cliente.js", false, { y: 0 }),
     nodo("Mandar los mails", "n8n-nodes-base.gmail", 2.1, x + 720,
       mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
@@ -251,7 +264,8 @@ export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
   const connections = {
     // IF: salida 0 = sí, salida 1 = no.
     "¿Hay a quién escribirle?": salidas(a("Filtrar los ya enviados"), a(despues)),
-    "Filtrar los ya enviados": salidas(a("Un mail por cliente")),
+    "Filtrar los ya enviados": salidas(a(promocional ? "Pedir las bajas" : "Un mail por cliente")),
+    ...(promocional ? { "Pedir las bajas": salidas(a("Un mail por cliente")) } : {}),
     "Un mail por cliente": salidas(a("Mandar los mails")),
     "Mandar los mails": salidas(a("Resultado de los envíos")),
     "Resultado de los envíos": salidas(a(despues)),
@@ -264,7 +278,7 @@ export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
  * escribirles («a-quienes-escribirles.js» de la carpeta), les manda un mail a
  * cada uno (sin repetir) y anota el resultado («armar-detalle.js»).
  */
-export function generarMailsAClientes({ aqui, destino, nombre, prefijos, disparador, campos, leer, datosLeer, pedirLinks = false, pestania }) {
+export function generarMailsAClientes({ aqui, destino, nombre, prefijos, disparador, campos, leer, datosLeer, pedirLinks = false, pestania, promocional = false }) {
   const constructor = armador(aqui, prefijos);
   const { nodo, fila, codigoNodo, datos } = constructor;
   const nodos = [
@@ -286,7 +300,7 @@ export function generarMailsAClientes({ aqui, destino, nombre, prefijos, dispara
     );
   }
   nodos.push(codigoNodo("A quiénes escribirles", 1200 + corrido, "a-quienes-escribirles.js"));
-  const mails = nodosMailsAClientes(constructor, { x: 1440 + corrido, despues: "Armar el detalle" });
+  const mails = nodosMailsAClientes(constructor, { x: 1440 + corrido, despues: "Armar el detalle", promocional });
   nodos.push(
     ...mails.nodos,
     codigoNodo("Armar el detalle", 2640 + corrido, "armar-detalle.js"),

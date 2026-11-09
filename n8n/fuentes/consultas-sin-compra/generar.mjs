@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   a, alWeb, armador, config, cred, datosTareas, enCadena, escribirPlantilla, mail, nodoEjecutarAhora, nodoHistorial,
-  nodoLeerPlanillas, nodosTareas, reintentar, salidas,
+  nodoLeerPlanillas, nodoPedirBajas, nodosTareas, reintentar, salidas,
 } from "../comun.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -59,7 +59,10 @@ nodos.push(
     mail(`={{ ${config("emailVendedor")} }}`, `={{ ${nuevos("aviso.asunto")} }}`, `={{ ${nuevos("aviso.texto")} }}`),
     { ...reintentar, credentials: cred.gmail, y: -100 }),
   si("¿Escribirles?", 2400, `={{ ${nuevos("mails.length")} > 0 }}`, { y: -100 }),
+  // Mails promocionales: el link de baja de cada uno y sin los que se dieron de baja.
+  nodoPedirBajas(nodo, 2520, `${nuevos("mails")}.map((m) => m.para)`, { y: -350 }),
   codigoNodo("Un mail por cliente", 2640, "un-mail-por-cliente.js", false, { y: -200 }),
+  si("¿Quedan mails?", 2760, "={{ !$json.nada }}", { y: -200 }),
   nodo("Mandar los mails", "n8n-nodes-base.gmail", 2.1, 2880,
     mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
     // Si falla uno, siguen los demás (el Historial lo cuenta).
@@ -80,7 +83,8 @@ const connections = {
 };
 enCadena(connections, ["Datos de la configuración", "Planillas a leer", "Leer las planillas", "A quiénes seguir"]);
 enCadena(connections, ["Filtrar los ya avisados", "Los nuevos"]);
-enCadena(connections, ["Un mail por cliente", "Mandar los mails", "Qué anotar"]);
+enCadena(connections, ["Pedir las bajas", "Un mail por cliente", "¿Quedan mails?"]);
+enCadena(connections, ["Mandar los mails", "Qué anotar"]);
 Object.assign(connections, {
   "A quiénes seguir": salidas(a("¿Hay a quién seguir?")),
   // IF: salida 0 = sí, salida 1 = no.
@@ -88,7 +92,9 @@ Object.assign(connections, {
   "Los nuevos": salidas(a("¿Hay nuevos?")),
   "¿Hay nuevos?": salidas(a("Avisar al vendedor"), a("Armar el detalle")),
   "Avisar al vendedor": salidas(a("¿Escribirles?")),
-  "¿Escribirles?": salidas(a("Un mail por cliente"), a("Qué anotar")),
+  "¿Escribirles?": salidas(a("Pedir las bajas"), a("Qué anotar")),
+  // Si todos se dieron de baja, no hay mails pero se sigue (tareas e Historial).
+  "¿Quedan mails?": salidas(a("Mandar los mails"), a("Qué anotar")),
   "Qué anotar": salidas(a("¿Anotar tareas?")),
   "Armar el detalle": salidas(a("Registrar en el historial")),
 });

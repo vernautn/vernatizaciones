@@ -182,8 +182,8 @@ const SIN_EFECTOS = new Set(
 /** Pedidos POST que solo leen: la IA y los endpoints de la web que consultan. */
 const POST_QUE_LEEN = [
   /generativelanguage\.googleapis\.com/,
-  /^%%motor\.(nuevosUrl|contactosUrl|saludUrl|planillasUrl|presupuestosUrl|reclamosUrl|turnosUrl)%%$/,
-  /\/api\/n8n\/(nuevos|contactos|salud|planillas|presupuestos|reclamos|turnos)\/?$/,
+  /^%%motor\.(nuevosUrl|contactosUrl|saludUrl|planillasUrl|presupuestosUrl|reclamosUrl|turnosUrl|suscripcionesUrl)%%$/,
+  /\/api\/n8n\/(nuevos|contactos|salud|planillas|presupuestos|reclamos|turnos|suscripciones)\/?$/,
 ];
 
 /**

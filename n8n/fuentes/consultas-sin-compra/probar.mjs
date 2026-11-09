@@ -112,6 +112,16 @@ prueba("qué anotar: una tarea por persona, para hoy", () => {
   assert.equal(tareas[1].vence, hoy);
 });
 
+prueba("un mail por cliente: sin los que se dieron de baja; si no queda ninguno, «nada»", () => {
+  const unMail = (bajas) =>
+    correr("un-mail-por-cliente.js", { nodos: { "Los nuevos": items(nuevos), "Pedir las bajas": items(bajas) } }).map((i) => i.json);
+  const todos = nuevos.mails.map((m) => m.para);
+  const conLinks = unMail({ ok: true, bajas: [todos[0]], links: Object.fromEntries(todos.map((m) => [m, "https://app/baja/x"])) });
+  assert.deepEqual(conLinks.map((m) => m.para), todos.slice(1));
+  assert.match(conLinks[0].texto, /podés darte de baja acá:\nhttps:\/\/app\/baja\/x$/);
+  assert.deepEqual(unMail({ ok: true, bajas: todos, links: {} }), [{ nada: true }]);
+});
+
 prueba("detalle: avisados, mails enviados y fallidos, tareas", () => {
   const detalle = (nodos) => correr("armar-detalle.js", { nodos: { "A quiénes seguir": items(plan), ...nodos } })[0].json;
   const nada = detalle({});
@@ -122,6 +132,7 @@ prueba("detalle: avisados, mails enviados y fallidos, tareas", () => {
   });
   const todo = detalle({
     "Los nuevos": items(nuevos),
+    "Un mail por cliente": items(...nuevos.mails),
     "Mandar los mails": items({ id: "1" }, { error: { message: "x" } }),
     "Qué anotar": items({ tareas: [{}, {}] }),
     "Anotar en pendientes": items({}),

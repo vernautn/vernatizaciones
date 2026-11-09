@@ -495,6 +495,20 @@ export type Database = {
           },
         ];
       };
+      suscripciones: {
+        Row: { baja_desde: string | null; baja_el: string | null; creada_el: string; empresa_id: string; id: string; mail: string };
+        Insert: { baja_desde?: string | null; baja_el?: string | null; creada_el?: string; empresa_id: string; id: string; mail: string };
+        Update: { baja_desde?: string | null; baja_el?: string | null; creada_el?: string; empresa_id?: string; id?: string; mail?: string };
+        Relationships: [
+          {
+            foreignKeyName: "suscripciones_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {

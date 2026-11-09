@@ -73,6 +73,7 @@ function valoresDelMotor(): Valores {
     "motor.presupuestosUrl": `${URL_API_N8N}/presupuestos`,
     "motor.reclamosUrl": `${URL_API_N8N}/reclamos`,
     "motor.turnosUrl": `${URL_API_N8N}/turnos`,
+    "motor.suscripcionesUrl": `${URL_API_N8N}/suscripciones`,
     "motor.callbackSecreto": SECRETO,
   };
 }

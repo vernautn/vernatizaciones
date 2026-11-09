@@ -80,15 +80,18 @@ prueba("armar el detalle: nadie, enviados, fallidos y sin mail", () => {
 prueba("mails a clientes: solo los nuevos, y el resultado con las claves de los que salieron", () => {
   const plan = planear(planilla);
   const [ana, juan] = plan.candidatos;
-  const mails = correr("../mails-a-clientes/un-mail-por-cliente.js", {
-    entrada: items({ nuevas: [juan.clave] }),
-    nodos: { "A quiénes escribirles": items(plan) },
-  });
-  assert.deepEqual(mails.map((m) => m.json.para), ["juan@ejemplo.com"]);
-  assert.deepEqual(
-    correr("../mails-a-clientes/un-mail-por-cliente.js", { entrada: items({ nuevas: [] }), nodos: { "A quiénes escribirles": items(plan) } }),
-    [],
-  );
+  const unMail = (nuevas, extra = {}) =>
+    correr("../mails-a-clientes/un-mail-por-cliente.js", {
+      nodos: { "A quiénes escribirles": items(plan), "Filtrar los ya enviados": items({ nuevas }), ...extra },
+    }).map((m) => m.json);
+  assert.deepEqual(unMail([juan.clave]).map((m) => m.para), ["juan@ejemplo.com"]);
+  assert.deepEqual(unMail([]), []);
+  // Mails promocionales: sin los que se dieron de baja y con el link de baja al final.
+  const bajas = { "Pedir las bajas": items({ ok: true, bajas: ["juan@ejemplo.com"], links: { "ana@ejemplo.com": "https://app/baja/abc" } }) };
+  const conBaja = unMail([ana.clave, juan.clave], bajas);
+  assert.deepEqual(conBaja.map((m) => m.para), ["ana@ejemplo.com"]);
+  assert.match(conBaja[0].texto, /\n\n—\nSi no querés recibir más mails como este, podés darte de baja acá:\nhttps:\/\/app\/baja\/abc$/);
+  assert.equal(conBaja[0].texto.startsWith(ana.texto.trimEnd()), true);
 
   const resultado = correr("../mails-a-clientes/resultado-envios.js", {
     entrada: items({ id: "m1" }, { error: { message: "x" } }),

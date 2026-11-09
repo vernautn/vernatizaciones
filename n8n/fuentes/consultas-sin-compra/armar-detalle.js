@@ -8,9 +8,10 @@ const nuevos = r?.nuevos ?? [];
 const enviados = [];
 const fallidos = [];
 if ($('Mandar los mails').isExecuted) {
+  // En el mismo orden que «Un mail por cliente» (sin los que se dieron de baja).
   $('Mandar los mails')
     .all()
-    .forEach((item, i) => (item.json.error ? fallidos : enviados).push(r.mails[i].nombre));
+    .forEach((item, i) => (item.json.error ? fallidos : enviados).push($('Un mail por cliente').all()[i].json.nombre));
 }
 const lista = (personas) => personas.slice(0, 10).join(', ') + (personas.length > 10 ? ` y ${personas.length - 10} más` : '');
 const tareas = estadoTareas();

@@ -32,4 +32,6 @@ generarMailsAClientes({
   ],
   leer: "Leer la planilla de ventas",
   datosLeer: "Leer las ventas",
+  // Mails promocionales: con el link de baja y sin los que se dieron de baja.
+  promocional: true,
 });

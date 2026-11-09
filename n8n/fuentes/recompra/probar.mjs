@@ -69,8 +69,11 @@ prueba("qué recordar: sin anticipación, el del ciclo fijo todavía no", () => 
 prueba("un mail por cliente, con todos sus productos y las claves", () => {
   const plan = planear(planilla);
   const mails = correr("un-mail-por-cliente.js", {
-    entrada: items({ nuevas: plan.recordatorios.map((r) => r.clave) }),
-    nodos: { "Qué recordar": items(plan), "Datos de la configuración": items(config) },
+    nodos: {
+      "Qué recordar": items(plan),
+      "Datos de la configuración": items(config),
+      "Filtrar los ya recordados": items({ nuevas: plan.recordatorios.map((r) => r.clave) }),
+    },
   }).map((i) => i.json);
   assert.equal(mails.length, 2);
   assert.equal(mails[0].para, "ana@ejemplo.com");
@@ -79,10 +82,24 @@ prueba("un mail por cliente, con todos sus productos y las claves", () => {
   assert.equal(mails[0].claves.length, 2);
   // Lo ya recordado no se repite.
   const soloJuan = correr("un-mail-por-cliente.js", {
-    entrada: items({ nuevas: [plan.recordatorios[2].clave] }),
-    nodos: { "Qué recordar": items(plan), "Datos de la configuración": items(config) },
+    nodos: {
+      "Qué recordar": items(plan),
+      "Datos de la configuración": items(config),
+      "Filtrar los ya recordados": items({ nuevas: [plan.recordatorios[2].clave] }),
+    },
   });
   assert.deepEqual(soloJuan.map((i) => i.json.para), ["juan@ejemplo.com"]);
+  // Con las bajas: Ana se dio de baja; a Juan le llega con el link.
+  const conBajas = correr("un-mail-por-cliente.js", {
+    nodos: {
+      "Qué recordar": items(plan),
+      "Datos de la configuración": items(config),
+      "Filtrar los ya recordados": items({ nuevas: plan.recordatorios.map((r) => r.clave) }),
+      "Pedir las bajas": items({ ok: true, bajas: ["ana@ejemplo.com"], links: { "juan@ejemplo.com": "https://app/baja/j" } }),
+    },
+  }).map((i) => i.json);
+  assert.deepEqual(conBajas.map((m) => m.para), ["juan@ejemplo.com"]);
+  assert.match(conBajas[0].texto, /darte de baja acá:\nhttps:\/\/app\/baja\/j$/);
 });
 
 prueba("resultado y detalle: claves solo de lo que salió", () => {

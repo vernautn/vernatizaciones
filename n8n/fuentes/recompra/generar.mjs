@@ -10,7 +10,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  a, alWeb, armador, cred, enCadena, escribirPlantilla, mail, nodoEjecutarAhora, nodoHistorial, nodosPlanilla, reintentar,
+  a, alWeb, armador, cred, enCadena, escribirPlantilla, mail, nodoEjecutarAhora, nodoHistorial, nodoPedirBajas, nodosPlanilla, reintentar,
   salidas,
 } from "../comun.mjs";
 
@@ -52,6 +52,8 @@ nodos.push(
   nodo("Filtrar los ya recordados", "n8n-nodes-base.httpRequest", 4.2, 1680,
     alWeb("%%motor.nuevosUrl%%", { automatizacion_id: "%%automatizacion.id%%", claves: "={{ $('Qué recordar').first().json.ids }}" }),
     { ...reintentar, y: 0 }),
+  // Mails promocionales: el link de baja de cada uno y sin los que se dieron de baja.
+  nodoPedirBajas(nodo, 1800, "$('Qué recordar').first().json.recordatorios.map((r) => r.mail)", { y: -150 }),
   codigoNodo("Un mail por cliente", 1920, "un-mail-por-cliente.js", false, { y: 0 }),
   nodo("Mandar los recordatorios", "n8n-nodes-base.gmail", 2.1, 2160,
     mail("={{ $json.para }}", "={{ $json.asunto }}", "={{ $json.texto }}"),
@@ -71,7 +73,7 @@ enCadena(connections, [
   "¿Hay a quién recordarle?",
 ]);
 enCadena(connections, [
-  "Filtrar los ya recordados", "Un mail por cliente", "Mandar los recordatorios", "Resultado de los envíos", "Armar el detalle",
+  "Filtrar los ya recordados", "Pedir las bajas", "Un mail por cliente", "Mandar los recordatorios", "Resultado de los envíos", "Armar el detalle",
   "Registrar en el historial",
 ]);
 Object.assign(connections, {

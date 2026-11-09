@@ -372,6 +372,46 @@
     },
     {
       "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000013",
+      "name": "Pedir las bajas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2520,
+        -350
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.suscripcionesUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "mails",
+              "value": "={{ ($('Los nuevos').first().json.mails.map((m) => m.para)).join(',') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000014",
       "name": "Un mail por cliente",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -380,11 +420,45 @@
         -200
       ],
       "parameters": {
-        "jsCode": "// Un item por mail de seguimiento (los arma «Los nuevos»).\nreturn $('Los nuevos')\n  .first()\n  .json.mails.map((m) => ({ json: m }));"
+        "jsCode": "// --- Baja de los mails promocionales (n8n/fuentes/ayudas/bajas.js) ---\n// Antes de mandar, «Pedir las bajas» le pregunta a la web (/api/n8n/suscripciones)\n// el link de baja de cada destinatario y quiénes ya se dieron de baja.\nconst SUSCRIPCIONES = $('Pedir las bajas').isExecuted ? $('Pedir las bajas').first().json : null;\nconst LINEA_BAJA = 'Si no querés recibir más mails como este, podés darte de baja acá:';\n\n/** El mail con el link de baja al final, o null si esa persona se dio de baja. Sin «Pedir las bajas», tal cual. */\nfunction conBaja(m) {\n  if (!SUSCRIPCIONES) return m;\n  const mail = String(m.para ?? '').trim().toLowerCase();\n  if ((SUSCRIPCIONES.bajas ?? []).includes(mail)) return null;\n  const link = SUSCRIPCIONES.links?.[mail];\n  return link ? { ...m, texto: `${String(m.texto ?? '').trimEnd()}\\n\\n—\\n${LINEA_BAJA}\\n${link}` } : m;\n}\n// --- Fin de las bajas ---\n// Un item por mail de seguimiento (los arma «Los nuevos»), sin los que se\n// dieron de baja y con el link de baja al final. Si no queda ninguno, un item\n// «nada» (el IF lo saltea y se sigue con las tareas y el Historial).\nconst mails = $('Los nuevos').first().json.mails.map(conBaja).filter(Boolean);\nreturn mails.length ? mails.map((json) => ({ json })) : [{ json: { nada: true } }];"
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000014",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000015",
+      "name": "¿Quedan mails?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2760,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b5d8f2c7-3a1e-4f9b-8c6d-000000000015",
+              "leftValue": "={{ !$json.nada }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000016",
       "name": "Mandar los mails",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -415,7 +489,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000015",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000017",
       "name": "Qué anotar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -428,7 +502,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000016",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000018",
       "name": "¿Anotar tareas?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -446,7 +520,7 @@
           },
           "conditions": [
             {
-              "id": "b5d8f2c7-3a1e-4f9b-8c6d-000000000016",
+              "id": "b5d8f2c7-3a1e-4f9b-8c6d-000000000018",
               "leftValue": "={{ Boolean($('Datos de la configuración').first().json.pendientes) && $('Qué anotar').first().json.tareas.length > 0 }}",
               "rightValue": "",
               "operator": {
@@ -462,7 +536,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000017",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000019",
       "name": "Leer la planilla de pendientes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -498,7 +572,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000018",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000020",
       "name": "Elegir la pestaña de pendientes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -512,7 +586,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000019",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000021",
       "name": "Leer los títulos de pendientes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -539,7 +613,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000020",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000022",
       "name": "Armar las tareas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -552,7 +626,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000021",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000023",
       "name": "Anotar en pendientes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -595,7 +669,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000022",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000024",
       "name": "Las tareas fallaron",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -608,7 +682,7 @@
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000023",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000025",
       "name": "Armar el detalle",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -617,11 +691,11 @@
         100
       ],
       "parameters": {
-        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para anotar tareas (n8n/fuentes/ayudas/tareas.js; va después de «planillas») ---\n// La planilla de pendientes es la misma que lee el Resumen diario.\nconst MODELO_PENDIENTES = ['Fecha', 'Detalle', 'Vence', 'Estado'];\nconst ALIAS_PENDIENTES = {\n  fecha: ['fecha', 'dia', 'creada', 'fecha de carga'],\n  detalle: ['detalle', 'descripcion', 'tarea', 'pendiente', 'concepto'],\n  vence: ['vence', 'vencimiento', 'fecha limite', 'para cuando'],\n  estado: ['estado'],\n};\n\n/**\n * Las tareas se cargan «como si las escribiera el usuario» (así las fechas son\n * fechas): un texto que empiece con =, +, - o @ se tomaría como fórmula, y el\n * apóstrofo adelante lo deja como texto.\n */\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\n\n/**\n * Las filas para la planilla de pendientes, siguiendo los títulos de sus\n * columnas. tareas: [{ detalle, vence }] (vence: AAAA-MM-DD). Si la planilla\n * está vacía, primero los títulos del modelo (solo si conTitulos).\n */\nfunction filasDeTareas(encabezados, tareas, conTitulos = true) {\n  const vacia = !encabezados || encabezados.length === 0;\n  const col = columnas(encabezados, ALIAS_PENDIENTES);\n  // Si los títulos no se parecen a ninguno conocido, se carga en el orden del modelo.\n  const titulos = vacia || Object.keys(col).length < 2 ? MODELO_PENDIENTES : encabezados;\n  const claveDe = (titulo) => Object.keys(ALIAS_PENDIENTES).find((c) => ALIAS_PENDIENTES[c].includes(normalizar(titulo)));\n  const filas = tareas.map((t) => {\n    const valores = {\n      fecha: hoyISO(),\n      detalle: texto(t.detalle).replace(/\\s+/g, ' ').slice(0, 400),\n      vence: t.vence || hoyISO(),\n      estado: 'Pendiente',\n    };\n    return titulos.map((titulo) => sinFormula(valores[claveDe(titulo)] ?? ''));\n  });\n  return vacia && conTitulos ? [MODELO_PENDIENTES, ...filas] : filas;\n}\n\n/** Cómo terminaron las tareas (nodos de nodosTareas en comun.mjs): cuántas se anotaron y si fallaron. */\nfunction estadoTareas() {\n  const fallaron = $('Las tareas fallaron').isExecuted;\n  const anotadas = !fallaron && $('Anotar en pendientes').isExecuted ? $('Qué anotar').first().json.tareas.length : 0;\n  return { anotadas, fallaron };\n}\n\n/** La frase para el Historial. */\nfunction fraseTareas({ anotadas, fallaron }) {\n  if (fallaron) {\n    return ' No pudimos anotar la tarea en tu planilla de pendientes: revisá que el link esté bien, que tenga una pestaña «Pendientes» y que la cuenta de Google conectada pueda editarla.';\n  }\n  if (anotadas) return anotadas === 1 ? ' Tarea anotada en tu planilla de pendientes.' : ` ${anotadas} tareas anotadas en tu planilla de pendientes.`;\n  return '';\n}\n// --- Fin de las ayudas de tareas ---\n// Lo que se anota en el Historial. Las claves de los avisados quedan como\n// vistas: no se vuelven a avisar (aunque falle el mail a alguno de ellos).\nconst plan = $('A quiénes seguir').first().json;\nconst r = $('Los nuevos').isExecuted ? $('Los nuevos').first().json : null;\nconst nuevos = r?.nuevos ?? [];\nconst enviados = [];\nconst fallidos = [];\nif ($('Mandar los mails').isExecuted) {\n  $('Mandar los mails')\n    .all()\n    .forEach((item, i) => (item.json.error ? fallidos : enviados).push(r.mails[i].nombre));\n}\nconst lista = (personas) => personas.slice(0, 10).join(', ') + (personas.length > 10 ? ` y ${personas.length - 10} más` : '');\nconst tareas = estadoTareas();\n\nlet detalle;\nif (!nuevos.length) {\n  detalle = `Revisamos ${plural(plan.contactos, 'contacto', 'contactos')}: hoy no hay nadie nuevo que haya consultado hace ${plural(plan.dias, 'día', 'días')} o más sin comprar.`;\n} else {\n  detalle = `Consultaron y todavía no compraron: ${lista(nuevos.map((c) => c.nombre || c.mail))}. Te mandamos la lista.`;\n  if (enviados.length) detalle += ` Les escribimos a ${lista(enviados)}.`;\n  if (fallidos.length) detalle += ` No pudimos escribirle a ${lista(fallidos)}.`;\n  detalle += fraseTareas(tareas);\n}\n\nreturn [\n  {\n    json: { resultado: fallidos.length || tareas.fallaron ? 'error' : 'ok', detalle: detalle.slice(0, 1900), claves: r?.claves ?? '' },\n  },\n];"
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para anotar tareas (n8n/fuentes/ayudas/tareas.js; va después de «planillas») ---\n// La planilla de pendientes es la misma que lee el Resumen diario.\nconst MODELO_PENDIENTES = ['Fecha', 'Detalle', 'Vence', 'Estado'];\nconst ALIAS_PENDIENTES = {\n  fecha: ['fecha', 'dia', 'creada', 'fecha de carga'],\n  detalle: ['detalle', 'descripcion', 'tarea', 'pendiente', 'concepto'],\n  vence: ['vence', 'vencimiento', 'fecha limite', 'para cuando'],\n  estado: ['estado'],\n};\n\n/**\n * Las tareas se cargan «como si las escribiera el usuario» (así las fechas son\n * fechas): un texto que empiece con =, +, - o @ se tomaría como fórmula, y el\n * apóstrofo adelante lo deja como texto.\n */\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\n\n/**\n * Las filas para la planilla de pendientes, siguiendo los títulos de sus\n * columnas. tareas: [{ detalle, vence }] (vence: AAAA-MM-DD). Si la planilla\n * está vacía, primero los títulos del modelo (solo si conTitulos).\n */\nfunction filasDeTareas(encabezados, tareas, conTitulos = true) {\n  const vacia = !encabezados || encabezados.length === 0;\n  const col = columnas(encabezados, ALIAS_PENDIENTES);\n  // Si los títulos no se parecen a ninguno conocido, se carga en el orden del modelo.\n  const titulos = vacia || Object.keys(col).length < 2 ? MODELO_PENDIENTES : encabezados;\n  const claveDe = (titulo) => Object.keys(ALIAS_PENDIENTES).find((c) => ALIAS_PENDIENTES[c].includes(normalizar(titulo)));\n  const filas = tareas.map((t) => {\n    const valores = {\n      fecha: hoyISO(),\n      detalle: texto(t.detalle).replace(/\\s+/g, ' ').slice(0, 400),\n      vence: t.vence || hoyISO(),\n      estado: 'Pendiente',\n    };\n    return titulos.map((titulo) => sinFormula(valores[claveDe(titulo)] ?? ''));\n  });\n  return vacia && conTitulos ? [MODELO_PENDIENTES, ...filas] : filas;\n}\n\n/** Cómo terminaron las tareas (nodos de nodosTareas en comun.mjs): cuántas se anotaron y si fallaron. */\nfunction estadoTareas() {\n  const fallaron = $('Las tareas fallaron').isExecuted;\n  const anotadas = !fallaron && $('Anotar en pendientes').isExecuted ? $('Qué anotar').first().json.tareas.length : 0;\n  return { anotadas, fallaron };\n}\n\n/** La frase para el Historial. */\nfunction fraseTareas({ anotadas, fallaron }) {\n  if (fallaron) {\n    return ' No pudimos anotar la tarea en tu planilla de pendientes: revisá que el link esté bien, que tenga una pestaña «Pendientes» y que la cuenta de Google conectada pueda editarla.';\n  }\n  if (anotadas) return anotadas === 1 ? ' Tarea anotada en tu planilla de pendientes.' : ` ${anotadas} tareas anotadas en tu planilla de pendientes.`;\n  return '';\n}\n// --- Fin de las ayudas de tareas ---\n// Lo que se anota en el Historial. Las claves de los avisados quedan como\n// vistas: no se vuelven a avisar (aunque falle el mail a alguno de ellos).\nconst plan = $('A quiénes seguir').first().json;\nconst r = $('Los nuevos').isExecuted ? $('Los nuevos').first().json : null;\nconst nuevos = r?.nuevos ?? [];\nconst enviados = [];\nconst fallidos = [];\nif ($('Mandar los mails').isExecuted) {\n  // En el mismo orden que «Un mail por cliente» (sin los que se dieron de baja).\n  $('Mandar los mails')\n    .all()\n    .forEach((item, i) => (item.json.error ? fallidos : enviados).push($('Un mail por cliente').all()[i].json.nombre));\n}\nconst lista = (personas) => personas.slice(0, 10).join(', ') + (personas.length > 10 ? ` y ${personas.length - 10} más` : '');\nconst tareas = estadoTareas();\n\nlet detalle;\nif (!nuevos.length) {\n  detalle = `Revisamos ${plural(plan.contactos, 'contacto', 'contactos')}: hoy no hay nadie nuevo que haya consultado hace ${plural(plan.dias, 'día', 'días')} o más sin comprar.`;\n} else {\n  detalle = `Consultaron y todavía no compraron: ${lista(nuevos.map((c) => c.nombre || c.mail))}. Te mandamos la lista.`;\n  if (enviados.length) detalle += ` Les escribimos a ${lista(enviados)}.`;\n  if (fallidos.length) detalle += ` No pudimos escribirle a ${lista(fallidos)}.`;\n  detalle += fraseTareas(tareas);\n}\n\nreturn [\n  {\n    json: { resultado: fallidos.length || tareas.fallaron ? 'error' : 'ok', detalle: detalle.slice(0, 1900), claves: r?.claves ?? '' },\n  },\n];"
       }
     },
     {
-      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000024",
+      "id": "6e2a9d41-8c3f-4b5e-a7d2-000000000026",
       "name": "Registrar en el historial",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -852,11 +926,22 @@
         ]
       ]
     },
+    "Pedir las bajas": {
+      "main": [
+        [
+          {
+            "node": "Un mail por cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Un mail por cliente": {
       "main": [
         [
           {
-            "node": "Mandar los mails",
+            "node": "¿Quedan mails?",
             "type": "main",
             "index": 0
           }
@@ -947,7 +1032,25 @@
       "main": [
         [
           {
-            "node": "Un mail por cliente",
+            "node": "Pedir las bajas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qué anotar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Quedan mails?": {
+      "main": [
+        [
+          {
+            "node": "Mandar los mails",
             "type": "main",
             "index": 0
           }

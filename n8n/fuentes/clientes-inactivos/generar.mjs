@@ -50,7 +50,8 @@ nodos.push(
       "={{ $('A quiénes escribirles').first().json.aviso.texto }}"),
     { ...reintentar, credentials: cred.gmail, y: 0 }),
 );
-const mails = nodosMailsAClientes(constructor, { x: 1920, despues: "Armar el detalle" });
+// Mails promocionales: con el link de baja y sin los que se dieron de baja.
+const mails = nodosMailsAClientes(constructor, { x: 1920, despues: "Armar el detalle", promocional: true });
 nodos.push(
   ...mails.nodos,
   codigoNodo("Armar el detalle", 3120, "armar-detalle.js"),

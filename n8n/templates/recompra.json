@@ -272,6 +272,46 @@
     },
     {
       "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000010",
+      "name": "Pedir las bajas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        -150
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.suscripcionesUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "mails",
+              "value": "={{ ($('Qué recordar').first().json.recordatorios.map((r) => r.mail)).join(',') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000011",
       "name": "Un mail por cliente",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -280,11 +320,11 @@
         0
       ],
       "parameters": {
-        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Un mail por cliente con todos los productos que le toca volver a comprar\n// (solo los que todavía no se le recordaron, según /api/n8n/nuevos). Cada\n// mail lleva las claves de sus productos, para marcarlas si sale. Si ya se\n// recordó todo, termina acá.\nconst nuevas = new Set(($input.first().json.nuevas ?? []).map(String));\nconst config = $('Datos de la configuración').first().json;\nconst lista = $('Qué recordar').first().json.recordatorios.filter((r) => nuevas.has(r.clave));\n\nconst porCliente = new Map();\nfor (const r of lista) porCliente.set(r.mail, [...(porCliente.get(r.mail) ?? []), r]);\n\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);\nconst completar = (t, valores) => String(t ?? '').replace(/\\{(\\w+)\\}/g, (m, k) => (k in valores ? valores[k] : m));\n\nreturn [...porCliente.values()].map((rs) => {\n  const nombre = (rs[0].cliente || '').split(/\\s+/)[0] || '';\n  const valores = { cliente: nombre, producto: enumerar(rs.map((r) => r.producto)), empresa: config.empresa ?? '' };\n  return {\n    json: {\n      para: rs[0].mail,\n      nombre: rs[0].cliente || rs[0].mail,\n      asunto: completar(config.asunto, valores),\n      texto: completar(config.texto, valores).replace(/Hola\\s*:/, 'Hola:').replace(/Hola ,/, 'Hola,'),\n      claves: rs.map((r) => r.clave),\n      productos: rs.map((r) => r.producto),\n    },\n  };\n});"
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Baja de los mails promocionales (n8n/fuentes/ayudas/bajas.js) ---\n// Antes de mandar, «Pedir las bajas» le pregunta a la web (/api/n8n/suscripciones)\n// el link de baja de cada destinatario y quiénes ya se dieron de baja.\nconst SUSCRIPCIONES = $('Pedir las bajas').isExecuted ? $('Pedir las bajas').first().json : null;\nconst LINEA_BAJA = 'Si no querés recibir más mails como este, podés darte de baja acá:';\n\n/** El mail con el link de baja al final, o null si esa persona se dio de baja. Sin «Pedir las bajas», tal cual. */\nfunction conBaja(m) {\n  if (!SUSCRIPCIONES) return m;\n  const mail = String(m.para ?? '').trim().toLowerCase();\n  if ((SUSCRIPCIONES.bajas ?? []).includes(mail)) return null;\n  const link = SUSCRIPCIONES.links?.[mail];\n  return link ? { ...m, texto: `${String(m.texto ?? '').trimEnd()}\\n\\n—\\n${LINEA_BAJA}\\n${link}` } : m;\n}\n// --- Fin de las bajas ---\n// Un mail por cliente con todos los productos que le toca volver a comprar\n// (solo los que todavía no se le recordaron, según /api/n8n/nuevos). Cada\n// mail lleva las claves de sus productos, para marcarlas si sale. Si ya se\n// recordó todo (o los que quedan se dieron de baja), termina acá. Al final,\n// el link de baja.\nconst nuevas = new Set(($('Filtrar los ya recordados').first().json.nuevas ?? []).map(String));\nconst config = $('Datos de la configuración').first().json;\nconst lista = $('Qué recordar').first().json.recordatorios.filter((r) => nuevas.has(r.clave));\n\nconst porCliente = new Map();\nfor (const r of lista) porCliente.set(r.mail, [...(porCliente.get(r.mail) ?? []), r]);\n\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);\nconst completar = (t, valores) => String(t ?? '').replace(/\\{(\\w+)\\}/g, (m, k) => (k in valores ? valores[k] : m));\n\nreturn [...porCliente.values()]\n  .map((rs) => {\n  const nombre = (rs[0].cliente || '').split(/\\s+/)[0] || '';\n  const valores = { cliente: nombre, producto: enumerar(rs.map((r) => r.producto)), empresa: config.empresa ?? '' };\n  return {\n    json: {\n      para: rs[0].mail,\n      nombre: rs[0].cliente || rs[0].mail,\n      asunto: completar(config.asunto, valores),\n      texto: completar(config.texto, valores).replace(/Hola\\s*:/, 'Hola:').replace(/Hola ,/, 'Hola,'),\n      claves: rs.map((r) => r.clave),\n      productos: rs.map((r) => r.producto),\n    },\n  };\n  })\n  .map((i) => conBaja(i.json))\n  .filter(Boolean)\n  .map((json) => ({ json }));"
       }
     },
     {
-      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000011",
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000012",
       "name": "Mandar los recordatorios",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -315,7 +355,7 @@
       }
     },
     {
-      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000012",
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000013",
       "name": "Resultado de los envíos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -328,7 +368,7 @@
       }
     },
     {
-      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000013",
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000014",
       "name": "Armar el detalle",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -341,7 +381,7 @@
       }
     },
     {
-      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000014",
+      "id": "3e8f2a61-9b4c-4d7e-a5f3-000000000015",
       "name": "Registrar en el historial",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -472,6 +512,17 @@
       ]
     },
     "Filtrar los ya recordados": {
+      "main": [
+        [
+          {
+            "node": "Pedir las bajas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir las bajas": {
       "main": [
         [
           {

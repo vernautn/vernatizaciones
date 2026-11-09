@@ -35,4 +35,6 @@ generarMailsAClientes({
   pedirLinks: true,
   // La misma planilla que el Recordatorio y la Reserva de turnos.
   pestania: "../recordatorio-turnos/elegir-pestania.js",
+  // Mails promocionales: con el link de baja y sin los que se dieron de baja.
+  promocional: true,
 });
