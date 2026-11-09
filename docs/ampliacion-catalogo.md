@@ -131,21 +131,23 @@ Cerrado en la Versión 6.4 (detalle abajo, en «Módulo 4»).
 
 ### Atención al cliente y turnos (módulo 5)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 52 | Bandeja de entrada unificada | Incompleta / Validación externa | Los mensajes de WhatsApp e Instagram ya se guardan. Falta verlos en el panel; con cuentas reales falta Meta. |
-| 53 | Clasificación de consultas | Incompleta | En el formulario (Seguimiento con IA). Falta en los mensajes. |
-| 54 | Respuestas con información actualizada | Incompleta / Validación externa | Las Respuestas con IA usan la información cargada en la configuración. Falta leerla de una planilla; falta Meta. |
-| 55 | Derivación a un humano | Validación externa | Implementada y probada con mensajes simulados. |
-| 56 | Clientes insatisfechos | Incompleta | Seguimiento con IA detecta reclamos urgentes. Falta en mensajes. |
-| 57 | Tiempos de respuesta | Pendiente | Los mensajes tienen fecha; falta medir. |
-| 58 | Reclamos abiertos | Pendiente | |
-| 59 | Confirmación de turnos | Funcional | Reserva de turnos confirma por mail. |
-| 60 | Reprogramación de turnos | Pendiente | Link para cambiar o cancelar desde la confirmación. |
-| 61 | Lista de espera | Pendiente | |
-| 62 | Prevención de ausencias | Incompleta | Recordatorio de turnos. Falta pedir confirmación. |
-| 63 | Seguimiento posterior al servicio | Incompleta | Pedido de reseña (después de una venta). Falta después de un turno. |
-| 64 | Servicios periódicos | Pendiente | |
+Cerrado en la Versión 6.5 (detalle abajo, en «Módulo 5»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.5 | Qué hay |
+|---|---|---|---|---|
+| 52 | Bandeja de entrada unificada | Incompleta / Validación externa | **Funcional** (con integración real) · **Validación externa** con cuentas de Meta | Pantalla «Mensajes» del panel: las conversaciones de WhatsApp e Instagram, lo que respondió la IA, las que esperan a una persona y «marcar como atendida». Probada con la base, Gemini y Google reales y mensajes de prueba; falta Meta para mensajes reales. Responder desde el panel queda para cuando esté Meta (no se puede probar el envío). |
+| 53 | Clasificación de consultas | Incompleta | **Funcional** (con integración real) | Cada mensaje queda clasificado en la base (presupuesto, pedido, turno, reclamo, consulta u otra), también si no se le pudo responder; se ve en la bandeja. |
+| 54 | Respuestas con información actualizada | Incompleta / Validación externa | **Funcional** (con integración real) · **Validación externa** para el envío | Planilla opcional «con información al día» (precios, stock, horarios) que la IA lee en cada mensaje; si falla, responde con lo de la configuración y el Historial lo dice. Probada con Gemini y Google reales: respondió precio y stock de la planilla. |
+| 55 | Derivación a un humano | Validación externa | **Funcional** (con integración real) · **Validación externa** para el envío | Además del mail, la conversación queda «esperando a una persona» en la bandeja hasta que alguien la marca atendida. |
+| 56 | Clientes insatisfechos | Incompleta | **Funcional** (con integración real) | La IA marca al cliente disconforme: siempre se deriva, el mail dice «está disconforme», la tarea lo anota y la bandeja lo filtra. Probada con Gemini real (reclamo de una mesa rayada). |
+| 57 | Tiempos de respuesta | Pendiente | **Funcional** (de punta a punta en el panel) | En la bandeja: lo que tarda la IA en responder y lo que tarda la empresa en atender lo que esperaba a una persona (medianas de 30 días), y la que más espera. |
+| 58 | Reclamos abiertos | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Reclamos de clientes»: planilla con N° y estado; suma sola los reclamos de WhatsApp e Instagram y los del formulario; aviso al cliente en cada paso y resumen diario de abiertos y fuera de plazo. |
+| 59 | Confirmación de turnos | Funcional | **Funcional** (de punta a punta) | La confirmación de Reserva de turnos ahora lleva el link del turno. |
+| 60 | Reprogramación de turnos | Pendiente | **Funcional** (de punta a punta) | Página `/turno/<token>` (link firmado con el mail del cliente): cambiar el día o la hora (planilla, Google Calendar y mails) o cancelar. |
+| 61 | Lista de espera | Pendiente | **Funcional** (de punta a punta) | En la página de reservas: «Anotarme en la lista de espera» para un día; si alguien cancela un turno de ese día desde su link, les avisamos (una vez por horario). |
+| 62 | Prevención de ausencias | Incompleta | **Funcional** (de punta a punta) | El recordatorio lleva el link para confirmar que viene (queda «Confirmado» en la planilla), cambiar o cancelar. |
+| 63 | Seguimiento posterior al servicio | Incompleta | **Funcional** (de punta a punta) | Recordatorio de turnos: opción de escribirle el día después a los que vinieron (no a los cancelados ni «Ausente»), con el link de la reseña. |
+| 64 | Servicios periódicos | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Servicios periódicos»: cada cuántos días vuelve cada servicio; les escribe a los que les toca, con el link de la página de reservas. |
 
 ### Marketing y adquisición de clientes (módulo 6)
 
@@ -400,4 +402,44 @@ Arreglo: la web arma cada nodo HTTP de cualquier plantilla con «Response Format
 
 - **Etiquetas, seguimiento con el transportista e inventario multicanal (#39, #40, #45)**: la cuenta de Mercado Envíos, Andreani, OCA, Correo Argentino, la tienda online o Mercado Libre.
 - **Entregas fallidas (#42)** detectadas solas: el transportista. Hoy se marcan a mano con «No entregado».
+
+## Módulo 5: Atención al cliente y turnos (Versión 6.5, 2026-11-09)
+
+### Automatizaciones incorporadas (el catálogo pasa de 36 a 38)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Reclamos de clientes | Cada 15 minutos: suma a la planilla de reclamos (con N°) los de WhatsApp e Instagram (la IA los marcó como reclamo o al cliente disconforme; varios mensajes seguidos son un reclamo) y los del formulario (Seguimiento con IA les pone «Reclamo» en «Categoría»); aviso al cliente en cada cambio de «Estado» (recibido, en revisión, resuelto o no corresponde, con la respuesta); una vez por día, los abiertos y los fuera de plazo. | De punta a punta (empresa B: el reclamo de WhatsApp de prueba y uno real del formulario, clasificado por Seguimiento con IA, entraron solos; acuse al cliente, resumen y aviso de «resuelto» con la respuesta) |
+| Servicios periódicos | Todos los días: por cliente y servicio, el último turno que pasó; si pasaron los días de ese servicio y no tiene otro reservado, un mail para reservar el próximo con el link de la página de reservas. Solo si le tocó en el último mes, una vez por turno. | De punta a punta (empresa B: un mail con el link; la segunda vuelta no repitió) |
+
+### Lo que se amplió (sin cambiar cómo se usan las que había)
+
+- **Respuestas con IA por WhatsApp e Instagram**: las dos plantillas salen del mismo armado (`n8n/fuentes/respuestas-ia-mensajes/plantilla.mjs`). Planilla opcional con información al día, detección de clientes disconformes y la clasificación de cada mensaje guardada en la base (también cuando no se le pudo responder, en un nodo aparte).
+- **Bandeja de mensajes** (`/mensajes` en el panel, con contador en la barra lateral): conversaciones, estado (espera a una persona, sin responder, al día), filtros, «Responder por WhatsApp» (wa.me) y «marcar como atendida»; tiempos de respuesta. La lógica está en `lib/mensajes/bandeja.ts` (con pruebas).
+- **Reserva de turnos**: la confirmación lleva el link del turno (`/turno/<token>`, `lib/turnos/token.ts`, firmado con el mail del cliente como los presupuestos). Desde ahí: confirmar, cambiar (revisa que el horario nuevo esté libre, mueve la fila y el evento, nueva confirmación con el link nuevo y aviso a la empresa) o cancelar (fila «Cancelado», saca el evento, avisa al cliente, a la empresa y a la lista de espera de ese día). Lista de espera en la página de reservas. Los eventos nuevos guardan el mail del cliente (`extendedProperties`); los viejos se reconocen por el mail en la descripción.
+- **Recordatorio de turnos**: el link para confirmar, cambiar o cancelar (lo firma la web en `/api/n8n/turnos`, solo si la empresa tiene Reserva de turnos con la misma planilla) y la opción de escribirle el día después.
+
+### Cómo se cuida al cliente y a la empresa
+
+- Los links de los turnos no llevan datos personales y no se pueden armar sin el secreto; si el turno cambia, el link viejo deja de andar. Límites por IP y por link. Los cambios de turnos de una empresa van de a uno (como las reservas) y n8n vuelve a revisar todo antes de anotar.
+- La lista de espera va en la misma planilla de turnos (filas sin hora con «Lista de espera»): la empresa ve quién espera y nada la cuenta como turno (horarios, recordatorios, servicios periódicos).
+- Nada se manda dos veces: cada aviso tiene su clave (reclamos, lista de espera por horario, mensaje de después, servicio periódico por último turno).
+- La IA no promete soluciones a un cliente disconforme: pide disculpas y deriva a una persona.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 18 pruebas nuevas en las plantillas (Respuestas con IA 2, Reclamos 5, Reserva de turnos 7, Recordatorio 2, Servicios periódicos 2) y 9 en `npm test` (bandeja, reclamos por mensajes y token de turnos: 32 en total). Las 38 plantillas pasan sus pruebas y regenerarlas no cambia nada. RLS (con dos pruebas nuevas de la bandeja), tipos, ESLint y `next build`.
+- **Con integraciones reales** (empresa B): Respuestas con IA con la plantilla real (sin el paso que le escribe a Meta) contra Gemini y Google: respondió con precio y stock de la planilla y detectó el reclamo; la clasificación quedó en la base. Bandeja probada en el panel. Reclamos, Reserva de turnos (confirmar, cambiar, cancelar, lista de espera), Recordatorio (con link y mensaje de después) y Servicios periódicos, de punta a punta con Google Sheets, Calendar y Gmail reales. Todo quedó en pausa en B salvo las tres de siempre.
+
+### Errores encontrados y corregidos
+
+- Reclamos: la fecha de los reclamos de WhatsApp salía en UTC (un día después de noche); «de el formulario».
+- Reserva de turnos: borrar el evento del calendario responde vacío y, leído como JSON, daba error y se reintentaba (el segundo intento decía «ya borrado»): ese nodo lee la respuesta como texto y un 410 al borrar cuenta como hecho.
+- Las páginas de turno y presupuesto usaban la hora (límites por IP) antes de marcarse dinámicas: `connection()`.
+- «(opcional)» repetido en un campo nuevo; la lista de espera ofrecía el día de hoy cuando ya no quedaban turnos.
+
+### Lo que necesita algo de afuera
+
+- **WhatsApp e Instagram reales** (etapa 7, Meta): la bandeja, la clasificación, la planilla de información y los clientes disconformes están probados con la base, Gemini y Google reales y mensajes de prueba; falta probar el envío real. Responder desde el panel se hace cuando esté Meta.
+- La lista de espera avisa cuando el turno se cancela desde el link; si la empresa lo cancela a mano en la planilla, no se entera (habría que revisar la planilla seguido).
 

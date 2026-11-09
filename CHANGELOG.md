@@ -1,5 +1,18 @@
 # Cambios
 
+## Versión 6.5 — 2026-11-09 — PC escritorio
+
+Etapa 6b, módulo 5: **Atención al cliente y turnos** (funcionalidades 52 a 64). El catálogo pasa de 36 a 38 automatizaciones.
+
+- **Bandeja de mensajes** (pantalla «Mensajes» del panel): las conversaciones de WhatsApp e Instagram, las que esperan a una persona, «marcar como atendida» y los tiempos de respuesta de la IA y de la empresa.
+- **Respuestas con IA** (WhatsApp e Instagram): planilla opcional con información al día (precios, stock, horarios) que la IA lee en cada mensaje, detección de clientes disconformes (siempre se derivan) y la clasificación de cada mensaje guardada en la base. Las dos plantillas salen del mismo armado.
+- **Reclamos de clientes** (nueva): planilla con N° y estado, que suma sola los reclamos de WhatsApp, Instagram y el formulario; aviso al cliente en cada paso y resumen diario de abiertos y fuera de plazo.
+- **Reserva de turnos**: link de cada turno en la confirmación (`/turno/<token>`) para confirmar, cambiar o cancelar (planilla, Google Calendar y mails), y lista de espera en la página de reservas (se le avisa si se cancela un turno de ese día).
+- **Recordatorio de turnos**: el link para confirmar, cambiar o cancelar, y la opción de escribirle el día después del turno con el link de la reseña.
+- **Servicios periódicos** (nueva): les escribe a los clientes a los que les toca volver, con el link de la página de reservas.
+- Probadas con Google, Gmail y Gemini reales en la empresa B (y pausadas después). WhatsApp e Instagram reales siguen esperando a Meta (etapa 7). Errores corregidos en las pruebas: fecha en UTC de los reclamos de WhatsApp, el borrado del evento del calendario que se reintentaba, la hora usada antes de tiempo en las páginas de turno y presupuesto.
+- Base: columnas nuevas en `mensajes` (clasificación y atendido) y la lista de tipos suma `reclamos` y `servicios-periodicos` (sin tocar datos).
+
 ## Versión 6.4 — 2026-11-08 — PC escritorio
 
 Etapa 6b, módulo 4: **Pedidos, logística y stock** (funcionalidades 37 a 51). El catálogo pasa de 32 a 36 automatizaciones.

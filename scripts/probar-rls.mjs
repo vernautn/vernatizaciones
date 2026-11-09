@@ -110,6 +110,15 @@ chequear("B no puede pedir devoluciones salteando al servidor", Boolean(errorDev
 const { error: errorAprobar } = await b.cliente.from("devoluciones").update({ estado: "en_curso" }).eq("empresa_id", b.empresaId);
 chequear("B no puede aprobar devoluciones salteando al servidor", Boolean(errorAprobar));
 
+// La bandeja de mensajes: cada empresa ve solo sus conversaciones y las marca atendidas por el servidor.
+const { data: mensajesDeA } = await b.cliente.from("mensajes").select("id").eq("empresa_id", a.empresaId);
+chequear("B no ve los mensajes de A", (mensajesDeA ?? []).length === 0);
+const { error: errorAtendido } = await b.cliente
+  .from("mensajes")
+  .update({ atendido_el: new Date().toISOString() })
+  .eq("empresa_id", b.empresaId);
+chequear("B no puede marcar mensajes atendidos salteando al servidor", Boolean(errorAtendido));
+
 const { data: mantenimiento } = await b.cliente.from("mantenimiento").select("*");
 chequear("B no lee las marcas del mantenimiento", (mantenimiento ?? []).length === 0);
 
