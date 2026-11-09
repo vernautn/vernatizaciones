@@ -171,4 +171,204 @@ prueba("armar el detalle: el turno y lo que hay que hacer a mano", () => {
   assert.match(mal.detalle, /Anotado en tu planilla\. No pudimos agregarlo a tu Google Calendar[\s\S]*avisale vos\. No pudimos mandarte el aviso/);
 });
 
+prueba("revisar el turno: la confirmación lleva el link del turno, y el evento, el mail del cliente", () => {
+  const conLink = correr("revisar-turno.js", {
+    entrada: items({ accion: "reservar", ocupados: [] }),
+    nodos: {
+      "Datos de la configuración": items({ ...config, texto: "Hola {cliente}: te esperamos.\n\nPara cambiarlo: {link}\n\n{empresa}" }),
+      "Pedido de reserva": items({ body: { accion: "reservar", turno: lucia, link: "https://app/turno/abc" } }),
+      "Leer los turnos": items({ values: planilla }),
+      "Elegir la pestaña": items({ hoja: "'Turnos'" }),
+    },
+  })[0].json;
+  assert.equal(conLink.confirmacion.texto, "Hola Lucía: te esperamos.\n\nPara cambiarlo: https://app/turno/abc\n\nPeluquería Rulos");
+  assert.deepEqual(conLink.evento.extendedProperties, { private: { vzMail: "lucia@ejemplo.com" } });
+  // Si el texto de la empresa no tiene {link}, va al final.
+  const alFinal = correr("revisar-turno.js", {
+    entrada: items({ accion: "reservar", ocupados: [] }),
+    nodos: {
+      "Datos de la configuración": items(config),
+      "Pedido de reserva": items({ body: { accion: "reservar", turno: lucia, link: "https://app/turno/abc" } }),
+      "Leer los turnos": items({ values: planilla }),
+      "Elegir la pestaña": items({ hoja: "'Turnos'" }),
+    },
+  })[0].json;
+  assert.match(alFinal.confirmacion.texto, /Peluquería Rulos\n\nSi necesitás cambiarlo o cancelarlo, hacelo desde acá:\nhttps:\/\/app\/turno\/abc$/);
+  // Sin link (no lo mandó la web), el renglón de {link} no queda.
+  assert.equal(
+    correr("revisar-turno.js", {
+      entrada: items({ accion: "reservar", ocupados: [] }),
+      nodos: {
+        "Datos de la configuración": items({ ...config, texto: "Hola {cliente}.\nPara cambiarlo: {link}\n{empresa}" }),
+        "Pedido de reserva": items({ body: { accion: "reservar", turno: lucia } }),
+        "Leer los turnos": items({ values: planilla }),
+        "Elegir la pestaña": items({ hoja: "'Turnos'" }),
+      },
+    })[0].json.confirmacion.texto,
+    "Hola Lucía.\nPeluquería Rulos",
+  );
+});
+
+// Desde el link del turno: un día que todavía no pasó.
+const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+const masDias = (n) => {
+  const d = new Date(`${hoy}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const FUTURO = masDias(10);
+const OTRO = masDias(11);
+const turnos = [
+  encabezados,
+  [FUTURO, "10:00", "Ana López", "Ana@Ejemplo.com", "", "Corte", "Reservado", ""],
+  [FUTURO, "10:00", "Ana López", "ana@ejemplo.com", "", "Corte", "Cancelado", ""],
+  [FUTURO, "11:00", "Juan Pérez", "juan@ejemplo.com", "", "Color", "Confirmado", ""],
+  [FUTURO, "", "Rosa Espera", "rosa@ejemplo.com", "", "Corte", "Lista de espera", "Avisarle si se libera un turno ese día"],
+  [OTRO, "", "Otra Espera", "otra@ejemplo.com", "", "", "Lista de espera", ""],
+  [masDias(-3), "09:00", "Pasado", "p@ejemplo.com", "", "", "", ""],
+];
+const eventos = {
+  items: [
+    { id: "ev1", status: "confirmed", start: { dateTime: `${FUTURO}T10:00:00-03:00` }, end: { dateTime: `${FUTURO}T10:30:00-03:00` }, extendedProperties: { private: { vzMail: "ana@ejemplo.com" } } },
+    { id: "ev2", status: "confirmed", start: { dateTime: `${FUTURO}T11:00:00-03:00` }, end: { dateTime: `${FUTURO}T11:30:00-03:00` }, description: "Cliente: Juan\nMail: juan@ejemplo.com" },
+  ],
+};
+const sobreTurno = (body, values = turnos, cal = eventos) => {
+  const ocupado = ocupar({ desde: `${FUTURO}T00:00:00-03:00`, hasta: `${OTRO}T23:59:00-03:00`, ...body }, values, cal);
+  return correr("buscar-turno.js", {
+    entrada: items(ocupado),
+    nodos: {
+      "Datos de la configuración": items(config),
+      "Pedido de reserva": items({ body }),
+      "Leer los turnos": items({ values }),
+      "Elegir la pestaña": items({ hoja: "'Turnos'" }),
+      "Leer tu calendario": items(cal),
+    },
+  })[0].json;
+};
+const celdas = (data) => Object.fromEntries(data.map((d) => [d.range, d.values[0][0]]));
+
+prueba("turno desde su link: ver (la lista de espera no cuenta como turno)", () => {
+  const r = sobreTurno({ accion: "ver", fecha: FUTURO, hora: "10:00" });
+  assert.equal(r.cambia, false);
+  assert.deepEqual(r.respuesta, {
+    ok: true,
+    turnos: [
+      { mail: "ana@ejemplo.com", cliente: "Ana López", servicio: "Corte", cancelado: false, confirmado: false },
+      { mail: "ana@ejemplo.com", cliente: "Ana López", servicio: "Corte", cancelado: true, confirmado: false },
+    ],
+  });
+  // La lista de espera no ocupa horarios.
+  assert.equal(ocupar({ accion: "horarios", desde: `${FUTURO}T00:00:00-03:00`, hasta: `${FUTURO}T23:59:00-03:00` }, turnos, {}).ocupados.length, 2);
+});
+
+prueba("turno desde su link: confirmar", () => {
+  const r = sobreTurno({ accion: "confirmar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com" });
+  assert.deepEqual([r.cambia, r.respuesta, r.calendario.metodo, r.mails.length], [true, { ok: true, estado: "confirmado" }, "", 0]);
+  assert.deepEqual(celdas(r.cuerpo.data), { "'Turnos'!G2": "Confirmado" });
+  // Ya confirmado: no se anota nada.
+  assert.deepEqual(sobreTurno({ accion: "confirmar", fecha: FUTURO, hora: "11:00", mail: "juan@ejemplo.com" }), {
+    cambia: false,
+    respuesta: { ok: true, estado: "confirmado" },
+  });
+  // No existe, ya pasó o no es su mail.
+  assert.equal(sobreTurno({ accion: "confirmar", fecha: FUTURO, hora: "10:00", mail: "otro@ejemplo.com" }).respuesta.motivo, "no-existe");
+  assert.equal(sobreTurno({ accion: "confirmar", fecha: masDias(-3), hora: "09:00", mail: "p@ejemplo.com" }).respuesta.motivo, "paso");
+});
+
+prueba("turno desde su link: cancelar (planilla, calendario, mails y lista de espera de ese día)", () => {
+  const r = sobreTurno({ accion: "cancelar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com", linkReservas: "https://app/reservar/t" });
+  assert.deepEqual(celdas(r.cuerpo.data), { "'Turnos'!G2": "Cancelado" });
+  assert.deepEqual(r.calendario, { metodo: "DELETE", url: "https://www.googleapis.com/calendar/v3/calendars/primary/events/ev1", cuerpo: {} });
+  assert.deepEqual(r.mails.map((m) => [m.tipo, m.para, m.responderA]), [
+    ["cliente", "ana@ejemplo.com", "turnos@rulos.com"],
+    ["empresa", "turnos@rulos.com", "ana@ejemplo.com"],
+    ["espera", "rosa@ejemplo.com", "turnos@rulos.com"],
+  ]);
+  assert.match(r.mails[0].texto, /quedó cancelado\.\n\nSi querés sacar otro, elegí el día y la hora acá:\nhttps:\/\/app\/reservar\/t/);
+  assert.match(r.mails[2].asunto, /^Se liberó un turno el \S+ \d\d\/\d\d a las 10:00$/);
+  assert.match(r.mails[2].texto, /^Hola Rosa:\n\nTe anotaste en la lista de espera de Peluquería Rulos/);
+  assert.equal(r.ids, r.mails[2].clave);
+  assert.match(r.detalle, /^Ana López canceló su turno del /);
+  // El evento viejo (sin la marca) se reconoce por el mail en la descripción.
+  assert.equal(sobreTurno({ accion: "cancelar", fecha: FUTURO, hora: "11:00", mail: "juan@ejemplo.com" }).calendario.url.endsWith("/ev2"), true);
+  // Un turno cancelado no se vuelve a cancelar.
+  assert.equal(sobreTurno({ accion: "cancelar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com" }, [encabezados, turnos[2]]).respuesta.motivo, "cancelado");
+});
+
+prueba("turno desde su link: cambiar de día y hora (si está libre)", () => {
+  const pedir = (nueva) =>
+    sobreTurno({ accion: "cambiar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com", nueva, link: "https://app/turno/nuevo" });
+  assert.deepEqual(pedir({ fecha: FUTURO, hora: "11:00" }).respuesta, { ok: false, motivo: "ocupado" });
+  // A otra hora del mismo día que se pisa con su propio turno: se puede (su turno no cuenta).
+  const r = pedir({ fecha: FUTURO, hora: "10:15" });
+  assert.equal(r.respuesta.ok, true);
+  const otro = pedir({ fecha: OTRO, hora: "16:00" });
+  assert.deepEqual(otro.respuesta, { ok: true, estado: "cambiado", fecha: OTRO, hora: "16:00" });
+  assert.deepEqual(celdas(otro.cuerpo.data), { "'Turnos'!A2": OTRO, "'Turnos'!B2": "16:00", "'Turnos'!G2": "Reservado" });
+  assert.equal(otro.calendario.metodo, "PATCH");
+  assert.deepEqual(otro.calendario.cuerpo.start, { dateTime: `${OTRO}T16:00:00-03:00`, timeZone: "America/Argentina/Buenos_Aires" });
+  assert.deepEqual(otro.mails.map((m) => m.tipo), ["cliente", "empresa"]);
+  assert.match(otro.mails[0].texto, /^Hola Ana: te esperamos el \S+ \d\d\/\d\d a las 16:00 \(Corte\)\. Peluquería Rulos\n\nSi necesitás cambiarlo o cancelarlo, hacelo desde acá:\nhttps:\/\/app\/turno\/nuevo$/);
+  assert.match(otro.mails[1].texto, /Antes: .* a las 10:00\nAhora: .* a las 16:00/);
+  // Sin el evento en el calendario, se crea uno nuevo.
+  const sinEvento = sobreTurno({ accion: "cambiar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com", nueva: { fecha: OTRO, hora: "16:00" } }, turnos, { items: [] });
+  assert.equal(sinEvento.calendario.metodo, "POST");
+  assert.deepEqual(sinEvento.calendario.cuerpo.extendedProperties, { private: { vzMail: "ana@ejemplo.com" } });
+});
+
+prueba("mails y detalle de un cambio: la lista de espera sin repetir, y lo que falló", () => {
+  const r = sobreTurno({ accion: "cancelar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com", linkReservas: "https://app/reservar/t" });
+  const mails = (nuevas) =>
+    correr("mails-del-cambio.js", { nodos: { "Buscar el turno": items(r), "Filtrar los ya avisados": items({ nuevas }) } }).map((i) => i.json);
+  assert.deepEqual(mails([]).map((m) => m.tipo), ["cliente", "empresa"], "Rosa ya tenía el aviso de ese horario");
+  const todos = mails([r.ids]);
+  assert.equal(todos.length, 3);
+  const detalle = correr("detalle-del-cambio.js", {
+    nodos: {
+      "Buscar el turno": items(r),
+      "Cambiar tu calendario": items({}),
+      "Mails del cambio": items(...todos),
+      "Mandar los mails del cambio": items({ id: "1" }, { error: { message: "x" } }, { id: "3" }),
+    },
+  })[0].json;
+  assert.equal(detalle.resultado, "error");
+  assert.match(detalle.detalle, /Lo sacamos de tu calendario\. Avisamos a 1 persona de la lista de espera de ese día\. No pudimos mandar 1 mail \(turnos@rulos\.com\)\.$/);
+  assert.equal(detalle.claves, r.ids);
+  // Al borrar, si el evento ya no estaba (410), está bien: no hay nada que hacer a mano.
+  const yaBorrado = correr("detalle-del-cambio.js", {
+    nodos: { "Buscar el turno": items(r), "Cambiar tu calendario": items({ error: { message: "410 - Resource has been deleted" } }) },
+  })[0].json;
+  assert.match(yaBorrado.detalle, /Lo sacamos de tu calendario\./);
+  assert.equal(yaBorrado.resultado, "ok");
+  const confirmado = sobreTurno({ accion: "confirmar", fecha: FUTURO, hora: "10:00", mail: "ana@ejemplo.com" });
+  assert.deepEqual(
+    correr("mails-del-cambio.js", { nodos: { "Buscar el turno": items(confirmado) } }).map((i) => i.json),
+    [{ nada: true }],
+  );
+  assert.deepEqual(correr("detalle-del-cambio.js", { nodos: { "Buscar el turno": items(confirmado) } })[0].json, {
+    resultado: "ok",
+    detalle: `Ana López confirmó su turno del ${confirmado.detalle.match(/del (.*) \(Corte\)/)[1]} (Corte).`,
+    claves: "",
+  });
+});
+
+prueba("lista de espera: una fila más de la planilla, sin hora y sin repetir", () => {
+  const anotar = (espera, values = turnos) =>
+    correr("preparar-espera.js", {
+      nodos: {
+        "Pedido de reserva": items({ body: { accion: "espera", espera } }),
+        "Leer los turnos": items({ values }),
+        "Elegir la pestaña": items({ hoja: "'Turnos'" }),
+      },
+    })[0].json;
+  const r = anotar({ fecha: OTRO, nombre: " Leo  Paz ", mail: "LEO@mail.com", telefono: "291 555", servicio: "Corte" });
+  assert.equal(r.yaEsta, false);
+  assert.deepEqual(r.cuerpo, { values: [[OTRO, "", "Leo Paz", "leo@mail.com", "'291 555", "Corte", "Lista de espera", "Avisarle si se libera un turno ese día"]] });
+  assert.match(r.detalle, /^Leo Paz se anotó en la lista de espera para el /);
+  assert.equal(anotar({ fecha: FUTURO, nombre: "Rosa", mail: "rosa@ejemplo.com" }).yaEsta, true);
+  assert.deepEqual(anotar({ fecha: OTRO, nombre: "Leo", mail: "leo@mail.com" }, []).cuerpo.values[0], encabezados);
+  assert.throws(() => anotar({ fecha: OTRO, nombre: "", mail: "leo@mail.com" }), /no trae/);
+});
+
 terminar();

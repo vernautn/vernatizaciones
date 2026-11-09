@@ -63,9 +63,13 @@ const evento = {
     .join('\n'),
   start: { dateTime: conZona(inicio), timeZone: ZONA },
   end: { dateTime: conZona(fin), timeZone: ZONA },
+  // Para encontrarlo si el cliente cambia o cancela el turno desde su link.
+  extendedProperties: { private: { vzMail: turno.mail.toLowerCase() } },
 };
 
 const fecha = fechaLinda(turno.fecha);
+// El link para confirmar, cambiar o cancelar el turno (lo firma la web).
+const link = texto($('Pedido de reserva').first().json.body?.link);
 const completar = (plantilla) =>
   String(plantilla ?? '')
     .replace(/\{cliente\}/g, turno.nombre.split(' ')[0])
@@ -83,7 +87,11 @@ return [
       hoja: $('Elegir la pestaña').first().json.hoja,
       cuerpo: { values: vacia ? [MODELO_TURNOS, fila] : [fila] },
       evento,
-      confirmacion: { para: turno.mail, asunto: completar(config.asunto), texto: completar(config.texto) },
+      confirmacion: {
+        para: turno.mail,
+        asunto: sinLink(completar(config.asunto)),
+        texto: conLink(completar(config.texto), link, 'Si necesitás cambiarlo o cancelarlo, hacelo desde acá:'),
+      },
     },
   },
 ];

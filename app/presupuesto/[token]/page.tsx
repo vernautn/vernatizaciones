@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { FileX2 } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
@@ -26,6 +27,8 @@ const DIEZ_MINUTOS = 10 * 60_000;
 
 async function Contenido({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Lo que sigue usa la hora (los límites por IP): la página se arma en cada pedido.
+  await connection();
   const pedido = await headers();
   const ip = pedido.get("x-forwarded-for")?.split(",")[0]?.trim() || pedido.get("x-real-ip") || "local";
 

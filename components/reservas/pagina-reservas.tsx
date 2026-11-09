@@ -5,28 +5,15 @@ import { CalendarCheck, CircleCheck, Clock, LoaderCircle, RotateCcw } from "luci
 import { Boton } from "@/components/ui/boton";
 import { AreaTexto, Campo, Entrada } from "@/components/ui/campo";
 import { Mensaje } from "@/components/ui/mensaje";
-import { cn } from "@/lib/cn";
 import type { DiaLibre } from "@/lib/reservas/horarios";
+import { ListaDeEspera } from "./lista-de-espera";
+import { conMayuscula, fechaLarga, Opcion, SelectorDias, SelectorHoras } from "./selector-horario";
 
 /*
   La página de reservas de una empresa («Reserva de turnos»). La ven sus
   clientes, no la empresa: sin la marca de la plataforma. Los horarios libres y
   la reserva pasan por /api/reservas/<token>.
 */
-
-const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-const partes = (fecha: string) => {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  return { dia: DIAS[d.getUTCDay()], numero: d.getUTCDate(), mes: MESES[d.getUTCMonth()] };
-};
-/** «jueves 5 de nov». */
-const fechaLarga = (fecha: string) => {
-  const { dia, numero, mes } = partes(fecha);
-  return `${dia} ${numero} de ${mes}`;
-};
-const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const MENSAJES: Record<string, string> = {
   ocupado: "Alguien acaba de reservar ese horario. Elegí otro, por favor.",
@@ -208,36 +195,14 @@ export function PaginaReservas({
               Probá más adelante o pedí el turno por otro medio.
             </Mensaje>
           ) : (
-            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
-              {dias.map((d) => {
-                const { dia: nombre, numero, mes } = partes(d.fecha);
-                const sinTurnos = d.horas.length === 0;
-                return (
-                  <button
-                    key={d.fecha}
-                    type="button"
-                    disabled={sinTurnos}
-                    aria-pressed={fecha === d.fecha}
-                    aria-label={`${fechaLarga(d.fecha)}${sinTurnos ? ", sin turnos" : `, ${d.horas.length} turnos libres`}`}
-                    onClick={() => {
-                      setFecha(d.fecha);
-                      setHora(null);
-                    }}
-                    className={cn(
-                      "flex w-16 shrink-0 snap-start flex-col items-center rounded-control border px-2 py-2.5 transition-colors",
-                      fecha === d.fecha
-                        ? "border-marca bg-marca text-white"
-                        : "border-borde bg-tarjeta hover:border-marca-borde hover:bg-marca-suave",
-                      sinTurnos && "cursor-not-allowed opacity-40 hover:border-borde hover:bg-tarjeta",
-                    )}
-                  >
-                    <span className="text-xs font-medium capitalize">{nombre.slice(0, 3)}</span>
-                    <span className="font-titulo text-xl font-semibold leading-tight">{numero}</span>
-                    <span className="text-xs">{mes}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SelectorDias
+              dias={dias}
+              fecha={fecha}
+              onElegir={(f) => {
+                setFecha(f);
+                setHora(null);
+              }}
+            />
           )}
         </fieldset>
 
@@ -246,13 +211,7 @@ export function PaginaReservas({
             <legend className="mb-3 text-lg font-semibold">
               Horarios del {fechaLarga(dia.fecha)}
             </legend>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {dia.horas.map((h) => (
-                <Opcion key={h} elegida={hora === h} onClick={() => setHora(h)} className="justify-center">
-                  {h}
-                </Opcion>
-              ))}
-            </div>
+            <SelectorHoras horas={dia.horas} hora={hora} onElegir={setHora} />
           </fieldset>
         )}
 
@@ -311,6 +270,9 @@ export function PaginaReservas({
           </fieldset>
         )}
       </form>
+      {dias && (
+        <ListaDeEspera token={token} empresa={empresa} dias={dias} servicio={servicio} faltaServicio={faltaServicio} sinTurnos={!hayTurnos} />
+      )}
     </Marco>
   );
 }
@@ -325,34 +287,5 @@ function Marco({ empresa, children }: { empresa: string; children: React.ReactNo
       </header>
       {children}
     </main>
-  );
-}
-
-function Opcion({
-  elegida,
-  onClick,
-  className,
-  children,
-}: {
-  elegida: boolean;
-  onClick: () => void;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={elegida}
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-11 items-center rounded-control border px-4 text-sm font-semibold transition-colors",
-        elegida
-          ? "border-marca bg-marca text-white"
-          : "border-borde bg-tarjeta text-texto hover:border-marca-borde hover:bg-marca-suave",
-        className,
-      )}
-    >
-      {children}
-    </button>
   );
 }

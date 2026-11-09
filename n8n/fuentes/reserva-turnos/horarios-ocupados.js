@@ -25,7 +25,8 @@ const sumar = (inicio, fin) => {
 for (const fila of filas.slice(1)) {
   const celda = (c) => (col[c] === undefined ? '' : fila[col[c]]);
   const fecha = fechaISO(celda('fecha'));
-  if (!fecha || CANCELADO.test(normalizar(celda('estado')))) continue;
+  // Los cancelados y la lista de espera no ocupan.
+  if (!fecha || !esTurno(celda('estado'))) continue;
   // La hora puede venir en su columna o junto con la fecha. Sin hora no se sabe qué horario ocupa.
   const hora = horaDe(col.hora === undefined ? celda('fecha') : celda('hora'));
   if (!hora) continue;
@@ -41,4 +42,5 @@ for (const evento of $input.first().json.items ?? []) {
 }
 
 ocupados.sort((a, b) => a.inicio - b.inicio);
-return [{ json: { accion: pedido.accion === 'reservar' ? 'reservar' : 'horarios', ocupados } }];
+const ACCIONES = ['horarios', 'reservar', 'ver', 'confirmar', 'cancelar', 'cambiar', 'espera'];
+return [{ json: { accion: ACCIONES.includes(pedido.accion) ? pedido.accion : 'horarios', ocupados } }];

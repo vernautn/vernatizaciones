@@ -199,7 +199,7 @@
             },
             {
               "name": "fields",
-              "value": "items(status,transparency,start,end)"
+              "value": "items(id,status,transparency,start,end,description,extendedProperties)"
             }
           ]
         },
@@ -225,7 +225,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Los horarios ocupados entre «desde» y «hasta» (los manda la web): los turnos\n// de la planilla que no están cancelados y los eventos de tu Google Calendar\n// que te marcan como ocupado. Cada uno es { inicio, fin } en milisegundos; los\n// horarios libres los calcula la web con tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst pedido = $('Pedido de reserva').first().json.body ?? {};\nconst desde = Date.parse(pedido.desde);\nconst hasta = Date.parse(pedido.hasta);\nif (!Number.isFinite(desde) || !Number.isFinite(hasta)) throw new Error('El pedido no dice «desde» y «hasta».');\nconst duracion = (Number(config.duracion) || 30) * 60000;\n\nconst filas = $('Leer los turnos').first().json.values ?? [];\nconst col = columnas(filas[0], ALIAS_TURNOS);\nif (filas.length > 1 && col.fecha === undefined) {\n  throw new Error('vz: En tu planilla de turnos falta la columna «Fecha». Fijate en la planilla modelo qué columnas lleva.');\n}\n\nconst ocupados = [];\nconst sumar = (inicio, fin) => {\n  if (Number.isFinite(inicio) && Number.isFinite(fin) && fin > desde && inicio < hasta) ocupados.push({ inicio, fin });\n};\n\nfor (const fila of filas.slice(1)) {\n  const celda = (c) => (col[c] === undefined ? '' : fila[col[c]]);\n  const fecha = fechaISO(celda('fecha'));\n  if (!fecha || CANCELADO.test(normalizar(celda('estado')))) continue;\n  // La hora puede venir en su columna o junto con la fecha. Sin hora no se sabe qué horario ocupa.\n  const hora = horaDe(col.hora === undefined ? celda('fecha') : celda('hora'));\n  if (!hora) continue;\n  const inicio = enArgentinaMs(fecha, hora);\n  sumar(inicio, inicio + duracion);\n}\n\n// Los eventos que se muestran como «disponible» (por ejemplo, los de todo el día, si no los cambiaste) no ocupan.\nconst momento = (cuando) => (cuando?.dateTime ? Date.parse(cuando.dateTime) : cuando?.date ? enArgentinaMs(cuando.date, '00:00') : NaN);\nfor (const evento of $input.first().json.items ?? []) {\n  if (evento.status === 'cancelled' || evento.transparency === 'transparent') continue;\n  sumar(momento(evento.start), momento(evento.end));\n}\n\nocupados.sort((a, b) => a.inicio - b.inicio);\nreturn [{ json: { accion: pedido.accion === 'reservar' ? 'reservar' : 'horarios', ocupados } }];"
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\n/**\n * Las filas de la lista de espera (Reserva de turnos) van en la misma planilla:\n * «Lista de espera» en «Estado», el día que quiere y sin hora. No son turnos.\n */\nconst ESPERA = /espera/;\n/** El cliente confirmó que va (desde el link del recordatorio o de la confirmación). */\nconst CONFIRMADO = /confirm/;\n/** No vino: no se le manda el mensaje de después del turno. */\nconst AUSENTE = /ausente|no vino|no asistio|falto/;\n/** Si una fila es un turno de verdad: ni cancelado ni de la lista de espera. */\nconst esTurno = (estado) => {\n  const e = normalizar(estado);\n  return !CANCELADO.test(e) && !ESPERA.test(e);\n};\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/**\n * El link del turno (confirmar, cambiar o cancelar) en un mail: donde dice\n * {link}; si el texto no lo tiene, va al final con `frase`. Sin link (la\n * empresa no tiene la página de reservas), se saca el renglón de {link}.\n */\nfunction conLink(t, link, frase) {\n  const s = String(t ?? '');\n  if (!link) return s.replace(/^.*\\{link\\}.*\\n?/gm, '').replace(/\\n{3,}/g, '\\n\\n').trim();\n  if (s.includes('{link}')) return s.replace(/\\{link\\}/g, link);\n  return `${s.trim()}\\n\\n${frase}\\n${link}`;\n}\n/** En el asunto no va el link. */\nconst sinLink = (t) => String(t ?? '').replace(/\\s*\\{link\\}/g, '');\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Los horarios ocupados entre «desde» y «hasta» (los manda la web): los turnos\n// de la planilla que no están cancelados y los eventos de tu Google Calendar\n// que te marcan como ocupado. Cada uno es { inicio, fin } en milisegundos; los\n// horarios libres los calcula la web con tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst pedido = $('Pedido de reserva').first().json.body ?? {};\nconst desde = Date.parse(pedido.desde);\nconst hasta = Date.parse(pedido.hasta);\nif (!Number.isFinite(desde) || !Number.isFinite(hasta)) throw new Error('El pedido no dice «desde» y «hasta».');\nconst duracion = (Number(config.duracion) || 30) * 60000;\n\nconst filas = $('Leer los turnos').first().json.values ?? [];\nconst col = columnas(filas[0], ALIAS_TURNOS);\nif (filas.length > 1 && col.fecha === undefined) {\n  throw new Error('vz: En tu planilla de turnos falta la columna «Fecha». Fijate en la planilla modelo qué columnas lleva.');\n}\n\nconst ocupados = [];\nconst sumar = (inicio, fin) => {\n  if (Number.isFinite(inicio) && Number.isFinite(fin) && fin > desde && inicio < hasta) ocupados.push({ inicio, fin });\n};\n\nfor (const fila of filas.slice(1)) {\n  const celda = (c) => (col[c] === undefined ? '' : fila[col[c]]);\n  const fecha = fechaISO(celda('fecha'));\n  // Los cancelados y la lista de espera no ocupan.\n  if (!fecha || !esTurno(celda('estado'))) continue;\n  // La hora puede venir en su columna o junto con la fecha. Sin hora no se sabe qué horario ocupa.\n  const hora = horaDe(col.hora === undefined ? celda('fecha') : celda('hora'));\n  if (!hora) continue;\n  const inicio = enArgentinaMs(fecha, hora);\n  sumar(inicio, inicio + duracion);\n}\n\n// Los eventos que se muestran como «disponible» (por ejemplo, los de todo el día, si no los cambiaste) no ocupan.\nconst momento = (cuando) => (cuando?.dateTime ? Date.parse(cuando.dateTime) : cuando?.date ? enArgentinaMs(cuando.date, '00:00') : NaN);\nfor (const evento of $input.first().json.items ?? []) {\n  if (evento.status === 'cancelled' || evento.transparency === 'transparent') continue;\n  sumar(momento(evento.start), momento(evento.end));\n}\n\nocupados.sort((a, b) => a.inicio - b.inicio);\nconst ACCIONES = ['horarios', 'reservar', 'ver', 'confirmar', 'cancelar', 'cambiar', 'espera'];\nreturn [{ json: { accion: ACCIONES.includes(pedido.accion) ? pedido.accion : 'horarios', ocupados } }];"
       }
     },
     {
@@ -287,7 +287,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Una reserva: si el horario sigue libre (entre que el cliente lo vio y que\n// confirmó, otro lo pudo haber tomado) y, si lo está, todo lo que hace falta\n// para anotarlo: la fila de la planilla, el evento del calendario y la\n// confirmación para el cliente. La web ya revisó los datos y que el horario\n// esté dentro de tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst t = $('Pedido de reserva').first().json.body?.turno ?? {};\nconst una = (v, max) => texto(v).replace(/\\s+/g, ' ').slice(0, max);\nconst turno = {\n  fecha: texto(t.fecha),\n  hora: texto(t.hora),\n  servicio: una(t.servicio, 120),\n  nombre: una(t.nombre, 120),\n  mail: texto(t.mail),\n  telefono: una(t.telefono, 40),\n  comentario: una(t.comentario, 500),\n};\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(turno.fecha) || !/^\\d{2}:\\d{2}$/.test(turno.hora) || !turno.nombre || !mailValido(turno.mail)) {\n  throw new Error('El pedido de reserva no trae fecha, hora, nombre y mail.');\n}\n\nconst inicio = enArgentinaMs(turno.fecha, turno.hora);\nconst fin = inicio + (Number(config.duracion) || 30) * 60000;\nif ($input.first().json.ocupados.some((o) => o.inicio < fin && inicio < o.fin)) return [{ json: { libre: false } }];\n\n/**\n * Se carga «como si lo escribiera el usuario» (así la fecha y la hora quedan\n * como fecha y hora): un texto que empiece con =, +, - o @ se tomaría como\n * fórmula, y el apóstrofo adelante lo deja como texto.\n */\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\n\n// La fila, siguiendo los títulos de la planilla. Si está vacía, primero los títulos del modelo.\nconst encabezados = ($('Leer los turnos').first().json.values?.[0] ?? []).map(texto);\nconst vacia = encabezados.every((e) => !e);\nconst titulos = vacia || encabezados.filter((e) => claveTurno(e)).length < 2 ? MODELO_TURNOS : encabezados;\nconst valores = {\n  fecha: turno.fecha,\n  hora: turno.hora,\n  cliente: turno.nombre,\n  mail: turno.mail,\n  // Con apóstrofo, para que el teléfono quede como texto y no como número.\n  telefono: turno.telefono ? `'${turno.telefono}` : '',\n  servicio: turno.servicio,\n  estado: 'Reservado',\n  comentario: turno.comentario,\n};\nconst fila = titulos.map((titulo) => sinFormula(valores[claveTurno(titulo)] ?? ''));\n\nconst conZona = (ms) => `${new Date(ms - 3 * 3600000).toISOString().slice(0, 19)}-03:00`;\nconst evento = {\n  summary: `${turno.servicio || 'Turno'}: ${turno.nombre}`,\n  description: [\n    'Reservado desde tu página de reservas.',\n    `Cliente: ${turno.nombre}`,\n    `Mail: ${turno.mail}`,\n    turno.telefono && `Teléfono: ${turno.telefono}`,\n    turno.comentario && `Comentario: ${turno.comentario}`,\n  ]\n    .filter(Boolean)\n    .join('\\n'),\n  start: { dateTime: conZona(inicio), timeZone: ZONA },\n  end: { dateTime: conZona(fin), timeZone: ZONA },\n};\n\nconst fecha = fechaLinda(turno.fecha);\nconst completar = (plantilla) =>\n  String(plantilla ?? '')\n    .replace(/\\{cliente\\}/g, turno.nombre.split(' ')[0])\n    .replace(/\\{fecha\\}/g, fecha)\n    .replace(/\\{hora\\}/g, turno.hora)\n    .replace(/\\{servicio\\}/g, turno.servicio || 'tu turno')\n    .replace(/\\{empresa\\}/g, config.empresa ?? '');\n\nreturn [\n  {\n    json: {\n      libre: true,\n      turno,\n      fecha,\n      hoja: $('Elegir la pestaña').first().json.hoja,\n      cuerpo: { values: vacia ? [MODELO_TURNOS, fila] : [fila] },\n      evento,\n      confirmacion: { para: turno.mail, asunto: completar(config.asunto), texto: completar(config.texto) },\n    },\n  },\n];"
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\n/**\n * Las filas de la lista de espera (Reserva de turnos) van en la misma planilla:\n * «Lista de espera» en «Estado», el día que quiere y sin hora. No son turnos.\n */\nconst ESPERA = /espera/;\n/** El cliente confirmó que va (desde el link del recordatorio o de la confirmación). */\nconst CONFIRMADO = /confirm/;\n/** No vino: no se le manda el mensaje de después del turno. */\nconst AUSENTE = /ausente|no vino|no asistio|falto/;\n/** Si una fila es un turno de verdad: ni cancelado ni de la lista de espera. */\nconst esTurno = (estado) => {\n  const e = normalizar(estado);\n  return !CANCELADO.test(e) && !ESPERA.test(e);\n};\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/**\n * El link del turno (confirmar, cambiar o cancelar) en un mail: donde dice\n * {link}; si el texto no lo tiene, va al final con `frase`. Sin link (la\n * empresa no tiene la página de reservas), se saca el renglón de {link}.\n */\nfunction conLink(t, link, frase) {\n  const s = String(t ?? '');\n  if (!link) return s.replace(/^.*\\{link\\}.*\\n?/gm, '').replace(/\\n{3,}/g, '\\n\\n').trim();\n  if (s.includes('{link}')) return s.replace(/\\{link\\}/g, link);\n  return `${s.trim()}\\n\\n${frase}\\n${link}`;\n}\n/** En el asunto no va el link. */\nconst sinLink = (t) => String(t ?? '').replace(/\\s*\\{link\\}/g, '');\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Una reserva: si el horario sigue libre (entre que el cliente lo vio y que\n// confirmó, otro lo pudo haber tomado) y, si lo está, todo lo que hace falta\n// para anotarlo: la fila de la planilla, el evento del calendario y la\n// confirmación para el cliente. La web ya revisó los datos y que el horario\n// esté dentro de tu horario de atención.\nconst config = $('Datos de la configuración').first().json;\nconst t = $('Pedido de reserva').first().json.body?.turno ?? {};\nconst una = (v, max) => texto(v).replace(/\\s+/g, ' ').slice(0, max);\nconst turno = {\n  fecha: texto(t.fecha),\n  hora: texto(t.hora),\n  servicio: una(t.servicio, 120),\n  nombre: una(t.nombre, 120),\n  mail: texto(t.mail),\n  telefono: una(t.telefono, 40),\n  comentario: una(t.comentario, 500),\n};\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(turno.fecha) || !/^\\d{2}:\\d{2}$/.test(turno.hora) || !turno.nombre || !mailValido(turno.mail)) {\n  throw new Error('El pedido de reserva no trae fecha, hora, nombre y mail.');\n}\n\nconst inicio = enArgentinaMs(turno.fecha, turno.hora);\nconst fin = inicio + (Number(config.duracion) || 30) * 60000;\nif ($input.first().json.ocupados.some((o) => o.inicio < fin && inicio < o.fin)) return [{ json: { libre: false } }];\n\n/**\n * Se carga «como si lo escribiera el usuario» (así la fecha y la hora quedan\n * como fecha y hora): un texto que empiece con =, +, - o @ se tomaría como\n * fórmula, y el apóstrofo adelante lo deja como texto.\n */\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\n\n// La fila, siguiendo los títulos de la planilla. Si está vacía, primero los títulos del modelo.\nconst encabezados = ($('Leer los turnos').first().json.values?.[0] ?? []).map(texto);\nconst vacia = encabezados.every((e) => !e);\nconst titulos = vacia || encabezados.filter((e) => claveTurno(e)).length < 2 ? MODELO_TURNOS : encabezados;\nconst valores = {\n  fecha: turno.fecha,\n  hora: turno.hora,\n  cliente: turno.nombre,\n  mail: turno.mail,\n  // Con apóstrofo, para que el teléfono quede como texto y no como número.\n  telefono: turno.telefono ? `'${turno.telefono}` : '',\n  servicio: turno.servicio,\n  estado: 'Reservado',\n  comentario: turno.comentario,\n};\nconst fila = titulos.map((titulo) => sinFormula(valores[claveTurno(titulo)] ?? ''));\n\nconst conZona = (ms) => `${new Date(ms - 3 * 3600000).toISOString().slice(0, 19)}-03:00`;\nconst evento = {\n  summary: `${turno.servicio || 'Turno'}: ${turno.nombre}`,\n  description: [\n    'Reservado desde tu página de reservas.',\n    `Cliente: ${turno.nombre}`,\n    `Mail: ${turno.mail}`,\n    turno.telefono && `Teléfono: ${turno.telefono}`,\n    turno.comentario && `Comentario: ${turno.comentario}`,\n  ]\n    .filter(Boolean)\n    .join('\\n'),\n  start: { dateTime: conZona(inicio), timeZone: ZONA },\n  end: { dateTime: conZona(fin), timeZone: ZONA },\n  // Para encontrarlo si el cliente cambia o cancela el turno desde su link.\n  extendedProperties: { private: { vzMail: turno.mail.toLowerCase() } },\n};\n\nconst fecha = fechaLinda(turno.fecha);\n// El link para confirmar, cambiar o cancelar el turno (lo firma la web).\nconst link = texto($('Pedido de reserva').first().json.body?.link);\nconst completar = (plantilla) =>\n  String(plantilla ?? '')\n    .replace(/\\{cliente\\}/g, turno.nombre.split(' ')[0])\n    .replace(/\\{fecha\\}/g, fecha)\n    .replace(/\\{hora\\}/g, turno.hora)\n    .replace(/\\{servicio\\}/g, turno.servicio || 'tu turno')\n    .replace(/\\{empresa\\}/g, config.empresa ?? '');\n\nreturn [\n  {\n    json: {\n      libre: true,\n      turno,\n      fecha,\n      hoja: $('Elegir la pestaña').first().json.hoja,\n      cuerpo: { values: vacia ? [MODELO_TURNOS, fila] : [fila] },\n      evento,\n      confirmacion: {\n        para: turno.mail,\n        asunto: sinLink(completar(config.asunto)),\n        texto: conLink(completar(config.texto), link, 'Si necesitás cambiarlo o cancelarlo, hacelo desde acá:'),\n      },\n    },\n  },\n];"
       }
     },
     {
@@ -554,6 +554,10 @@
             {
               "name": "n8n_ejecucion_id",
               "value": "={{ $execution.id }}"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $json.claves }}"
             }
           ]
         },
@@ -562,6 +566,548 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000021",
+      "name": "¿Es sobre un turno?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000021",
+              "leftValue": "={{ ['ver', 'confirmar', 'cancelar', 'cambiar'].includes($json.accion) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000022",
+      "name": "Buscar el turno",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Escribir celda por celda en una planilla (n8n/fuentes/ayudas/celdas.js; va después de «planillas») ---\n/** La letra de una columna (0 → A, 26 → AA). */\nfunction letra(i) {\n  let s = '';\n  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;\n  return s;\n}\n/** Una celda para values:batchUpdate. `hoja` ya va entre comillas (rangoHoja). */\nconst celda = (hoja, fila, columna, valor) => ({ range: `${hoja}!${letra(columna)}${fila}`, values: [[valor]] });\n/** Lo que escribe alguien de afuera (un cliente, la IA, Mercado Pago) nunca queda como fórmula. */\nconst seguro = (t) => (/^[=+\\-@]/.test(String(t ?? '')) ? `'${t}` : String(t ?? ''));\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : (xs[0] ?? ''));\n/** Una huella corta de un texto (FNV-1a): para notar si algo cambió (no es seguridad). */\nfunction huellaTexto(t) {\n  let h = 0x811c9dc5;\n  for (let i = 0; i < t.length; i++) {\n    h ^= t.charCodeAt(i);\n    h = Math.imul(h, 0x01000193) >>> 0;\n  }\n  return h.toString(16).padStart(8, '0');\n}\n\n/**\n * Las columnas de una planilla en la que se escribe: { col, nuevas }. Si falta\n * una obligatoria ([clave, '«Título»']), un error «vz:» que las nombra. Las\n * agregables que faltan ([clave, 'Título']) se ubican al final y van en\n * `nuevas` ({ columna, titulo }), para escribir su título junto con lo\n * primero que se anote.\n */\nfunction ubicarColumnas(encabezados, alias, { obligatorias = [], agregables = [], planilla }) {\n  const col = columnas(encabezados, alias);\n  const faltan = obligatorias.filter(([k]) => col[k] === undefined);\n  if (faltan.length) {\n    throw new Error(\n      `vz: A la planilla de ${planilla} le falta ${enumerar(faltan.map(([, t]) => t))}. Usá la planilla modelo o agregá esas columnas.`,\n    );\n  }\n  let siguiente = encabezados.length;\n  const nuevas = [];\n  for (const [k, titulo] of agregables) {\n    if (col[k] === undefined) {\n      col[k] = siguiente++;\n      nuevas.push({ columna: col[k], titulo });\n    }\n  }\n  return { col, nuevas };\n}\n// --- Fin de las celdas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\n/**\n * Las filas de la lista de espera (Reserva de turnos) van en la misma planilla:\n * «Lista de espera» en «Estado», el día que quiere y sin hora. No son turnos.\n */\nconst ESPERA = /espera/;\n/** El cliente confirmó que va (desde el link del recordatorio o de la confirmación). */\nconst CONFIRMADO = /confirm/;\n/** No vino: no se le manda el mensaje de después del turno. */\nconst AUSENTE = /ausente|no vino|no asistio|falto/;\n/** Si una fila es un turno de verdad: ni cancelado ni de la lista de espera. */\nconst esTurno = (estado) => {\n  const e = normalizar(estado);\n  return !CANCELADO.test(e) && !ESPERA.test(e);\n};\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/**\n * El link del turno (confirmar, cambiar o cancelar) en un mail: donde dice\n * {link}; si el texto no lo tiene, va al final con `frase`. Sin link (la\n * empresa no tiene la página de reservas), se saca el renglón de {link}.\n */\nfunction conLink(t, link, frase) {\n  const s = String(t ?? '');\n  if (!link) return s.replace(/^.*\\{link\\}.*\\n?/gm, '').replace(/\\n{3,}/g, '\\n\\n').trim();\n  if (s.includes('{link}')) return s.replace(/\\{link\\}/g, link);\n  return `${s.trim()}\\n\\n${frase}\\n${link}`;\n}\n/** En el asunto no va el link. */\nconst sinLink = (t) => String(t ?? '').replace(/\\s*\\{link\\}/g, '');\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// Lo que pide el cliente desde el link de su turno (app/turno): verlo,\n// confirmar que va, cancelarlo o cambiarlo de día u hora. El turno se busca en\n// la planilla por día, hora y mail (la web ya revisó la firma del link). Sale\n// qué anotar en la planilla, qué hacer en tu calendario, qué responderle a la\n// web y los mails (al cliente, para vos y, si se canceló, a la lista de espera\n// de ese día).\nconst config = $('Datos de la configuración').first().json;\nconst pedido = $('Pedido de reserva').first().json.body ?? {};\nconst accion = $input.first().json.accion;\nconst hoja = $('Elegir la pestaña').first().json.hoja;\nconst values = $('Leer los turnos').first().json.values ?? [];\nconst { col, nuevas } = ubicarColumnas(values[0] ?? [], ALIAS_TURNOS, {\n  obligatorias: [['fecha', '«Fecha»'], ['mail', '«Mail»']],\n  agregables: [['estado', 'Estado']],\n  planilla: 'turnos',\n});\nconst duracion = (Number(config.duracion) || 30) * 60000;\nconst empresa = config.empresa ?? '';\n// Si el cliente responde un mail nuestro, le llega a la empresa.\nconst avisos = String(config.emailAviso ?? '').split(',')[0].trim();\nconst una = (v) => (v === undefined ? '' : v);\n\nconst turnos = values.slice(1).map((v, i) => {\n  const celdaDe = (c) => (col[c] === undefined ? '' : una(v[col[c]]));\n  const estado = texto(celdaDe('estado'));\n  return {\n    fila: i + 2,\n    fecha: fechaISO(celdaDe('fecha')),\n    hora: horaDe(col.hora === undefined ? celdaDe('fecha') : celdaDe('hora')),\n    cliente: texto(celdaDe('cliente')),\n    mail: texto(celdaDe('mail')).toLowerCase(),\n    servicio: texto(celdaDe('servicio')),\n    estado,\n    cancelado: CANCELADO.test(normalizar(estado)),\n    espera: ESPERA.test(normalizar(estado)),\n    confirmado: CONFIRMADO.test(normalizar(estado)),\n  };\n});\nconst fecha = texto(pedido.fecha);\nconst hora = texto(pedido.hora);\nconst enEseHorario = turnos.filter((t) => t.fecha === fecha && t.hora === hora && !t.espera);\nconst solo = (respuesta) => [{ json: { cambia: false, respuesta } }];\n\nif (accion === 'ver') {\n  return solo({\n    ok: true,\n    turnos: enEseHorario.map((t) => ({\n      mail: t.mail,\n      cliente: t.cliente,\n      servicio: t.servicio,\n      cancelado: t.cancelado,\n      confirmado: t.confirmado,\n    })),\n  });\n}\n\nconst mail = texto(pedido.mail).toLowerCase();\n// Si hay dos filas iguales, la que no está cancelada.\nconst turno = enEseHorario.filter((t) => t.mail === mail).sort((a, b) => Number(a.cancelado) - Number(b.cancelado))[0];\nif (!turno) return solo({ ok: false, motivo: 'no-existe' });\nif (turno.cancelado) return solo({ ok: false, motivo: 'cancelado' });\nconst inicio = enArgentinaMs(turno.fecha, turno.hora);\nif (inicio < Date.now()) return solo({ ok: false, motivo: 'paso' });\n\nconst nombre = turno.cliente.split(/\\s+/)[0] || 'cliente';\nconst cuando = `${fechaLinda(turno.fecha)} a las ${turno.hora}`;\nconst que = turno.servicio ? ` (${turno.servicio})` : '';\nconst cambios = [];\nconst mails = [];\nconst anotar = (fila, campo, valor) => cambios.push(celda(hoja, fila, col[campo], valor));\nconst conZona = (ms) => `${new Date(ms - 3 * 3600000).toISOString().slice(0, 19)}-03:00`;\n\n// El evento del turno en tu calendario: a esa hora y con el mail del cliente (los viejos, en la descripción).\nconst eventos = $('Leer tu calendario').first().json.items ?? [];\nconst evento = eventos.find((e) => {\n  if (e.status === 'cancelled' || !e.start?.dateTime || Date.parse(e.start.dateTime) !== inicio) return false;\n  const marca = String(e.extendedProperties?.private?.vzMail ?? '').toLowerCase();\n  return marca ? marca === mail : String(e.description ?? '').toLowerCase().includes(mail);\n});\nconst EVENTOS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';\nlet calendario = { metodo: '', url: '', cuerpo: {} };\nlet respuesta;\nlet detalle;\n\nif (accion === 'confirmar') {\n  // Ya estaba confirmado (por ejemplo, tocó dos veces el botón): no hay nada que anotar.\n  if (turno.confirmado) return solo({ ok: true, estado: 'confirmado' });\n  anotar(turno.fila, 'estado', 'Confirmado');\n  respuesta = { ok: true, estado: 'confirmado' };\n  detalle = `${turno.cliente || mail} confirmó su turno del ${cuando}${que}.`;\n} else if (accion === 'cancelar') {\n  anotar(turno.fila, 'estado', 'Cancelado');\n  if (evento) calendario = { metodo: 'DELETE', url: `${EVENTOS}/${encodeURIComponent(evento.id)}`, cuerpo: {} };\n  respuesta = { ok: true, estado: 'cancelado' };\n  detalle = `${turno.cliente || mail} canceló su turno del ${cuando}${que}.`;\n  const linkReservas = texto(pedido.linkReservas);\n  mails.push(\n    {\n      tipo: 'cliente',\n      para: mail,\n      responderA: avisos,\n      asunto: `Cancelaste tu turno del ${cuando}`,\n      texto: `Hola ${nombre}:\\n\\nTu turno del ${cuando}${que} quedó cancelado.${linkReservas ? `\\n\\nSi querés sacar otro, elegí el día y la hora acá:\\n${linkReservas}` : ''}\\n\\n${empresa}`.trim(),\n    },\n    {\n      tipo: 'empresa',\n      para: config.emailAviso,\n      responderA: mail,\n      asunto: `Turno cancelado: ${turno.cliente || mail}, ${cuando}`,\n      texto: `${turno.cliente || mail} canceló su turno del ${cuando}${que} desde el link del mail. Ya está «Cancelado» en tu planilla${evento ? ' y lo sacamos de tu Google Calendar' : ''}, y el horario quedó libre en tu página de reservas.`,\n    },\n  );\n  // La lista de espera de ese día: a todos, el primero que reserva se lo queda.\n  if (linkReservas) {\n    for (const t of turnos) {\n      if (!t.espera || t.fecha !== turno.fecha || !mailValido(t.mail) || t.mail === mail) continue;\n      mails.push({\n        tipo: 'espera',\n        responderA: avisos,\n        clave: clave('espera', turno.fecha, turno.hora, t.mail),\n        para: t.mail,\n        asunto: `Se liberó un turno el ${fechaLinda(turno.fecha)} a las ${turno.hora}`,\n        texto: `Hola ${t.cliente.split(/\\s+/)[0] || ''}:\\n\\nTe anotaste en la lista de espera de ${empresa} para el ${fechaLinda(turno.fecha)}. Se liberó el turno de las ${turno.hora}: si lo querés, reservalo acá (se lo queda el primero que lo reserva):\\n${linkReservas}\\n\\n${empresa}`.replace('Hola :', 'Hola:'),\n      });\n    }\n  }\n} else if (accion === 'cambiar') {\n  const nueva = { fecha: texto(pedido.nueva?.fecha), hora: texto(pedido.nueva?.hora) };\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(nueva.fecha) || !/^\\d{2}:\\d{2}$/.test(nueva.hora)) {\n    throw new Error('El pedido de cambio no trae el día y la hora nuevos.');\n  }\n  const desde = enArgentinaMs(nueva.fecha, nueva.hora);\n  const hasta = desde + duracion;\n  // Lo ocupado sin el turno que se está cambiando (su fila y su evento ocupan el mismo horario).\n  const ocupados = ($input.first().json.ocupados ?? []).filter((o) => !(o.inicio === inicio && o.fin === inicio + duracion));\n  if (ocupados.some((o) => o.inicio < hasta && desde < o.fin)) return solo({ ok: false, motivo: 'ocupado' });\n  anotar(turno.fila, 'fecha', nueva.fecha);\n  if (col.hora !== undefined) anotar(turno.fila, 'hora', nueva.hora);\n  // Con el horario nuevo, vuelve a «Reservado» (si había confirmado, era para el otro horario).\n  anotar(turno.fila, 'estado', 'Reservado');\n  const horario = { start: { dateTime: conZona(desde), timeZone: ZONA }, end: { dateTime: conZona(hasta), timeZone: ZONA } };\n  calendario = evento\n    ? { metodo: 'PATCH', url: `${EVENTOS}/${encodeURIComponent(evento.id)}`, cuerpo: horario }\n    : {\n        metodo: 'POST',\n        url: EVENTOS,\n        cuerpo: {\n          summary: `${turno.servicio || 'Turno'}: ${turno.cliente || mail}`,\n          description: `Turno cambiado desde el link del mail.\\nCliente: ${turno.cliente}\\nMail: ${mail}`,\n          ...horario,\n          extendedProperties: { private: { vzMail: mail } },\n        },\n      };\n  const nuevoCuando = `${fechaLinda(nueva.fecha)} a las ${nueva.hora}`;\n  respuesta = { ok: true, estado: 'cambiado', fecha: nueva.fecha, hora: nueva.hora };\n  detalle = `${turno.cliente || mail} cambió su turno${que}: del ${cuando} al ${nuevoCuando}.`;\n  const completar = (t) =>\n    String(t ?? '')\n      .replace(/\\{cliente\\}/g, nombre)\n      .replace(/\\{fecha\\}/g, fechaLinda(nueva.fecha))\n      .replace(/\\{hora\\}/g, nueva.hora)\n      .replace(/\\{servicio\\}/g, turno.servicio || 'tu turno')\n      .replace(/\\{empresa\\}/g, empresa);\n  mails.push(\n    {\n      tipo: 'cliente',\n      para: mail,\n      responderA: avisos,\n      asunto: sinLink(completar(config.asunto)),\n      texto: conLink(completar(config.texto), texto(pedido.link), 'Si necesitás cambiarlo o cancelarlo, hacelo desde acá:'),\n    },\n    {\n      tipo: 'empresa',\n      para: config.emailAviso,\n      responderA: mail,\n      asunto: `Turno cambiado: ${turno.cliente || mail}, ahora ${nuevoCuando}`,\n      texto: `${turno.cliente || mail} cambió su turno${que} desde el link del mail:\\n\\nAntes: ${cuando}\\nAhora: ${nuevoCuando}\\n\\nYa está cambiado en tu planilla${calendario.metodo === 'PATCH' ? ' y en tu Google Calendar' : ''}.`,\n    },\n  );\n} else {\n  throw new Error(`Acción desconocida: ${accion}`);\n}\n\nreturn [\n  {\n    json: {\n      cambia: true,\n      accion,\n      respuesta,\n      detalle,\n      cuerpo: { valueInputOption: 'USER_ENTERED', data: cambios.length ? [...nuevas.map((n) => celda(hoja, 1, n.columna, n.titulo)), ...cambios] : [] },\n      calendario,\n      mails,\n      ids: mails.filter((m) => m.clave).map((m) => m.clave).join(','),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000023",
+      "name": "¿Cambia algo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000023",
+              "leftValue": "={{ $json.cambia }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000024",
+      "name": "Responder: turno",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        800
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.respuesta) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000025",
+      "name": "Anotar el cambio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values:batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000026",
+      "name": "¿Cambia tu calendario?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000026",
+              "leftValue": "={{ Boolean($('Buscar el turno').first().json.calendario.metodo) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000027",
+      "name": "Cambiar tu calendario",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        500
+      ],
+      "parameters": {
+        "method": "={{ $('Buscar el turno').first().json.calendario.metodo }}",
+        "url": "={{ $('Buscar el turno').first().json.calendario.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Buscar el turno').first().json.calendario.cuerpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "%%google.credencialCalendar%%",
+          "name": "Google Calendar"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000028",
+      "name": "Responder: listo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3360,
+        600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Buscar el turno').first().json.respuesta) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000029",
+      "name": "¿Avisar a la lista de espera?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3600,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000029",
+              "leftValue": "={{ $('Buscar el turno').first().json.ids !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000030",
+      "name": "Filtrar los ya avisados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.nuevosUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $('Buscar el turno').first().json.ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000031",
+      "name": "Mails del cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Los mails de un cambio de turno (cancelado o cambiado de horario): al\n// cliente, para vos y a la lista de espera (sin los que ya recibieron el aviso\n// de ese horario, según /api/n8n/nuevos). Si no hay ninguno, sale un item\n// «nada» (el IF lo saltea y se anota igual en el Historial).\nconst b = $('Buscar el turno').first().json;\nconst filtro = $('Filtrar los ya avisados');\nconst nuevas = new Set(filtro.isExecuted ? (filtro.first().json.nuevas ?? []).map(String) : []);\nconst mails = b.mails.filter((m) => m.tipo !== 'espera' || nuevas.has(m.clave));\nreturn mails.length ? mails.map((json) => ({ json })) : [{ json: { nada: true } }];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000032",
+      "name": "¿Hay mails del cambio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4320,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000032",
+              "leftValue": "={{ !$json.nada }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000033",
+      "name": "Mandar los mails del cambio",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4560,
+        500
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.responderA }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000034",
+      "name": "Detalle del cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// Lo que queda en el Historial cuando un cliente confirma, cancela o cambia su\n// turno desde el link del mail: qué hizo, qué pasó con tu calendario y los\n// mails, y a cuántos de la lista de espera les avisamos (sus claves, para no\n// repetir el aviso del mismo horario).\nconst b = $('Buscar el turno').first().json;\nconst cal = $('Cambiar tu calendario');\nconst errorCalendario = cal.isExecuted ? cal.first().json.error : null;\n// Si al borrarlo ya no estaba (410: lo borraron a mano, o un reintento después de borrarlo), está bien.\nconst yaNoEstaba = b.calendario.metodo === 'DELETE' && /\\b410\\b|deleted/i.test(JSON.stringify(errorCalendario ?? ''));\nconst calendarioFallo = Boolean(errorCalendario) && !yaNoEstaba;\nconst enviados = [];\nconst fallidos = [];\nif ($('Mandar los mails del cambio').isExecuted) {\n  $('Mandar los mails del cambio').all().forEach((item, i) => {\n    const m = $('Mails del cambio').all()[i].json;\n    (item.json.error ? fallidos : enviados).push(m);\n  });\n}\nconst espera = enviados.filter((m) => m.tipo === 'espera');\n\nlet detalle = b.detalle;\nif (b.calendario.metodo) {\n  detalle += calendarioFallo\n    ? ' No pudimos cambiarlo en tu Google Calendar: hacelo a mano.'\n    : b.calendario.metodo === 'DELETE'\n      ? ' Lo sacamos de tu calendario.'\n      : ' Lo cambiamos en tu calendario.';\n} else if (b.accion !== 'confirmar') {\n  detalle += ' No lo encontramos en tu Google Calendar: revisalo a mano.';\n}\nif (espera.length) detalle += ` Avisamos a ${plural(espera.length, 'persona', 'personas')} de la lista de espera de ese día.`;\nif (fallidos.length) detalle += ` No pudimos mandar ${plural(fallidos.length, 'mail', 'mails')} (${fallidos.map((m) => m.para).join(', ')}).`;\n\nreturn [\n  {\n    json: {\n      resultado: calendarioFallo || fallidos.length ? 'error' : 'ok',\n      detalle: detalle.slice(0, 1900),\n      claves: espera.map((m) => m.clave).join(','),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000035",
+      "name": "¿Es para la lista de espera?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        1100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000035",
+              "leftValue": "={{ $json.accion === 'espera' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000036",
+      "name": "Preparar la lista de espera",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para la planilla de turnos (n8n/fuentes/ayudas/turnos.js; va después de «planillas») ---\n// La usan «Recordatorio de turnos» y «Reserva de turnos» (la misma planilla).\nconst MODELO_TURNOS = ['Fecha', 'Hora', 'Cliente', 'Mail', 'Teléfono', 'Servicio', 'Estado', 'Comentario'];\nconst ALIAS_TURNOS = {\n  fecha: ['fecha', 'dia', 'fecha del turno'],\n  hora: ['hora', 'horario', 'hora del turno'],\n  cliente: ['cliente', 'nombre', 'paciente', 'nombre y apellido'],\n  mail: ['mail', 'email', 'e-mail', 'correo', 'mail del cliente'],\n  telefono: ['telefono', 'tel', 'celular', 'whatsapp'],\n  servicio: ['servicio', 'detalle', 'motivo', 'tratamiento', 'que'],\n  estado: ['estado', 'confirmado'],\n  comentario: ['comentario', 'comentarios', 'notas', 'nota', 'observaciones'],\n};\n/** Un turno con esto en «Estado» no cuenta (no se recuerda y su horario queda libre). */\nconst CANCELADO = /cancel|suspend|no viene|anulad/;\n/**\n * Las filas de la lista de espera (Reserva de turnos) van en la misma planilla:\n * «Lista de espera» en «Estado», el día que quiere y sin hora. No son turnos.\n */\nconst ESPERA = /espera/;\n/** El cliente confirmó que va (desde el link del recordatorio o de la confirmación). */\nconst CONFIRMADO = /confirm/;\n/** No vino: no se le manda el mensaje de después del turno. */\nconst AUSENTE = /ausente|no vino|no asistio|falto/;\n/** Si una fila es un turno de verdad: ni cancelado ni de la lista de espera. */\nconst esTurno = (estado) => {\n  const e = normalizar(estado);\n  return !CANCELADO.test(e) && !ESPERA.test(e);\n};\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n/** La clave de ALIAS_TURNOS que corresponde a un título de columna (o undefined). */\nconst claveTurno = (titulo) => Object.keys(ALIAS_TURNOS).find((c) => ALIAS_TURNOS[c].includes(normalizar(titulo)));\n\n/** HH:MM de una celda: fracción del día (Sheets) o texto («10:30», «10.30», «10 hs»). */\nfunction horaDe(v) {\n  if (typeof v === 'number') {\n    const minutos = Math.round((v - Math.floor(v)) * 24 * 60);\n    if (minutos === 0 && v >= 1) return '';\n    return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;\n  }\n  const m = texto(v).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : '';\n}\n\n/** «jueves 30/10». */\nconst fechaLinda = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fechaTexto(iso).slice(0, 5)}`;\n\n/**\n * El link del turno (confirmar, cambiar o cancelar) en un mail: donde dice\n * {link}; si el texto no lo tiene, va al final con `frase`. Sin link (la\n * empresa no tiene la página de reservas), se saca el renglón de {link}.\n */\nfunction conLink(t, link, frase) {\n  const s = String(t ?? '');\n  if (!link) return s.replace(/^.*\\{link\\}.*\\n?/gm, '').replace(/\\n{3,}/g, '\\n\\n').trim();\n  if (s.includes('{link}')) return s.replace(/\\{link\\}/g, link);\n  return `${s.trim()}\\n\\n${frase}\\n${link}`;\n}\n/** En el asunto no va el link. */\nconst sinLink = (t) => String(t ?? '').replace(/\\s*\\{link\\}/g, '');\n\n/** El momento (en milisegundos) de una fecha y una hora de Argentina (UTC−3 todo el año). */\nconst enArgentinaMs = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-03:00`);\n// --- Fin de las ayudas de turnos ---\n// La lista de espera: alguien que no encontró horario el día que quería deja\n// sus datos en la página de reservas. Va como una fila más de la planilla de\n// turnos, con «Lista de espera» en «Estado» y sin hora (así la empresa ve\n// quién espera y nada la cuenta como turno). Si se cancela un turno de ese día\n// desde el link del mail, le avisamos (ver buscar-turno.js). Si ya estaba\n// anotado ese día, no se repite.\nconst pedido = $('Pedido de reserva').first().json.body ?? {};\nconst e = pedido.espera ?? {};\nconst una = (v, max) => texto(v).replace(/\\s+/g, ' ').slice(0, max);\nconst espera = {\n  fecha: texto(e.fecha),\n  nombre: una(e.nombre, 120),\n  mail: texto(e.mail).toLowerCase(),\n  telefono: una(e.telefono, 40),\n  servicio: una(e.servicio, 120),\n};\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(espera.fecha) || !espera.nombre || !mailValido(espera.mail)) {\n  throw new Error('El pedido de lista de espera no trae el día, el nombre y el mail.');\n}\n\nconst values = $('Leer los turnos').first().json.values ?? [];\nconst encabezados = (values[0] ?? []).map(texto);\nconst col = columnas(encabezados, ALIAS_TURNOS);\nconst yaEsta = values.slice(1).some(\n  (v) =>\n    fechaISO(v[col.fecha]) === espera.fecha &&\n    texto(v[col.mail]).toLowerCase() === espera.mail &&\n    ESPERA.test(normalizar(v[col.estado])),\n);\n\nconst sinFormula = (v) => (typeof v === 'string' && /^[=+\\-@]/.test(v) ? `'${v}` : v);\nconst vacia = encabezados.every((x) => !x);\nconst titulos = vacia || encabezados.filter((x) => claveTurno(x)).length < 2 ? MODELO_TURNOS : encabezados;\nconst valores = {\n  fecha: espera.fecha,\n  hora: '',\n  cliente: espera.nombre,\n  mail: espera.mail,\n  telefono: espera.telefono ? `'${espera.telefono}` : '',\n  servicio: espera.servicio,\n  estado: 'Lista de espera',\n  comentario: 'Avisarle si se libera un turno ese día',\n};\nconst fila = titulos.map((t) => sinFormula(valores[claveTurno(t)] ?? ''));\n\nreturn [\n  {\n    json: {\n      yaEsta,\n      espera,\n      hoja: $('Elegir la pestaña').first().json.hoja,\n      cuerpo: { values: vacia ? [MODELO_TURNOS, fila] : [fila] },\n      detalle: `${espera.nombre} se anotó en la lista de espera para el ${fechaLinda(espera.fecha)}${espera.servicio ? ` (${espera.servicio})` : ''}. Si se cancela un turno de ese día desde el link del mail, le avisamos.`,\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000037",
+      "name": "¿Ya estaba en la lista?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        1000
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4f8a2e6-9d3b-4e7a-8f1c-000000000037",
+              "leftValue": "={{ $json.yaEsta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000038",
+      "name": "Responder: ya estaba",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        1200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, estado: 'espera' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000039",
+      "name": "Anotar en la lista de espera",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        1000
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values/' + encodeURIComponent($json.hoja + '!A1') + ':append' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "USER_ENTERED"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000040",
+      "name": "Responder: en la lista",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3120,
+        1000
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, estado: 'espera' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7e3b9d14-2a6f-4c8e-b5d1-000000000041",
+      "name": "Detalle de la lista de espera",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "// Lo que queda en el Historial cuando alguien se anota en la lista de espera.\nconst p = $('Preparar la lista de espera').first().json;\nreturn [{ json: { resultado: 'ok', detalle: p.detalle, claves: '' } }];"
+      }
     }
   ],
   "connections": {
@@ -576,7 +1122,7 @@
         ],
         [
           {
-            "node": "Responder los horarios",
+            "node": "¿Es sobre un turno?",
             "type": "main",
             "index": 0
           }
@@ -595,6 +1141,264 @@
         [
           {
             "node": "Responder: ocupado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es sobre un turno?": {
+      "main": [
+        [
+          {
+            "node": "Buscar el turno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es para la lista de espera?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es para la lista de espera?": {
+      "main": [
+        [
+          {
+            "node": "Preparar la lista de espera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder los horarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar el turno": {
+      "main": [
+        [
+          {
+            "node": "¿Cambia algo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cambia algo?": {
+      "main": [
+        [
+          {
+            "node": "Anotar el cambio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: turno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar el cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Cambia tu calendario?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cambia tu calendario?": {
+      "main": [
+        [
+          {
+            "node": "Cambiar tu calendario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambiar tu calendario": {
+      "main": [
+        [
+          {
+            "node": "Responder: listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: listo": {
+      "main": [
+        [
+          {
+            "node": "¿Avisar a la lista de espera?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Avisar a la lista de espera?": {
+      "main": [
+        [
+          {
+            "node": "Filtrar los ya avisados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mails del cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar los ya avisados": {
+      "main": [
+        [
+          {
+            "node": "Mails del cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mails del cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Hay mails del cambio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay mails del cambio?": {
+      "main": [
+        [
+          {
+            "node": "Mandar los mails del cambio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Detalle del cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar los mails del cambio": {
+      "main": [
+        [
+          {
+            "node": "Detalle del cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detalle del cambio": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar la lista de espera": {
+      "main": [
+        [
+          {
+            "node": "¿Ya estaba en la lista?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya estaba en la lista?": {
+      "main": [
+        [
+          {
+            "node": "Responder: ya estaba",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anotar en la lista de espera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar en la lista de espera": {
+      "main": [
+        [
+          {
+            "node": "Responder: en la lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: en la lista": {
+      "main": [
+        [
+          {
+            "node": "Detalle de la lista de espera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detalle de la lista de espera": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
             "type": "main",
             "index": 0
           }

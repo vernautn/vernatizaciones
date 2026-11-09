@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { buscarPaginaReservas, dentroDelLimite, horariosDe, reservarTurno } from "@/lib/reservas/servidor";
+import { anotarEnEspera, buscarPaginaReservas, dentroDelLimite, horariosDe, reservarTurno } from "@/lib/reservas/servidor";
 
 /*
   La página de reservas de cada empresa («Reserva de turnos», app/reservar).
@@ -9,6 +9,9 @@ import { buscarPaginaReservas, dentroDelLimite, horariosDe, reservarTurno } from
   GET  /api/reservas/<token> → { ok, dias: [{ fecha, horas }] } (los turnos libres)
   POST /api/reservas/<token>   { fecha, hora, servicio, nombre, mail, telefono,
                                  comentario, sitio_web } → { ok, estado }
+  POST /api/reservas/<token>   { accion: "espera", fecha, servicio, nombre, mail,
+                                 telefono, sitio_web } → { ok, estado }
+                               (lista de espera de ese día)
   «sitio_web» es una trampa para robots: una persona no lo ve y lo deja vacío;
   si llega completo, se responde como si hubiera salido bien.
 */
@@ -21,6 +24,14 @@ const Turno = z.object({
   mail: z.string().trim().max(200).pipe(z.email()),
   telefono: z.string().trim().max(40).default(""),
   comentario: z.string().trim().max(500).default(""),
+});
+
+const Espera = z.object({
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  servicio: z.string().trim().max(120).default(""),
+  nombre: z.string().trim().min(1).max(120),
+  mail: z.string().trim().max(200).pipe(z.email()),
+  telefono: z.string().trim().max(40).default(""),
 });
 
 const DIEZ_MINUTOS = 10 * 60_000;
@@ -55,7 +66,9 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/reserva
     return responder("invalido", 400);
   }
   if (!campos || typeof campos !== "object") return responder("invalido", 400);
-  if (String(campos.sitio_web ?? "").trim()) return responder("reservado", 200);
+  const espera = campos.accion === "espera";
+  if (String(campos.sitio_web ?? "").trim()) return responder(espera ? "anotado" : "reservado", 200);
+  if (espera) return anotar(request, token, campos);
 
   const datos = Turno.safeParse(campos);
   if (!datos.success) return responder("invalido", 400);
@@ -75,6 +88,24 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/reserva
     return responder(resultado, resultado === "ocupado" ? 409 : 400);
   } catch (e) {
     console.error("reservas (reservar)", e);
+    return responder("error", 503);
+  }
+}
+
+/** La lista de espera: los mismos límites que las reservas (por IP y por mail). */
+async function anotar(request: NextRequest, token: string, campos: Record<string, unknown>) {
+  const datos = Espera.safeParse(campos);
+  if (!datos.success) return responder("invalido", 400);
+  const ip = ipDe(request);
+  if (!dentroDelLimite(`espera:${ip}`, 5, DIEZ_MINUTOS)) return responder("demasiados", 429);
+  const pagina = await buscarPaginaReservas(token);
+  if (!pagina) return responder("no-disponible", 404);
+  if (!dentroDelLimite(`espera-mail:${pagina.id}:${datos.data.mail.toLowerCase()}`, 3, UN_DIA)) return responder("demasiados", 429);
+  try {
+    const resultado = await anotarEnEspera(pagina, { ...datos.data, mail: datos.data.mail.toLowerCase() });
+    return responder(resultado, resultado === "anotado" ? 200 : 400);
+  } catch (e) {
+    console.error("reservas (lista de espera)", e);
     return responder("error", 503);
   }
 }

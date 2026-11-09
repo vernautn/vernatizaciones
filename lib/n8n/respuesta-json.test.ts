@@ -23,13 +23,16 @@ test("los nodos HTTP pasan a «JSON» sin tocar lo demás", () => {
   assert.equal("response" in original.parameters.options, false, "no cambia la original");
 });
 
-test("en las plantillas reales, todos los nodos HTTP quedan en JSON", () => {
+test("en las plantillas reales, todos los nodos HTTP quedan en JSON (salvo los que piden otro formato)", () => {
+  type Nodo = { type: string; name: string; parameters: { options?: { response?: { response?: { responseFormat?: string } } } } };
   const carpeta = join(import.meta.dirname, "..", "..", "n8n", "templates");
   for (const archivo of readdirSync(carpeta).filter((f) => f.endsWith(".json"))) {
-    const plantilla = conRespuestaJson(JSON.parse(readFileSync(join(carpeta, archivo), "utf8")));
-    for (const n of plantilla.nodes as { type: string; name: string; parameters: { options?: { response?: { response?: { responseFormat?: string } } } } }[]) {
-      if (n.type !== "n8n-nodes-base.httpRequest") continue;
-      assert.equal(n.parameters.options?.response?.response?.responseFormat, "json", `${archivo} · ${n.name}`);
-    }
+    const original = JSON.parse(readFileSync(join(carpeta, archivo), "utf8"));
+    const plantilla = conRespuestaJson(original);
+    (plantilla.nodes as Nodo[]).forEach((n, i) => {
+      if (n.type !== "n8n-nodes-base.httpRequest") return;
+      const pedido = (original.nodes as Nodo[])[i].parameters.options?.response?.response?.responseFormat;
+      assert.equal(n.parameters.options?.response?.response?.responseFormat, pedido ?? "json", `${archivo} · ${n.name}`);
+    });
   }
 });
