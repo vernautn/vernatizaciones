@@ -264,7 +264,7 @@ export function nodosMailsAClientes({ nodo, codigoNodo, si }, { x, despues }) {
  * escribirles («a-quienes-escribirles.js» de la carpeta), les manda un mail a
  * cada uno (sin repetir) y anota el resultado («armar-detalle.js»).
  */
-export function generarMailsAClientes({ aqui, destino, nombre, prefijos, disparador, campos, leer, datosLeer }) {
+export function generarMailsAClientes({ aqui, destino, nombre, prefijos, disparador, campos, leer, datosLeer, pedirLinks = false, pestania }) {
   const constructor = armador(aqui, prefijos);
   const { nodo, fila, codigoNodo, datos } = constructor;
   const nodos = [
@@ -273,22 +273,35 @@ export function generarMailsAClientes({ aqui, destino, nombre, prefijos, dispara
     datos(240, campos, { y: 100 }),
   ];
   fila(100);
-  nodos.push(
-    ...nodosPlanilla(constructor, { x: 480, leer, datos: datosLeer }),
-    codigoNodo("A quiénes escribirles", 1200, "a-quienes-escribirles.js"),
-  );
-  const mails = nodosMailsAClientes(constructor, { x: 1440, despues: "Armar el detalle" });
+  // pedirLinks: los turnos que van en los mails («turnos-para-links.js» de la carpeta)
+  // y la web devuelve el link de cada uno y el de la página de reservas (/api/n8n/turnos).
+  const corrido = pedirLinks ? 480 : 0;
+  nodos.push(...nodosPlanilla(constructor, { x: 480, leer, datos: datosLeer, ...(pestania ? { pestania } : {}) }));
+  if (pedirLinks) {
+    nodos.push(
+      codigoNodo("Turnos para los links", 1200, "turnos-para-links.js"),
+      nodo("Pedir los links", "n8n-nodes-base.httpRequest", 4.2, 1440,
+        alWeb("%%motor.turnosUrl%%", { automatizacion_id: "%%automatizacion.id%%", turnos: "={{ JSON.stringify($json.turnos) }}" }),
+        reintentar),
+    );
+  }
+  nodos.push(codigoNodo("A quiénes escribirles", 1200 + corrido, "a-quienes-escribirles.js"));
+  const mails = nodosMailsAClientes(constructor, { x: 1440 + corrido, despues: "Armar el detalle" });
   nodos.push(
     ...mails.nodos,
-    codigoNodo("Armar el detalle", 2640, "armar-detalle.js"),
-    nodoHistorial(nodo, 2880, {}, { claves: "={{ $json.claves }}" }),
+    codigoNodo("Armar el detalle", 2640 + corrido, "armar-detalle.js"),
+    nodoHistorial(nodo, 2880 + corrido, {}, { claves: "={{ $json.claves }}" }),
   );
   const connections = {
     [disparador.nombre]: salidas(a("Datos de la configuración")),
     "Ejecutar ahora": salidas(a("Datos de la configuración")),
     ...mails.connections,
   };
-  enCadena(connections, ["Datos de la configuración", leer, "Elegir la pestaña", datosLeer, "A quiénes escribirles", "¿Hay a quién escribirle?"]);
+  enCadena(connections, [
+    "Datos de la configuración", leer, "Elegir la pestaña", datosLeer,
+    ...(pedirLinks ? ["Turnos para los links", "Pedir los links"] : []),
+    "A quiénes escribirles", "¿Hay a quién escribirle?",
+  ]);
   connections["Armar el detalle"] = salidas(a("Registrar en el historial"));
   escribirPlantilla(destino, nombre, nodos, connections);
 }

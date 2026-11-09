@@ -53,7 +53,8 @@ export type SlugAutomatizacion =
   | "cambios-devoluciones"
   | "ordenes-compra"
   | "rentabilidad"
-  | "reclamos";
+  | "reclamos"
+  | "servicios-periodicos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

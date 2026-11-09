@@ -42,6 +42,7 @@ import cambiosDevoluciones from "@/n8n/templates/cambios-devoluciones.json";
 import ordenesCompra from "@/n8n/templates/ordenes-compra.json";
 import rentabilidad from "@/n8n/templates/rentabilidad.json";
 import reclamos from "@/n8n/templates/reclamos.json";
+import serviciosPeriodicos from "@/n8n/templates/servicios-periodicos.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -95,6 +96,7 @@ const plantillas: Record<string, WorkflowN8n> = {
   "ordenes-compra.json": ordenesCompra,
   "rentabilidad.json": rentabilidad,
   "reclamos.json": reclamos,
+  "servicios-periodicos.json": serviciosPeriodicos,
 };
 
 // Todas con «Response Format: JSON» en los nodos HTTP (ver lib/n8n/respuesta-json.ts).

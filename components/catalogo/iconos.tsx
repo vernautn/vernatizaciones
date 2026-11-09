@@ -82,6 +82,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "orden-compra": Truck,
   "rentabilidad": TrendingUp,
   "reclamo": MessageSquareWarning,
+  "periodico": Repeat,
 };
 
 export function IconoAutomatizacion({

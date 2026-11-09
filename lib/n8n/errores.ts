@@ -222,6 +222,12 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer los reclamos":
       "No pudimos leer tu planilla de reclamos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
   },
+  "servicios-periodicos": {
+    "Leer la planilla de turnos":
+      "No pudimos abrir tu planilla de turnos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer los turnos":
+      "No pudimos leer tu planilla de turnos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

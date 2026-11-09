@@ -919,7 +919,12 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     titulo: "Recordatorio de turnos",
     beneficio: "Menos clientes que se olvidan del turno.",
     cuando: "Todos los días, a la hora que elijas, se revisan los turnos de mañana",
-    entonces: ["Cada cliente recibe un recordatorio con el día, la hora y el servicio", "Los turnos cancelados no se recuerdan"],
+    entonces: [
+      "Cada cliente recibe un recordatorio con el día, la hora y el servicio",
+      "Si usás «Reserva de turnos», con el link para confirmar que viene, cambiar el horario o cancelar",
+      "Si querés, el día después le escribimos para saber cómo le fue y pedirle una reseña",
+      "Los turnos cancelados no se recuerdan",
+    ],
     herramientas: ["sheets", "gmail"],
     rubros: ["servicios"],
     usaHerramientas: ["sheets", "gmail"],
@@ -930,7 +935,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "planillaTurnos",
         tipo: "planilla",
         etiqueta: "Planilla de turnos",
-        ayuda: "Una fila por turno. Si en «Estado» ponés «Cancelado», no se recuerda.",
+        ayuda:
+          "Una fila por turno. Si en «Estado» ponés «Cancelado», no se recuerda; si ponés «Ausente», no le escribimos después. Si es la misma planilla de «Reserva de turnos», el recordatorio lleva el link para confirmar, cambiar o cancelar.",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -959,9 +965,49 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "textoLargo",
         etiqueta: "Recordatorio",
         requerido: true,
-        variables: ["cliente", "fecha", "hora", "servicio", "empresa"],
+        ayuda:
+          "{link} es el link para confirmar, cambiar o cancelar el turno (si usás «Reserva de turnos»; si no, ese renglón no va). Si no lo ponés, lo agregamos al final.",
+        variables: ["cliente", "fecha", "hora", "servicio", "link", "empresa"],
         porDefecto:
-          "Hola {cliente}:\n\nTe recordamos tu turno de mañana, {fecha}, a las {hora} ({servicio}).\n\nSi no podés venir, avisanos respondiendo este mail así le damos el lugar a otra persona.\n\n¡Te esperamos!\n{empresa}",
+          "Hola {cliente}:\n\nTe recordamos tu turno de mañana, {fecha}, a las {hora} ({servicio}).\n\nConfirmá que venís, o cambialo o cancelalo, desde acá: {link}\nSi no podés venir, también podés avisarnos respondiendo este mail.\n\n¡Te esperamos!\n{empresa}",
+      },
+      {
+        id: "despues",
+        tipo: "opcion",
+        etiqueta: "Escribirle el día después del turno",
+        ayuda: "Para saber cómo le fue y pedirle una reseña. Solo a los que vinieron (no a los cancelados ni a los «Ausente»).",
+        requerido: false,
+        opciones: [
+          { valor: "", etiqueta: "No" },
+          { valor: "si", etiqueta: "Sí, a la misma hora del recordatorio" },
+        ],
+      },
+      {
+        id: "linkResena",
+        tipo: "texto",
+        etiqueta: "Link para dejar una reseña",
+        ayuda: "Solo si elegiste escribirle después. En Google Maps, buscá tu negocio → «Pedir reseñas» → copiá el link.",
+        placeholder: "https://g.page/r/…",
+        requerido: false,
+      },
+      {
+        id: "asuntoDespues",
+        tipo: "texto",
+        etiqueta: "Asunto del mail de después",
+        ayuda: "Solo si elegiste escribirle después.",
+        requerido: false,
+        variables: ["cliente", "servicio", "empresa"],
+        porDefecto: "¿Cómo te fue, {cliente}?",
+      },
+      {
+        id: "textoDespues",
+        tipo: "textoLargo",
+        etiqueta: "Mail de después",
+        ayuda: "Solo si elegiste escribirle después. Sin link de reseña, el renglón de {linkResena} no va.",
+        requerido: false,
+        variables: ["cliente", "fecha", "servicio", "linkResena", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nGracias por venir ayer a {empresa}. ¿Cómo te fue con {servicio}? Si querés, contanos respondiendo este mail.\n\nY si te gustó, nos ayudaría mucho que nos dejes una reseña: {linkResena}\n\n¡Te esperamos la próxima!\n{empresa}",
       },
     ],
     prueba: {
@@ -1475,6 +1521,8 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       "Solo ve los horarios libres: según tu horario, tu planilla de turnos y tu Google Calendar",
       "El turno se anota en tu planilla de turnos y en tu Google Calendar",
       "Le llega la confirmación al cliente, y a vos el aviso",
+      "Con el link de la confirmación, el cliente confirma, cambia o cancela su turno solo (y se actualizan tu planilla y tu calendario)",
+      "Si no encuentra horario, se anota en la lista de espera: si alguien cancela ese día, le avisamos",
     ],
     herramientas: ["formulario", "sheets", "calendar", "gmail"],
     rubros: ["servicios"],
@@ -1487,7 +1535,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "planilla",
         etiqueta: "Planilla de turnos",
         ayuda:
-          "Ahí se anota cada turno. Es la misma que usa «Recordatorio de turnos»: si también la activás, el día anterior le llega un recordatorio a cada cliente. Para liberar un horario, poné «Cancelado» en «Estado».",
+          "Ahí se anota cada turno. Es la misma que usa «Recordatorio de turnos»: si también la activás, el día anterior le llega un recordatorio a cada cliente. Para liberar un horario, poné «Cancelado» en «Estado». La lista de espera también va acá: filas sin hora con «Lista de espera» en «Estado».",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -1580,9 +1628,10 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "textoLargo",
         etiqueta: "Confirmación para el cliente",
         requerido: true,
-        variables: ["cliente", "fecha", "hora", "servicio", "empresa"],
+        ayuda: "{link} es el link para que el cliente confirme, cambie o cancele su turno. Si no lo ponés, lo agregamos al final.",
+        variables: ["cliente", "fecha", "hora", "servicio", "link", "empresa"],
         porDefecto:
-          "Hola {cliente}:\n\nTu turno quedó reservado para el {fecha} a las {hora} ({servicio}).\n\nSi no podés venir, avisanos respondiendo este mail así le damos el lugar a otra persona.\n\n¡Te esperamos!\n{empresa}",
+          "Hola {cliente}:\n\nTu turno quedó reservado para el {fecha} a las {hora} ({servicio}).\n\nSi necesitás cambiarlo o cancelarlo, hacelo desde acá: {link}\n\n¡Te esperamos!\n{empresa}",
       },
     ],
     prueba: {
@@ -3003,6 +3052,83 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo: "Sumamos el reclamo N° 12 (por WhatsApp) a tu planilla. Avisamos a los clientes: N° 9 (Rosa) → Resuelto.",
+  },
+  {
+    slug: "servicios-periodicos",
+    area: "atencion",
+    frecuencia: "dia",
+    icono: "periodico",
+    titulo: "Servicios periódicos",
+    beneficio: "Tus clientes vuelven a tiempo: les avisamos cuando les toca el próximo turno.",
+    cuando: "Todos los días, a la hora que elijas, revisamos tu planilla de turnos",
+    entonces: [
+      "A cada cliente al que le toca volver (según cada cuántos días se repite su servicio) le llega un mail para reservar el próximo turno",
+      "Si usás «Reserva de turnos», con el link de tu página de reservas",
+      "A los que ya tienen el próximo turno reservado no les escribimos",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "servicios-periodicos.json",
+    campos: [
+      {
+        id: "planillaTurnos",
+        tipo: "planilla",
+        etiqueta: "Planilla de turnos",
+        ayuda:
+          "La misma de «Reserva de turnos» o «Recordatorio de turnos». Necesita «Fecha», «Mail» y «Servicio». Los turnos cancelados o «Ausente» no cuentan.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: {
+          archivo: "turnos.csv",
+          columnas: ["Fecha", "Hora", "Cliente", "Mail", "Teléfono", "Servicio", "Estado", "Comentario"],
+        },
+      },
+      {
+        id: "servicios",
+        tipo: "textoLargo",
+        etiqueta: "Cada cuántos días vuelve cada servicio",
+        ayuda:
+          "Uno por renglón, como «Limpieza dental: 180». Un número solo («90») vale para todos los servicios. Solo le escribimos si le tocó en el último mes, una vez por turno.",
+        placeholder: "Limpieza dental: 180\nControl: 30",
+        requerido: true,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del mail", ayuda: "Hora de Argentina.", requerido: true, porDefecto: "10:00" },
+      {
+        id: "asunto",
+        tipo: "texto",
+        etiqueta: "Asunto del mail",
+        requerido: true,
+        variables: ["cliente", "servicio", "dias", "empresa"],
+        porDefecto: "¿Reservamos tu próximo turno de {servicio}?",
+      },
+      {
+        id: "texto",
+        tipo: "textoLargo",
+        etiqueta: "Mensaje",
+        ayuda: "{link} es el de tu página de reservas (si usás «Reserva de turnos»; si no, ese renglón no va). {ultimo} es la fecha del último turno.",
+        requerido: true,
+        variables: ["cliente", "servicio", "dias", "ultimo", "link", "empresa"],
+        porDefecto:
+          "Hola {cliente}:\n\nYa pasaron {dias} días desde tu último turno de {servicio} en {empresa}. ¿Reservamos el próximo?\n\nElegí el día y la hora acá: {link}\nSi preferís, respondé este mail y lo coordinamos.\n\n¡Te esperamos!\n{empresa}",
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "A una clienta le toca volver",
+        descripcion: "Su última limpieza dental fue hace 181 días (la configuraste cada 180).",
+        datos: [
+          { etiqueta: "Clienta", valor: "Ana López" },
+          { etiqueta: "Último turno", valor: "12/05" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar tu planilla de turnos", resultado: "A 2 clientes les toca volver; 1 ya tiene el próximo turno." },
+        { titulo: "Escribirles", resultado: "Mail enviado a ana.lopez@ejemplo.com con el link para reservar." },
+      ],
+    },
+    detalleDemo: "Les escribimos para que reserven su próximo turno a 2 clientes: Ana López (Limpieza dental), Juan Pérez (Control).",
   },
 ];
 

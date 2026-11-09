@@ -3,9 +3,11 @@
 // prueba con probar.mjs y se regenera con:
 //   node n8n/fuentes/recordatorio-turnos/generar.mjs
 //
-// Recorrido: todos los días a la hora elegida lee la planilla de turnos → los
-// de mañana que no están cancelados → (si hay) descarta los ya recordados →
-// un mail a cada cliente → Historial.
+// Recorrido: todos los días a la hora elegida lee la planilla de turnos → le
+// pide a la web el link de cada turno de mañana (si la empresa tiene la página
+// de reservas) → los de mañana que no están cancelados y, si la empresa lo
+// pidió, los de ayer (el mensaje de después del turno) → (si hay) descarta los
+// ya mandados → un mail a cada cliente → Historial.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generarMailsAClientes } from "../comun.mjs";
@@ -26,8 +28,13 @@ generarMailsAClientes({
     ["gid", "%%config.planillaTurnos.gid%%", "string"],
     ["asunto", "%%config.asunto%%", "string"],
     ["texto", "%%config.texto%%", "string"],
+    ["despues", "%%config.despues%%", "string"],
+    ["asuntoDespues", "%%config.asuntoDespues%%", "string"],
+    ["textoDespues", "%%config.textoDespues%%", "string"],
+    ["linkResena", "%%config.linkResena%%", "string"],
     ["empresa", "%%empresa.nombre%%", "string"],
   ],
   leer: "Leer la planilla de turnos",
   datosLeer: "Leer los turnos",
+  pedirLinks: true,
 });
