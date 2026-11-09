@@ -12,6 +12,8 @@ const telefono = linea(body.telefono, 40);
 const mensaje = String(body.mensaje ?? '').trim().slice(0, 3000);
 // Quién lo recomendó (campo opcional del formulario): lo usa el Programa de referidos.
 const recomendado = linea(body.recomendado_por, 120);
+// De qué campaña vino (los utm_ del anuncio o el sitio de antes; lo arma la web).
+const campania = linea(body.campania, 200);
 if (!nombre || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
   throw new Error('vz: Llegó un contacto sin nombre o sin un mail válido, y no se pudo guardar.');
 }
@@ -68,6 +70,7 @@ return [
       telefono,
       mensaje,
       recomendado,
+      campania,
       fecha,
       usarIA,
       pedidoIA,

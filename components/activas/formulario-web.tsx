@@ -15,6 +15,8 @@ export function urlPublica(ruta: string) {
 const urlFormulario = (token: string) => urlPublica(`/api/formularios/${token}`);
 
 // «sitio_web» es una trampa para robots: queda oculto y vacío (ver app/api/formularios).
+// Los campos ocultos de la campaña los completa el script con los utm_ de la URL
+// (los de un anuncio) y el sitio del que llegó la persona.
 function snippet(url: string) {
   return `<form action="${url}" method="POST">
   <label>Nombre <input name="nombre" required maxlength="120"></label>
@@ -23,6 +25,9 @@ function snippet(url: string) {
   <label>Mensaje <textarea name="mensaje" maxlength="3000"></textarea></label>
   <label>¿Quién te recomendó? <input name="recomendado_por" maxlength="120"></label>
   <input name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+  <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium">
+  <input type="hidden" name="utm_campaign"><input type="hidden" name="referencia">
+  <script>(function(f){var p=new URLSearchParams(location.search);["utm_source","utm_medium","utm_campaign"].forEach(function(k){f[k].value=p.get(k)||""});f.referencia.value=document.referrer})(document.currentScript.parentNode)</script>
   <button type="submit">Enviar</button>
 </form>`;
 }
@@ -63,8 +68,11 @@ export function FormularioWeb({ token, pendiente }: { token: string; pendiente: 
           <code className="rounded bg-fondo px-1">email</code>,{" "}
           <code className="rounded bg-fondo px-1">telefono</code> y{" "}
           <code className="rounded bg-fondo px-1">mensaje</code> (nombre y email son obligatorios). Si querés
-          saber quién te recomendó, sumá <code className="rounded bg-fondo px-1">recomendado_por</code>. Al
-          enviarlo, la persona ve una página de «¡Gracias por escribir!».
+          saber quién te recomendó, sumá <code className="rounded bg-fondo px-1">recomendado_por</code>, y para
+          saber de qué anuncio vino, <code className="rounded bg-fondo px-1">utm_source</code>,{" "}
+          <code className="rounded bg-fondo px-1">utm_medium</code> y{" "}
+          <code className="rounded bg-fondo px-1">utm_campaign</code> (van a la columna «Campaña»). Al enviarlo, la
+          persona ve una página de «¡Gracias por escribir!».
         </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <code className="block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-control border border-borde bg-fondo px-3 py-2.5 text-xs">
@@ -75,7 +83,11 @@ export function FormularioWeb({ token, pendiente }: { token: string; pendiente: 
       </div>
       <div className="space-y-2">
         <p className="font-semibold">Opción 2: pegá este formulario listo</p>
-        <p className="text-texto-2">Copiá el código y pegalo en la página de contacto de tu web.</p>
+        <p className="text-texto-2">
+          Copiá el código y pegalo en la página de contacto de tu web. Si tus anuncios llevan a esa página con{" "}
+          <code className="rounded bg-fondo px-1">utm_</code> en el link, en la columna «Campaña» de tu planilla vas a ver de
+          cuál vino cada contacto.
+        </p>
         <pre className="max-h-56 overflow-auto rounded-control border border-borde bg-fondo p-3 text-xs leading-relaxed">
           <code>{codigo}</code>
         </pre>

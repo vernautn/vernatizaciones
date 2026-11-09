@@ -55,7 +55,11 @@ const calcular = ({ lista = [], extra = {}, conMensajes = true, sinVentas = fals
     },
   })[0].json;
 };
-const MODELO = ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"];
+const MODELO = ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Segmento", "Origen", "Campaña", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"];
+const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+const diasDesde = (iso) => Math.round((Date.parse(`${hoy}T12:00:00Z`) - Date.parse(`${iso}T12:00:00Z`)) / 86400000);
+// Lucía compró 2 veces, la última el 22/10/2026 (el segmento depende de cuántos días pasaron).
+const segmentoLucia = diasDesde("2026-10-22") > 180 ? "Inactivo" : diasDesde("2026-10-22") > 90 ? "En riesgo" : "Ocasional";
 
 prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", () => {
   const r = calcular();
@@ -70,20 +74,22 @@ prueba("lista vacía: títulos y un cliente por persona, juntando las fuentes", 
     "'11 5555-0142",
     "",
     "Cliente", // ya compró
+    segmentoLucia,
     "Compra, Formulario, WhatsApp",
+    "", // no llegó por un anuncio
     "2026-10-15",
     "2026-10-24", // 25/10 a las 02:30 UTC es el 24 en Argentina
     2,
     100000.5,
     "2026-10-22",
   ]);
-  assert.deepEqual(porMail["juan@ejemplo.com"].slice(4), ["Prospecto", "Formulario", "2026-10-20", "2026-10-20", 0, 0, ""]);
+  assert.deepEqual(porMail["juan@ejemplo.com"].slice(4), ["Prospecto", "Prospecto", "Formulario", "", "2026-10-20", "2026-10-20", 0, 0, ""]);
   // Nada de fórmulas.
   assert.equal(porMail["raro@ejemplo.com"][0], "'=HYPERLINK(\"x\")");
   // Sin nombre: «Cliente de Mercado Pago» no es un nombre.
   assert.deepEqual(porMail["mp@ejemplo.com"].slice(0, 2), ["", "mp@ejemplo.com"]);
-  assert.deepEqual(porMail["'+5491166660000"].slice(0, 6), ["Carlos", "", "'+5491166660000", "", "Prospecto", "WhatsApp"]);
-  assert.deepEqual(porMail["'17841400000000001"].slice(3, 6), ["'17841400000000001", "Prospecto", "Instagram"]);
+  assert.deepEqual(porMail["'+5491166660000"].slice(0, 7), ["Carlos", "", "'+5491166660000", "", "Prospecto", "Prospecto", "WhatsApp"]);
+  assert.deepEqual(porMail["'17841400000000001"].slice(3, 7), ["'17841400000000001", "Prospecto", "Prospecto", "Instagram"]);
   // Las ventas sin mail ni teléfono no se pueden asignar a nadie.
   assert.ok(!r.agregar.some((f) => f[0] === "Consumidor final"));
 });
@@ -127,8 +133,71 @@ prueba("lista con datos: completa lo vacío, recalcula lo suyo y no toca lo dem�
 prueba("sin ventas ni mensajes: no cuenta compras (las deja vacías)", () => {
   const r = calcular({ sinVentas: true, conMensajes: false });
   assert.equal(r.nuevos, 3);
-  assert.deepEqual(r.agregar[1].slice(8), ["", "", ""]);
+  assert.deepEqual(r.agregar[1].slice(10), ["", "", ""]);
   assert.equal(r.agregar[1][4], "", "sin ventas no se sabe si es cliente o prospecto");
+  assert.equal(r.agregar[1][5], "", "ni su segmento");
+});
+
+prueba("segmentos (#66) y campaña (#65)", () => {
+  const dia = (n) => {
+    const d = new Date(`${hoy}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  // 12 clientes con compras (para que haya VIP: el 10% que más compró).
+  const filas = [["Fecha", "Cliente", "Detalle", "Monto", "Mail"]];
+  const comprar = (mail, ...compras) => compras.forEach(([hace, monto]) => filas.push([dia(hace), mail, "x", monto, `${mail}@ej.com`]));
+  comprar("nuevo", [10, 1000]);
+  comprar("frecuente", [80, 1000], [40, 1000], [5, 1000]);
+  comprar("vip", [100, 90000], [20, 90000]);
+  comprar("riesgo", [150, 1000], [120, 1000]);
+  comprar("inactivo", [300, 5000], [200, 5000]);
+  comprar("ocasional", [70, 1000]);
+  for (let i = 0; i < 6; i++) comprar(`relleno${i}`, [30, 500]);
+  const contactosConCampania = [
+    ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje", "Campaña"],
+    [`${dia(400)} 10:00`, "Nuevo", "nuevo@ej.com", "", "Hola", "instagram / anuncio / promo"],
+    [`${dia(5)} 10:00`, "Nuevo", "nuevo@ej.com", "", "Otra vez", "Desde google.com"],
+    [`${dia(3)} 10:00`, "Prospecto", "prospecto@ej.com", "", "Hola", ""],
+  ];
+  const conf = { ...config };
+  const pedidos = correr("planillas-a-leer.js", { entrada: items(conf) });
+  const planillas = { lista: grilla({ Clientes: [] }), contactos: grilla({ Contactos: contactosConCampania }), ventas: grilla({ Ventas: filas }) };
+  const r = correr("calcular-cambios.js", {
+    nodos: {
+      "Datos de la configuración": items(conf),
+      "Planillas a leer": pedidos,
+      "Leer las planillas": items(...pedidos.map((p) => planillas[p.json.papel])),
+    },
+  })[0].json;
+  const de = (mail) => r.agregar.find((f) => f[1] === `${mail}@ej.com`);
+  assert.deepEqual(
+    ["nuevo", "frecuente", "vip", "riesgo", "inactivo", "ocasional", "prospecto"].map((m) => de(m)[5]),
+    ["Nuevo", "Frecuente", "VIP", "En riesgo", "Inactivo", "Ocasional", "Prospecto"],
+  );
+  // La campaña de la primera vez que llegó por el formulario.
+  assert.equal(de("nuevo")[7], "instagram / anuncio / promo");
+  assert.equal(de("prospecto")[7], "");
+
+  // En una lista que ya existe: el segmento se recalcula, salvo que la empresa haya escrito otro; la campaña solo si está vacía.
+  const lista = [
+    ["Mail", "Segmento", "Campaña"],
+    ["vip@ej.com", "Ocasional", ""],
+    ["frecuente@ej.com", "Mayorista", ""],
+    ["nuevo@ej.com", "", "Feria de octubre"],
+  ];
+  const r2 = correr("calcular-cambios.js", {
+    nodos: {
+      "Datos de la configuración": items(conf),
+      "Planillas a leer": pedidos,
+      "Leer las planillas": items(...pedidos.map((p) => ({ ...planillas, lista: grilla({ Clientes: lista }) })[p.json.papel])),
+    },
+  })[0].json;
+  assert.deepEqual(r2.actualizar.slice(0, 2), [
+    { range: "'Clientes'!B2", values: [["VIP"]] },
+    { range: "'Clientes'!B4", values: [["Nuevo"]] },
+  ]);
+  assert.ok(!r2.actualizar.some((a) => a.range === "'Clientes'!C4"), "la campaña que escribió la empresa se respeta");
 });
 
 prueba("tipo: cliente o prospecto, sin pisar lo que escribió la empresa", () => {

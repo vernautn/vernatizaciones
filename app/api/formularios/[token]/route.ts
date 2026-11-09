@@ -15,6 +15,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   El campo «sitio_web» es una trampa para robots: una persona no lo ve y lo
   deja vacío; si llega completo, se responde como si hubiera salido bien.
 
+  Campaña (opcional): utm_source, utm_medium y utm_campaign (los completa el
+  código del formulario con los de la URL del anuncio) o, si no hay, el sitio
+  del que llegó la persona (referencia). Va a la columna «Campaña».
+
   Si n8n no responde, el contacto no se pierde: queda en eventos_pendientes y
   el mantenimiento se lo vuelve a mandar (lib/n8n/mantenimiento.ts). A la
   persona se le dice que lo recibimos, porque es así.
@@ -26,7 +30,28 @@ const Contacto = z.object({
   telefono: z.string().trim().max(40).default(""),
   mensaje: z.string().trim().max(3000).default(""),
   recomendado_por: z.string().trim().max(120).default(""),
+  utm_source: z.string().trim().max(100).default(""),
+  utm_medium: z.string().trim().max(100).default(""),
+  utm_campaign: z.string().trim().max(150).default(""),
+  referencia: z.string().trim().max(500).default(""),
 });
+
+/**
+ * De qué campaña vino: «instagram / anuncio / promo-verano» (UTM) o, si no
+ * hay, «Desde google.com» (el sitio de antes). Si venía de la misma web de
+ * la empresa, no dice nada.
+ */
+function campaniaDe(d: z.infer<typeof Contacto>, origen: string | null) {
+  const utm = [d.utm_source, d.utm_medium, d.utm_campaign].filter(Boolean);
+  if (utm.length) return utm.join(" / ").replace(/\s+/g, " ").slice(0, 200);
+  try {
+    const desde = new URL(d.referencia).hostname.replace(/^www\./, "");
+    const propia = origen ? new URL(origen).hostname.replace(/^www\./, "") : "";
+    return desde && desde !== propia ? `Desde ${desde}`.slice(0, 200) : "";
+  } catch {
+    return "";
+  }
+}
 
 // Para que una web pueda mandarlo con fetch desde otro dominio.
 const CORS = {
@@ -70,6 +95,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
     telefono: campos.telefono ?? undefined,
     mensaje: campos.mensaje ?? undefined,
     recomendado_por: campos.recomendado_por ?? undefined,
+    utm_source: campos.utm_source ?? undefined,
+    utm_medium: campos.utm_medium ?? undefined,
+    utm_campaign: campos.utm_campaign ?? undefined,
+    referencia: campos.referencia ?? undefined,
   });
   if (!datos.success) return responder("invalido", 400);
 
@@ -88,15 +117,17 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
     return responder("no-disponible", 404);
   }
 
+  const { nombre, email, telefono, mensaje, recomendado_por } = datos.data;
+  const paraN8n = { nombre, email, telefono, mensaje, recomendado_por, campania: campaniaDe(datos.data, request.headers.get("origin")) };
   try {
-    await ejecutarAhora(automatizacion.id, datos.data);
+    await ejecutarAhora(automatizacion.id, paraN8n);
   } catch (e) {
     console.error("formulario web: queda esperando", e);
     const guardado = await guardarEventoPendiente({
       empresaId: automatizacion.empresa_id,
       automatizacionId: automatizacion.id,
       origen: "formulario",
-      datos: datos.data,
+      datos: paraN8n,
       error: e,
     });
     if (!guardado) return responder("error", 503);

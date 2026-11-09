@@ -74,7 +74,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         requerido: true,
         modelo: {
           archivo: "clientes.csv",
-          columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje", "Recomendado por"],
+          columnas: ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje", "Campaña", "Recomendado por"],
         },
       },
       {
@@ -1449,12 +1449,12 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "planilla",
         etiqueta: "Planilla de la lista de clientes",
         ayuda:
-          "Una planilla vacía (o con las columnas del modelo). «Tipo» dice si es cliente (ya compró) o prospecto. Si le sumás una columna «Posible duplicado», ahí te marcamos las filas repetidas. Podés sumarle columnas tuyas, como «Notas»: no las tocamos. Si corregís un nombre o un mail, se respeta. Si borrás una fila, la persona vuelve a aparecer.",
+          "Una planilla vacía (o con las columnas del modelo). «Tipo» dice si es cliente (ya compró) o prospecto. «Segmento» (si tenés la columna): Nuevo (una compra en los últimos 60 días), Frecuente (3 o más, la última en los últimos 90), VIP (el 10% que más te compró, con 2 o más compras), En riesgo (2 o más, la última hace 90 a 180 días), Inactivo (más de 180 días), Ocasional o Prospecto; si escribís otra cosa, se respeta. «Campaña»: de qué anuncio o sitio llegó por el formulario. Si le sumás una columna «Posible duplicado», ahí te marcamos las filas repetidas. Podés sumarle columnas tuyas, como «Notas»: no las tocamos. Si corregís un nombre o un mail, se respeta. Si borrás una fila, la persona vuelve a aparecer.",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
           archivo: "lista-clientes.csv",
-          columnas: ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Origen", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"],
+          columnas: ["Nombre", "Mail", "Teléfono", "Instagram", "Tipo", "Segmento", "Origen", "Campaña", "Primer contacto", "Último contacto", "Compras", "Total comprado", "Última compra"],
         },
       },
       {

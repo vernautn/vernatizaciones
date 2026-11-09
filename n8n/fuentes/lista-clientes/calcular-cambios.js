@@ -15,6 +15,11 @@
 //   Instagram), se avisa en el Historial y, si la planilla tiene la columna
 //   «Posible duplicado», se anota ahí con qué fila. No se borra ni se junta
 //   nada solo.
+// - «Segmento» (si la columna existe): Nuevo, Frecuente, VIP, En riesgo,
+//   Inactivo, Ocasional o Prospecto, según las compras (ver segmentoDe). Como
+//   «Tipo», solo si está vacía o dice uno de esos: si escribiste otra cosa, se respeta.
+// - «Campaña»: de qué anuncio o sitio llegó por el formulario (la primera vez);
+//   solo se completa si está vacía.
 // - Las demás columnas (por ejemplo «Notas») no se tocan nunca.
 const config = $('Datos de la configuración').first().json;
 const pedidos = $('Planillas a leer').all().map((i) => i.json);
@@ -25,7 +30,7 @@ const leida = (papel) => {
 };
 const mensajes = $('Contactos de los mensajes').isExecuted ? ($('Contactos de los mensajes').first().json.contactos ?? []) : [];
 
-const MODELO = ['Nombre', 'Mail', 'Teléfono', 'Instagram', 'Tipo', 'Origen', 'Primer contacto', 'Último contacto', 'Compras', 'Total comprado', 'Última compra'];
+const MODELO = ['Nombre', 'Mail', 'Teléfono', 'Instagram', 'Tipo', 'Segmento', 'Origen', 'Campaña', 'Primer contacto', 'Último contacto', 'Compras', 'Total comprado', 'Última compra'];
 const ALIAS = {
   nombre: ['nombre', 'nombre y apellido', 'cliente', 'contacto', 'razon social'],
   mail: ['mail', 'email', 'e-mail', 'correo'],
@@ -39,6 +44,8 @@ const ALIAS = {
   ultimaCompra: ['ultima compra'],
   tipo: ['tipo', 'tipo de cliente', 'etapa'],
   duplicado: ['posible duplicado', 'duplicado', 'repetido'],
+  segmento: ['segmento', 'segmento del cliente'],
+  campania: ['campana', 'origen de la campana', 'utm', 'anuncio'],
 };
 const IDENTIDAD = ['nombre', 'mail', 'telefono', 'instagram'];
 const ANONIMO = /^(|consumidor final|cliente de mercado pago|cliente|varios|mostrador)$/;
@@ -84,6 +91,8 @@ const nuevoCliente = (fila, actual = []) => ({
   compras: 0,
   total: 0,
   ultimaCompra: '',
+  campania: '',
+  campaniaFecha: '',
 });
 const registrar = (c) => clavesDe(c).forEach((k) => indice.has(k) || indice.set(k, c));
 const MOTIVO = { mail: 'mismo mail', tel: 'mismo teléfono', ig: 'mismo Instagram' };
@@ -123,6 +132,11 @@ function sumar(r) {
     c.prioridadNombre = prioridad;
   }
   for (const k of ['mail', 'telefono', 'instagram']) if (!c[k] && r[k]) c[k] = r[k];
+  // La campaña de la primera vez que llegó por el formulario.
+  if (r.campania && (!c.campania || (r.primero && r.primero < c.campaniaFecha))) {
+    c.campania = r.campania;
+    c.campaniaFecha = r.primero ?? '';
+  }
   c.origenes.add(r.origen);
   if (r.primero && (!c.primero || r.primero < c.primero)) c.primero = r.primero;
   if (r.ultimo && (!c.ultimo || r.ultimo > c.ultimo)) c.ultimo = r.ultimo;
@@ -149,9 +163,18 @@ for (const f of leerFuente('contactos', config.gidContactos, [/cliente/, /contac
   nombre: ALIAS.nombre,
   mail: ALIAS.mail,
   telefono: ALIAS.telefono,
+  campania: ALIAS.campania,
 })) {
   const fecha = fechaISO(f.fecha);
-  sumar({ nombre: f.nombre, mail: mailDe(f.mail), telefono: texto(f.telefono), origen: 'Formulario', primero: fecha, ultimo: fecha });
+  sumar({
+    nombre: f.nombre,
+    mail: mailDe(f.mail),
+    telefono: texto(f.telefono),
+    origen: 'Formulario',
+    primero: fecha,
+    ultimo: fecha,
+    campania: texto(f.campania).slice(0, 200),
+  });
 }
 
 const conVentas = Boolean(leida('ventas'));
@@ -186,6 +209,24 @@ for (const m of mensajes) {
   });
 }
 
+// --- Segmentos (#66) ---
+// VIP: el 10% que más compró (con 2 o más compras), si hay por lo menos 10 clientes con compras.
+const hoy = hoyISO();
+const totales = clientes.filter((c) => c.compras > 0).map((c) => c.total).sort((a, b) => b - a);
+const pisoVIP = totales.length >= 10 ? totales[Math.max(0, Math.ceil(totales.length * 0.1) - 1)] : Infinity;
+function segmentoDe(c) {
+  if (!c.compras || !c.ultimaCompra) return 'Prospecto';
+  const dias = diasEntre(c.ultimaCompra, hoy);
+  if (dias > 180) return 'Inactivo';
+  if (c.compras >= 2 && c.total >= pisoVIP) return 'VIP';
+  if (c.compras >= 3 && dias <= 90) return 'Frecuente';
+  if (c.compras >= 2 && dias > 90) return 'En riesgo';
+  if (c.compras === 1 && dias <= 60) return 'Nuevo';
+  return 'Ocasional';
+}
+// Los valores de «Segmento» que pone la automatización (los demás son de la empresa y no se tocan).
+const SEGMENTOS = new Set(['', 'nuevo', 'frecuente', 'vip', 'en riesgo', 'inactivo', 'ocasional', 'prospecto']);
+
 // --- Qué cambiar ---
 const hoja = rangoHoja(hojaLista.properties?.title ?? 'Hoja 1');
 const letra = (i) => {
@@ -204,6 +245,7 @@ const valorDe = (c, k) => {
   if (k === 'total') return conVentas ? Math.round(c.total * 100) / 100 : '';
   if (k === 'tipo') return conVentas ? (c.compras > 0 ? 'Cliente' : 'Prospecto') : '';
   if (k === 'duplicado') return '';
+  if (k === 'segmento') return conVentas ? segmentoDe(c) : '';
   return comoTexto(c[k]);
 };
 // Los valores de «Tipo» que pone la automatización (los demás son de la empresa y no se tocan).
@@ -214,7 +256,7 @@ let actualizados = 0;
 for (const c of clientes.filter((x) => x.fila !== null && x.tocado)) {
   const actual = (k) => c.actual[col[k]] ?? '';
   const cambios = [];
-  for (const k of IDENTIDAD) {
+  for (const k of [...IDENTIDAD, 'campania']) {
     if (col[k] !== undefined && texto(actual(k)) === '' && c[k]) cambios.push([k, valorDe(c, k)]);
   }
   if (col.origen !== undefined) {
@@ -239,6 +281,10 @@ for (const c of clientes.filter((x) => x.fila !== null && x.tocado)) {
     if (col.tipo !== undefined && TIPOS.has(normalizar(actual('tipo')))) {
       const tipo = valorDe(c, 'tipo');
       if (texto(actual('tipo')) !== tipo) cambios.push(['tipo', tipo]);
+    }
+    if (col.segmento !== undefined && SEGMENTOS.has(normalizar(actual('segmento')))) {
+      const segmento = valorDe(c, 'segmento');
+      if (texto(actual('segmento')) !== segmento) cambios.push(['segmento', segmento]);
     }
   }
   if (cambios.length === 0) continue;

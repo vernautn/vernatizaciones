@@ -141,8 +141,8 @@ prueba("fila: planilla vacía lleva los títulos (y los de la IA, si analizó)",
   const { cuerpo, hoja } = filaPara(null);
   assert.equal(hoja, "'Clientes'");
   assert.deepEqual(cuerpo.values, [
-    ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje"],
-    ["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "+54 11 5555", "=IMPORTXML(\"x\")"],
+    ["Fecha", "Nombre", "Email", "Teléfono", "Mensaje", "Campaña"],
+    ["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "+54 11 5555", "=IMPORTXML(\"x\")", ""],
   ]);
   const conIA = filaPara(null, conAnalisis).cuerpo.values;
   assert.deepEqual(conIA[0].slice(-3), ["Categoría", "Prioridad", "Puntaje"]);
@@ -163,6 +163,20 @@ prueba("quién lo recomendó (campo opcional del formulario): al aviso y a «Rec
     },
   })[0].json;
   assert.deepEqual(fila.cuerpo.values, [["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "Ana López"]]);
+});
+prueba("de qué campaña vino (#65): la arma la web y va a «Campaña»", () => {
+  const conCampania = correr("datos-contacto.js", contactoDe({ ...lucia, campania: " instagram / anuncio / promo-verano " }))[0].json;
+  assert.equal(conCampania.campania, "instagram / anuncio / promo-verano");
+  assert.equal(correr("datos-contacto.js", contactoDe(lucia))[0].json.campania, "");
+  const fila = correr("armar-fila.js", {
+    entrada: items({ values: [["Fecha", "Nombre", "Email", "Campaña"]] }),
+    nodos: {
+      "Datos del contacto": items({ ...contactoFila, campania: "Desde google.com" }),
+      "Preparar el aviso": items({ analisis: null }),
+      "Elegir la pestaña": items({ hoja: "'Clientes'" }),
+    },
+  })[0].json;
+  assert.deepEqual(fila.cuerpo.values, [["2026-10-21 12:07", "Lucía", "lucia@ejemplo.com", "Desde google.com"]]);
 });
 prueba("fila: sigue los títulos de la planilla", () => {
   assert.deepEqual(filaPara(["Correo", "Nombre y apellido", "Origen", "Consulta"]).cuerpo.values, [

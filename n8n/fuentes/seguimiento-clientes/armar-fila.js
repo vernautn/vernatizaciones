@@ -3,9 +3,10 @@
 // (RAW): así, lo que alguien escriba en el formulario nunca se toma como fórmula.
 // Si la IA analizó la consulta, también van su categoría, su prioridad y su
 // puntaje (si la planilla tiene esas columnas, o si está vacía). Si tiene la
-// columna «Vendedor», va a quién se le asignó, y si tiene «Recomendado por»,
-// quién lo recomendó (campo opcional del formulario).
-const MODELO = ['Fecha', 'Nombre', 'Email', 'Teléfono', 'Mensaje'];
+// columna «Vendedor», va a quién se le asignó; si tiene «Recomendado por»,
+// quién lo recomendó (campo opcional del formulario), y si tiene «Campaña», de
+// qué anuncio o sitio vino (las planillas nuevas la tienen).
+const MODELO = ['Fecha', 'Nombre', 'Email', 'Teléfono', 'Mensaje', 'Campaña'];
 const MODELO_IA = [...MODELO, 'Categoría', 'Prioridad', 'Puntaje'];
 const ALIAS = {
   fecha: ['fecha', 'fecha y hora', 'cuando', 'dia'],
@@ -19,6 +20,7 @@ const ALIAS = {
   puntaje: ['puntaje', 'score', 'calificacion'],
   vendedor: ['vendedor', 'asignado a', 'responsable'],
   recomendado: ['recomendado por', 'quien lo recomendo', 'quien te recomendo', 'referido por', 'recomendacion', 'referencia'],
+  campania: ['campana', 'origen de la campana', 'utm', 'anuncio'],
 };
 const normalizar = (texto) =>
   String(texto ?? '')
