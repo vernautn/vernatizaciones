@@ -124,7 +124,7 @@ for (const f of filas) {
     anotar(f.fila, 'ultimoCambio', hoy);
   }
   if (estado === 'nuevo' || estado === 'revision') {
-    const dias = f.fecha ? diasEntre(f.fecha, hoy) : null;
+    const dias = f.fecha ? Math.max(0, diasEntre(f.fecha, hoy)) : null;
     abiertos.push({ quien, dias, atrasado: dias !== null && dias >= plazo, estado: TITULOS[estado], detalle: f.detalle, canal: f.canal });
   }
 }
@@ -140,7 +140,8 @@ if (porMensajes.isExecuted) {
       clave: clave('reclamo', 'msj', m.id),
       origen: whatsapp ? 'WhatsApp' : 'Instagram',
       valores: {
-        fecha: String(m.fecha ?? '').slice(0, 10) || hoy,
+        // La fecha del mensaje llega en UTC: va la de Argentina.
+        fecha: Number.isFinite(Date.parse(m.fecha)) ? new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(m.fecha)) : hoy,
         cliente: seguro(corto(m.nombre, 120) || (whatsapp ? `+${m.contacto}` : 'Cliente de Instagram')),
         mail: '',
         // Con apóstrofo: el teléfono queda como texto.
@@ -183,7 +184,7 @@ if (contactos.isExecuted) {
         const tel = texto(celdaDe('telefono'));
         nuevos.push({
           clave: clave('reclamo', 'form', huellaTexto(`${fecha}|${mail}|${detalle}`)),
-          origen: 'el formulario',
+          origen: 'tu formulario',
           valores: {
             fecha,
             cliente: seguro(corto(celdaDe('nombre'), 120)),

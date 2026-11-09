@@ -159,7 +159,7 @@ prueba("juntar los cambios: avisos que salieron y reclamos nuevos al final, con 
       },
     })[0].json;
   const ok = detalle({});
-  assert.equal(ok.detalle, "Sumamos el reclamo N° 6 (de WhatsApp) a tu planilla. Avisamos a los clientes: N° 2 (Juan Paz) → Resuelto.");
+  assert.equal(ok.detalle, "Sumamos el reclamo N° 6 (por WhatsApp) a tu planilla. Avisamos a los clientes: N° 2 (Juan Paz) → Resuelto.");
   assert.equal(ok.claves, "reclamo-2-revision-resuelto,reclamo-msj-m2");
   // Si la planilla falla, el reclamo no se marca (se vuelve a sumar), pero el mail que salió sí.
   const fallo = detalle({ error: { message: "403" } });

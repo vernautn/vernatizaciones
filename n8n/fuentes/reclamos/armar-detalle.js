@@ -17,7 +17,7 @@ const agregados = fallaPlanilla ? [] : juntos.agregados;
 if (agregados.length) {
   const origenes = [...new Set(agregados.map((a) => a.origen))];
   partes.push(
-    `${agregados.length === 1 ? 'Sumamos el reclamo' : 'Sumamos los reclamos'} ${lista(agregados.map((a) => `N° ${a.numero}`))} (de ${lista(origenes)}) a tu planilla.`,
+    `${agregados.length === 1 ? 'Sumamos el reclamo' : 'Sumamos los reclamos'} ${lista(agregados.map((a) => `N° ${a.numero}`))} (por ${lista(origenes)}) a tu planilla.`,
   );
 }
 const avisos = r.enviados.filter((m) => m.quien !== 'vos');

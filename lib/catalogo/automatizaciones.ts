@@ -2949,7 +2949,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       {
         id: "planillaContactos",
         tipo: "planilla",
-        etiqueta: "Planilla de contactos del formulario (opcional)",
+        etiqueta: "Planilla de contactos del formulario",
         ayuda:
           "La de «Seguimiento de clientes nuevos» con el análisis con IA: los contactos que la IA marca «Reclamo» en «Categoría» se suman a tus reclamos (los de la última semana).",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
@@ -3002,7 +3002,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         { titulo: "Resumen del día", resultado: "3 reclamos abiertos, 1 fuera de plazo." },
       ],
     },
-    detalleDemo: "Sumamos el reclamo N° 12 (de WhatsApp) a tu planilla. Avisamos a los clientes: N° 9 (Rosa) → Resuelto.",
+    detalleDemo: "Sumamos el reclamo N° 12 (por WhatsApp) a tu planilla. Avisamos a los clientes: N° 9 (Rosa) → Resuelto.",
   },
 ];
 
