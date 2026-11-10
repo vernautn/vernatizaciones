@@ -3429,6 +3429,84 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "La IA propuso 3 publicaciones para esta semana: quedaron en «Borrador» en tu planilla. Te avisamos por mail.",
   },
+  {
+    slug: "respuestas-resenas",
+    area: "marketing",
+    frecuencia: "minutos",
+    icono: "resena-respuesta",
+    titulo: "Respuestas sugeridas para tus reseñas",
+    beneficio: "Respondé todas tus reseñas sin pensar cada respuesta, y enterate enseguida de las negativas.",
+    cuando: "Pegás una reseña en tu planilla (la revisamos cada 30 minutos)",
+    entonces: [
+      "La IA escribe una respuesta cordial para cada reseña, que revisás y publicás vos (nada se publica solo)",
+      "Si es negativa (pocas estrellas o un cliente disconforme), te llega un mail con la reseña y la respuesta sugerida",
+      "Traer las reseñas solas desde Google Maps necesita un acceso especial de Google (próximamente)",
+    ],
+    herramientas: ["sheets", "gmail", "ia"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "respuestas-resenas.json",
+    campos: [
+      {
+        id: "planillaResenas",
+        tipo: "planilla",
+        etiqueta: "Planilla de reseñas",
+        ayuda:
+          "Pegá cada reseña en una fila: necesita «Reseña»; con «Cliente», «Estrellas» y «Dónde» (Google, Instagram…) funciona mejor. «Respuesta sugerida», «Estado» y «Comentario» las agregamos si faltan.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "resenas.csv", columnas: ["Fecha", "Cliente", "Dónde", "Estrellas", "Reseña", "Respuesta sugerida", "Estado"] },
+      },
+      {
+        id: "umbralNegativa",
+        tipo: "numero",
+        etiqueta: "Avisarme de las reseñas con estas estrellas o menos",
+        ayuda: "Además, la IA te avisa de las que se quejan aunque tengan más estrellas.",
+        requerido: true,
+        porDefecto: 3,
+        min: 1,
+        max: 5,
+      },
+      {
+        id: "contacto",
+        tipo: "texto",
+        etiqueta: "Dónde te puede escribir un cliente disconforme",
+        ayuda: "Va en las respuestas a las reseñas negativas, para seguir la charla por privado.",
+        placeholder: "WhatsApp 291 555-0000",
+        requerido: false,
+      },
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Lo que tiene que saber la IA de tu negocio",
+        placeholder: "Mueblería familiar en Bahía Blanca. Hacemos muebles de roble a medida…",
+        requerido: false,
+      },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Avisarme a",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pegaste una reseña nueva",
+        descripcion: "Juan dejó 2 estrellas en Google.",
+        datos: [
+          { etiqueta: "Reseña", valor: "Tardaron tres semanas más de lo prometido." },
+          { etiqueta: "Estrellas", valor: "2" },
+        ],
+      },
+      pasos: [
+        { titulo: "Pensar la respuesta con IA", resultado: "«Juan, te pedimos disculpas por la demora. Escribinos por WhatsApp y lo vemos juntos.»" },
+        { titulo: "Avisarte", resultado: "Te llegó el mail de la reseña negativa con la respuesta sugerida." },
+      ],
+    },
+    detalleDemo: "Respuestas sugeridas para 2 reseñas (1 negativa): están en tu planilla para que las revises y las publiques.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

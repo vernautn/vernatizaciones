@@ -72,7 +72,8 @@ export type NombreIcono =
   | "periodico"
   | "campania"
   | "etapas"
-  | "contenido";
+  | "contenido"
+  | "resena-respuesta";
 
 export type TipoCampo =
   | "texto"

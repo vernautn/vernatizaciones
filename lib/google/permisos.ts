@@ -54,6 +54,7 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "reclamos": [ALCANCES.editarPlanillas],
   "campanias": [ALCANCES.editarPlanillas],
   "contenido-redes": [ALCANCES.editarPlanillas],
+  "respuestas-resenas": [ALCANCES.editarPlanillas],
   // Arma los borradores y anota cada orden en la planilla de órdenes.
   "ordenes-compra": [ALCANCES.editarPlanillas],
   // Crea una copia de cada planilla y la actualiza todos los días.
