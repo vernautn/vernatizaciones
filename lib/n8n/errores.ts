@@ -228,6 +228,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer los turnos":
       "No pudimos leer tu planilla de turnos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
   },
+  "campanias": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de campañas o tu lista de clientes. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

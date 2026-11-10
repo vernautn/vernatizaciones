@@ -69,7 +69,8 @@ export type NombreIcono =
   | "orden-compra"
   | "rentabilidad"
   | "reclamo"
-  | "periodico";
+  | "periodico"
+  | "campania";
 
 export type TipoCampo =
   | "texto"

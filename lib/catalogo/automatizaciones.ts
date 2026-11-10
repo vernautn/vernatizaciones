@@ -3130,6 +3130,98 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Les escribimos para que reserven su próximo turno a 2 clientes: Ana López (Limpieza dental), Juan Pérez (Control).",
   },
+  {
+    slug: "campanias",
+    area: "marketing",
+    frecuencia: "minutos",
+    icono: "campania",
+    titulo: "Campañas por mail",
+    beneficio: "Mandale a cada grupo de clientes el mail que le corresponde, sin escribirlos uno por uno y sin molestar a quien no quiere recibirlos.",
+    cuando: "Ponés «Enviar» en una campaña de tu planilla (la revisamos cada 15 minutos)",
+    entonces: [
+      "Le llega a los clientes de los segmentos que elijas (VIP, Frecuente, En riesgo…, de tu Lista de clientes al día), con el nombre de cada uno",
+      "Nada sale solo: con «Probar» te llega una muestra a vos, y con «Armar» la IA escribe un borrador que queda para que lo revises",
+      "Sale de a tandas, con un tope por día, con el link para darse de baja y sin escribirle a quien se dio de baja",
+    ],
+    herramientas: ["sheets", "gmail", "ia"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "campanias.json",
+    campos: [
+      {
+        id: "planillaCampanias",
+        tipo: "planilla",
+        etiqueta: "Planilla de campañas",
+        ayuda:
+          "Una fila por campaña. Puede empezar vacía: las columnas las agregamos nosotros. En «Para» van uno o más segmentos (Nuevo, Frecuente, VIP, En riesgo, Inactivo, Ocasional, Prospecto), «Clientes», «Prospectos» o «Todos». En «Asunto» y «Mensaje» podés usar {nombre} y {empresa}. «Estado»: Borrador, Armar (la IA escribe un borrador), Probar (te llega una muestra), Enviar o Pausada.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "campanias.csv", columnas: ["N°", "Campaña", "Para", "Asunto", "Mensaje", "Estado"] },
+      },
+      {
+        id: "planillaClientes",
+        tipo: "planilla",
+        etiqueta: "Lista de clientes",
+        ayuda: "La de «Lista de clientes al día» (con «Mail», «Nombre» y «Segmento»). Le escribimos solo a los que tienen mail.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "lista-clientes.csv", columnas: ["Nombre", "Mail", "Tipo", "Segmento"] },
+      },
+      {
+        id: "emailPrueba",
+        tipo: "email",
+        etiqueta: "Mail para las pruebas",
+        ayuda: "Con «Probar» te llega acá una muestra antes de mandarla a tus clientes.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      {
+        id: "porVuelta",
+        tipo: "numero",
+        etiqueta: "Mails por tanda (cada 15 minutos)",
+        requerido: true,
+        porDefecto: 25,
+        min: 1,
+        max: 100,
+      },
+      {
+        id: "porDia",
+        tipo: "numero",
+        etiqueta: "Máximo de mails por día",
+        ayuda:
+          "Gmail deja mandar unos 500 por día con una cuenta común (2000 con Google Workspace), contando todos tus mails: dejá margen para los demás. Si una campaña tiene más clientes, sigue al día siguiente.",
+        requerido: true,
+        porDefecto: 300,
+        min: 1,
+        max: 2000,
+      },
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Lo que tiene que saber la IA de tu negocio",
+        ayuda: "Para los borradores con «Armar»: qué vendés, cómo hablás con tus clientes. La IA no inventa precios ni descuentos: donde falte un dato pone [completar].",
+        placeholder: "Mueblería familiar en Bahía Blanca. Hacemos muebles de roble a medida…",
+        requerido: false,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Pusiste «Enviar» en una campaña",
+        descripcion: "«Semana del niño», para tus clientes VIP y Frecuentes.",
+        datos: [
+          { etiqueta: "Para", valor: "VIP, Frecuente (48 clientes con mail)" },
+          { etiqueta: "Asunto", valor: "Un regalo para vos, {nombre}" },
+        ],
+      },
+      pasos: [
+        { titulo: "Elegir a quiénes", resultado: "48 clientes; 2 se habían dado de baja y no les escribimos." },
+        { titulo: "Mandar de a tandas", resultado: "Salieron 25 mails; los otros 21 salen en la próxima vuelta." },
+        { titulo: "Anotar el avance", resultado: "La campaña quedó «Enviando» con lo que falta." },
+      ],
+    },
+    detalleDemo: "Campaña N° 3 («Semana del niño»): salieron 25 mails; faltan 21 de 48.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

@@ -54,7 +54,8 @@ export type SlugAutomatizacion =
   | "ordenes-compra"
   | "rentabilidad"
   | "reclamos"
-  | "servicios-periodicos";
+  | "servicios-periodicos"
+  | "campanias";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
