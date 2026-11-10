@@ -14,6 +14,7 @@ const texto = (valor) => String(valor ?? '').trim();
 const fecha = (valor) => (/^\d{4}-\d{2}-\d{2}$/.test(texto(valor)) ? texto(valor) : '');
 const numeroONull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const mismoMonto = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
+const esTipoDeComprobante = (t) => /factura|nota de (cr|d)[eé]|ticket|recibo/i.test(texto(t));
 
 return $input.all().map((item, i) => {
   const { pedido, ...contexto } = $('Preparar el PDF').itemMatching(i).json;
@@ -32,7 +33,9 @@ return $input.all().map((item, i) => {
 
   let estado = 'ok';
   if (!leido || typeof leido !== 'object') estado = 'ilegible';
-  else if (leido.esComprobante === false) estado = 'saltear';
+  // Si dice que no es un comprobante pero leyó un tipo de comprobante, el emisor y el total, se carga igual
+  // (mejor una fila para revisar que una factura salteada).
+  else if (leido.esComprobante === false && !(esTipoDeComprobante(leido.tipo) && texto(leido.proveedor) && Number.isFinite(total) && leido.total !== null)) estado = 'saltear';
   else if (!texto(leido.proveedor) || leido.total === null || !Number.isFinite(total)) estado = 'ilegible';
   if (estado !== 'ok') return { json: { ...contexto, estado, factura: null }, pairedItem: { item: i } };
 

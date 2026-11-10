@@ -173,6 +173,11 @@ prueba("PDF: categorías propias y productos si cargás precios", () => {
   assert.deepEqual(esquema.properties.categoria.enum, ["Harinas", "Envases", "Fletes", "Otros"]);
   assert.equal(esquema.properties.items.type, "ARRAY");
   assert.match(json.pedido.system_instruction.parts[0].text, /- items: cada línea/);
+  // Gemini rechaza (400) el esquema si la lista de productos lleva tope junto con la lista de categorías.
+  assert.equal(esquema.properties.items.maxItems, undefined);
+  // «esComprobante» se decide al final, después de leer los datos; y la lectura es siempre la misma.
+  assert.equal(esquema.propertyOrdering.at(-1), "esComprobante");
+  assert.equal(json.pedido.generationConfig.temperature, 0);
 });
 
 // --- Lo que leyó la IA ---
@@ -228,6 +233,9 @@ prueba("IA: nota de crédito resta y fechas raras se descartan", () => {
 });
 prueba("IA: no es una factura, o no se pudo leer", () => {
   assert.equal(leer(gemini({ esComprobante: false, proveedor: null, total: null })).estado, "saltear");
+  assert.equal(leer(gemini({ esComprobante: false, proveedor: "Los Andes", tipo: "Presupuesto", total: 5000 })).estado, "saltear");
+  // A veces la IA dice que no es un comprobante aunque leyó una factura entera: se carga igual.
+  assert.equal(leer(gemini({ ...losAndes, esComprobante: false })).estado, "ok");
   assert.equal(leer(gemini({ esComprobante: true, proveedor: "X", total: null })).estado, "ilegible");
   assert.equal(leer(gemini({ esComprobante: true, proveedor: "", total: 10 })).estado, "ilegible");
   assert.equal(leer(gemini("esto no es JSON")).estado, "ilegible");
