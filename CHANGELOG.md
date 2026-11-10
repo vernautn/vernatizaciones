@@ -1,5 +1,19 @@
 # Cambios
 
+## Versión 6.6 — 2026-11-09 — PC escritorio
+
+Etapa 6b, módulo 6: **Marketing y adquisición de clientes** (funcionalidades 65 a 75). El catálogo pasa de 38 a 43 automatizaciones.
+
+- **Baja de los mails promocionales**: cada mail promocional lleva un link para darse de baja (`/baja/<id>`, sin el mail en la URL; hay que tocar un botón). Cumpleaños, Pedido de reseña, Servicios periódicos, Clientes que dejaron de comprar, Referidos, Recompra, Consultas sin compra y las nuevas no les escriben a los que se dieron de baja.
+- **Campañas por mail** (nueva): por segmento, con «Probar», borrador con IA («Armar») y envío de a tandas con tope por día; nada sale sin «Enviar».
+- **Etapas del cliente** (nueva): primera compra, cliente frecuente y VIP.
+- **Contenido para redes con IA** (nueva): ideas de publicaciones de la semana en «Borrador» y recordatorio de las aprobadas el día que tocan.
+- **Respuestas sugeridas para tus reseñas** (nueva): la IA sugiere cada respuesta y avisa las negativas.
+- **Programa de puntos** (nueva): puntos por compra, canjes y aviso del premio.
+- Ampliadas: el formulario web guarda la campaña de cada contacto (utm_), la Lista de clientes suma «Segmento» y «Campaña», y la bandeja de Mensajes muestra a los interesados en comprar (puntaje de la IA).
+- Probadas con Google, Gmail y Gemini reales en la empresa B (y pausadas después). Publicar en redes, las reseñas de Google y los resultados de anuncios siguen necesitando credenciales de Meta y Google.
+- Base: tabla `suscripciones` con RLS, columna `puntaje` en `mensajes` y la lista de tipos suma `campanias`, `etapas-cliente`, `contenido-redes`, `respuestas-resenas` y `programa-puntos` (sin tocar datos).
+
 ## Versión 6.5 — 2026-11-09 — PC escritorio
 
 Etapa 6b, módulo 5: **Atención al cliente y turnos** (funcionalidades 52 a 64). El catálogo pasa de 36 a 38 automatizaciones.

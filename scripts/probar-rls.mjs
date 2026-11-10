@@ -119,6 +119,12 @@ const { error: errorAtendido } = await b.cliente
   .eq("empresa_id", b.empresaId);
 chequear("B no puede marcar mensajes atendidos salteando al servidor", Boolean(errorAtendido));
 
+// La baja de los mails promocionales: cada empresa ve solo sus suscripciones y no las cambia salteando al servidor.
+const { data: suscripcionesDeA } = await b.cliente.from("suscripciones").select("id").eq("empresa_id", a.empresaId);
+chequear("B no ve las suscripciones de A", (suscripcionesDeA ?? []).length === 0);
+const { error: errorBaja } = await b.cliente.from("suscripciones").update({ baja_el: null }).eq("empresa_id", b.empresaId);
+chequear("B no puede cambiar las bajas salteando al servidor", Boolean(errorBaja));
+
 const { data: mantenimiento } = await b.cliente.from("mantenimiento").select("*");
 chequear("B no lee las marcas del mantenimiento", (mantenimiento ?? []).length === 0);
 

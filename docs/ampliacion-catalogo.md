@@ -151,19 +151,21 @@ Cerrado en la Versión 6.5 (detalle abajo, en «Módulo 5»).
 
 ### Marketing y adquisición de clientes (módulo 6)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 65 | Atribución de campañas | Credenciales | Meta Ads o Google Ads; se puede empezar guardando el origen (UTM) en el formulario. |
-| 66 | Segmentación de clientes | Incompleta | Lista de clientes tiene compras, total y última compra. Faltan los segmentos. |
-| 67 | Campañas por comportamiento | Pendiente | Con cuidado de no mandar mails no deseados. |
-| 68 | Marketing por etapas del ciclo de vida | Incompleta | Bienvenida, reseña, cumpleaños e inactivos existen por separado. |
-| 69 | Reseñas negativas | Credenciales / Validación externa | API de Google Business Profile (Google aprueba el acceso). |
-| 70 | Respuestas sugeridas a reseñas | Credenciales / Validación externa | Ídem 69. |
-| 71 | Contenido para redes con IA | Pendiente | Gemini; publicar necesita Meta. |
-| 72 | Calendario de publicaciones | Validación externa | Publicación de contenido de Instagram (Meta). |
-| 73 | Interesados desde redes | Incompleta / Credenciales | Mensajes de Instagram y WhatsApp; los anuncios de clientes potenciales de Meta necesitan acceso. |
-| 74 | Resultados publicitarios | Credenciales | Meta Ads o Google Ads. |
-| 75 | Fidelización y recompensas | Pendiente | |
+Cerrado en la Versión 6.6 (detalle abajo, en «Módulo 6»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.6 | Qué hay |
+|---|---|---|---|---|
+| 65 | Atribución de campañas | Credenciales | **Funcional sin anuncios** (de punta a punta) · **Credenciales** con Meta Ads o Google Ads | El formulario web guarda de qué anuncio (utm_) o sitio llegó cada contacto en «Campaña», y la Lista de clientes lo lleva a cada cliente (con sus compras). Los números de los anuncios (costo, clics) necesitan las cuentas de publicidad. |
+| 66 | Segmentación de clientes | Incompleta | **Funcional** (de punta a punta) | Lista de clientes: «Segmento» (Nuevo, Frecuente, VIP, En riesgo, Inactivo, Ocasional, Prospecto), respetando lo que escriba la empresa. |
+| 67 | Campañas por comportamiento | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Campañas por mail»: por segmento, con prueba, borrador con IA y envío de a tandas con tope por día; nada sale sin «Enviar». Baja de los mails promocionales en todas las que escriben a clientes. |
+| 68 | Marketing por etapas del ciclo de vida | Incompleta | **Funcional** (de punta a punta) | Automatización nueva «Etapas del cliente»: primera compra, cliente frecuente y VIP; se completa con Seguimiento, Pedido de reseña, Recompra, Cumpleaños y Clientes que dejaron de comprar. |
+| 69 | Reseñas negativas | Credenciales / Validación externa | **Funcional con planilla** (de punta a punta) · **Credenciales** para traerlas solas | «Respuestas sugeridas para tus reseñas»: las negativas (por estrellas o porque se quejan) llegan por mail. Leerlas solas de Google necesita el acceso a Business Profile. |
+| 70 | Respuestas sugeridas a reseñas | Credenciales / Validación externa | **Funcional con planilla** (de punta a punta) · **Credenciales** para publicarlas solas | La misma: la IA sugiere cada respuesta (sin prometer nada) y la empresa la publica. |
+| 71 | Contenido para redes con IA | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Contenido para redes con IA»: ideas de la semana con el negocio y los productos con stock, en «Borrador». |
+| 72 | Calendario de publicaciones | Validación externa | **Funcional con recordatorio** (de punta a punta) · **Validación externa** para publicar solo | La planilla es el calendario: las «Aprobada» llegan por mail el día que tocan, listas para copiar. Publicar solo en Instagram o Facebook necesita Meta. |
+| 73 | Interesados desde redes | Incompleta / Credenciales | **Funcional con mensajes de prueba** · **Validación externa** (Meta) | Cada mensaje guarda el puntaje de la IA (ganas de comprar); en Mensajes, «Interés alto» y «Interesados en comprar». La Lista de clientes ya suma a quienes escriben por WhatsApp e Instagram. Los anuncios de clientes potenciales de Meta necesitan acceso. |
+| 74 | Resultados publicitarios | Credenciales | **Credenciales** (sin cambios) | Meta Ads o Google Ads. Mientras, «Campaña» en la Lista de clientes dice de qué anuncio vino cada cliente y cuánto compró. |
+| 75 | Fidelización y recompensas | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Programa de puntos»: puntos por compra, canjes que anota la empresa y aviso del premio. |
 
 ### Dirección y análisis del negocio (módulo 7)
 
@@ -442,4 +444,49 @@ Arreglo: la web arma cada nodo HTTP de cualquier plantilla con «Response Format
 
 - **WhatsApp e Instagram reales** (etapa 7, Meta): la bandeja, la clasificación, la planilla de información y los clientes disconformes están probados con la base, Gemini y Google reales y mensajes de prueba; falta probar el envío real. Responder desde el panel se hace cuando esté Meta.
 - La lista de espera avisa cuando el turno se cancela desde el link; si la empresa lo cancela a mano en la planilla, no se entera (habría que revisar la planilla seguido).
+
+## Módulo 6: Marketing y adquisición de clientes (Versión 6.6, 2026-11-09)
+
+### Automatizaciones incorporadas (el catálogo pasa de 38 a 43)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Campañas por mail | Cada 15 minutos lee la planilla de campañas: «Probar» manda una muestra a la empresa, «Armar» deja un borrador de la IA en «Revisar» y «Enviar» la manda a los clientes de «Para» (segmentos, clientes, prospectos o todos de la Lista de clientes), de a tandas y con tope por día, una campaña a la vez, con el nombre de cada uno y el link de baja. | De punta a punta (empresa B: prueba, borrador con Gemini, envío a 2 clientes VIP —uno se había dado de baja desde la página y no recibió nada— y «Enviada»; volver a poner «Enviar» no repitió ningún mail) |
+| Etapas del cliente | Todos los días, con la planilla de ventas: bienvenida unos días después de la primera compra, agradecimiento al llegar a las compras de cliente frecuente y al pasar el monto de VIP. Una vez por etapa. | De punta a punta (empresa B: primera compra y cliente frecuente) |
+| Contenido para redes con IA | Todos los días: la primera vez de la semana, la IA propone publicaciones (texto, hashtags e idea de imagen) con el negocio y los productos con stock, en «Borrador»; las «Aprobada» del día llegan por mail listas para copiar. | De punta a punta (empresa B: 2 ideas con los precios de la planilla, el aviso y el recordatorio del día) |
+| Respuestas sugeridas para tus reseñas | Cada 30 minutos: la IA sugiere la respuesta de cada reseña pegada en la planilla (sin prometer nada; en las negativas, el contacto para seguir por privado) y avisa las negativas por mail, una vez. | De punta a punta (empresa B: una positiva y una negativa con su aviso) |
+| Programa de puntos | Todos los días: puntos por compra (pesos por punto) en la planilla de puntos, con los canjes que anota la empresa, y un mail cuando el cliente llega al premio. | De punta a punta (empresa B: 2 clientes, puntos y avisos) |
+
+En la empresa B quedaron **en pausa** después de probarlas.
+
+### Lo que se amplió (sin cambiar cómo se usan las que había)
+
+- **Baja de los mails promocionales**: tabla `suscripciones` (un id al azar por mail), página pública `/baja/<id>` (hay que tocar un botón: abrir el link no da de baja) y `/api/n8n/suscripciones`. Cumpleaños, Pedido de reseña, Servicios periódicos, Clientes que dejaron de comprar, Referidos, Recompra, Consultas sin compra y las cinco nuevas no les escriben a los que se dieron de baja y suman el link al final. Los mails de lo que la persona pidió (turnos, pedidos, presupuestos, pagos) siguen saliendo.
+- **Formulario web**: campos ocultos con los utm_ del anuncio y el sitio del que llegó la persona; la web arma la campaña y Seguimiento la guarda en «Campaña».
+- **Lista de clientes al día**: «Segmento» y «Campaña».
+- **Respuestas con IA y bandeja**: el puntaje de la IA (ganas de comprar) queda en cada mensaje; en Mensajes, «Interés alto» y la pestaña «Interesados en comprar».
+
+### Cómo se evita mandar mails de más
+
+- Nada promocional sale sin que la empresa lo pida: las campañas, solo con «Enviar» (y antes se puede probar); los borradores de la IA quedan en «Revisar».
+- Cada mail tiene su clave (campaña y mail, etapa y mail, premio y mail): no llega dos veces.
+- Las campañas salen de a tandas cada 15 minutos con un tope por día (Gmail deja unos 500 por día con una cuenta común).
+- Quien se da de baja no recibe más mails promocionales de esa empresa, desde ninguna automatización.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 19 pruebas nuevas en las plantillas (Campañas 6, Etapas 3, Contenido 4, Reseñas 2, Puntos 4) y casos nuevos en las ampliadas (baja en Cumpleaños, Recompra y Consultas sin compra; campaña en Seguimiento; segmentos en Lista de clientes); 1 nueva en `npm test` (33 en total). Las 43 plantillas pasan sus pruebas y regenerarlas no cambia nada. RLS (con dos pruebas nuevas de las suscripciones), tipos, ESLint y `next build`.
+- **Con integraciones reales** (empresa B): las cinco nuevas de punta a punta con Google Sheets, Gmail y Gemini; la página de baja; la campaña del formulario (un contacto «desde un anuncio de Instagram» quedó con su campaña) y los segmentos de la Lista de clientes; el puntaje de la IA con la plantilla real de Respuestas con IA (sin el paso que le escribe a Meta).
+
+### Errores encontrados y corregidos
+
+- Campañas: una campaña sin texto quedaba «en cola» en vez de ir a «Revisar» con el motivo; «Probar» no revisaba «Para»; la IA escribía el asunto todo en minúsculas (la instrucción decía «sin mayúsculas»); redacción («salieron 1 mail»).
+- Consultas sin compra: con la baja, si todos se habían dado de baja la vuelta se cortaba antes de las tareas (ahora sigue).
+- Contenido para redes: redacción con plural.
+
+### Lo que necesita algo de afuera
+
+- **Meta**: publicar solo en Instagram o Facebook (#72), los anuncios de clientes potenciales (#73) y los resultados de Meta Ads (#74).
+- **Google**: leer y publicar reseñas de Google Maps (Business Profile, #69 y #70) y los resultados de Google Ads (#74).
+- La página de baja se probó llamando a su API (con el panel de la app oculto, React no termina de cargar la página): falta tocar el botón con el panel a la vista.
 
