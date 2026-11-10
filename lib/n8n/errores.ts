@@ -248,6 +248,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las reseñas":
       "No pudimos leer tu planilla de reseñas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
   },
+  "programa-puntos": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de ventas o la de puntos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

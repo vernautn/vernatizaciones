@@ -58,7 +58,8 @@ export type SlugAutomatizacion =
   | "campanias"
   | "etapas-cliente"
   | "contenido-redes"
-  | "respuestas-resenas";
+  | "respuestas-resenas"
+  | "programa-puntos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

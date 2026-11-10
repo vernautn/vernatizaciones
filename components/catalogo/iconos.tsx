@@ -90,6 +90,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "etapas": Route,
   "contenido": Sparkles,
   "resena-respuesta": MessageSquareHeart,
+  "puntos": Gift,
 };
 
 export function IconoAutomatizacion({
