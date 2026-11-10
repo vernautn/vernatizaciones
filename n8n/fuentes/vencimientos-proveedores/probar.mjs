@@ -27,15 +27,16 @@ prueba("qué vence: hoy, próximos días y vencidas sin pagar (con columna Estad
     fila("Los Andes", serial(dia(0)), 184250, ""),
     fila("Mayorista Sur", serial(dia(2)), 50000, "Pendiente"),
     fila("Pagada SA", serial(dia(1)), 1000, "Pagada"),
+    fila("Rechazada SA", serial(dia(1)), 2000, "Rechazada"),
     fila("Atrasada SRL", serial(dia(-20)), 30000, ""),
     fila("Lejos SA", serial(dia(10)), 9000, ""),
   ]);
-  assert.deepEqual([plan.revisadas, plan.hoy, plan.proximas, plan.vencidas, plan.cantidad], [5, 1, 1, 1, 3]);
+  assert.deepEqual([plan.revisadas, plan.hoy, plan.proximas, plan.vencidas, plan.cantidad], [6, 1, 1, 1, 3]);
   assert.equal(plan.asunto, "Hoy vence 1 factura de proveedores");
   assert.match(plan.texto, /^Vencen hoy \(\$ 184\.250\):\n• Los Andes — Factura A 0001-00000001 — \$ 184\.250 — vence el \d{2}\/\d{2}\/\d{4}\n  https:\/\/drive\.google\.com\/x/);
   assert.match(plan.texto, /Vencen en los próximos 3 días \(\$ 50\.000\):\n• Mayorista Sur/);
   assert.match(plan.texto, /Vencidas sin marcar como pagadas \(\$ 30\.000\):\n• Atrasada SRL/);
-  assert.doesNotMatch(plan.texto, /Pagada SA|Lejos SA/);
+  assert.doesNotMatch(plan.texto, /Pagada SA|Rechazada SA|Lejos SA/);
 });
 
 prueba("qué vence: sin columna Estado, de las vencidas solo la última semana", () => {

@@ -21,7 +21,8 @@ const hoy = hoyISO();
 const diasAntes = Math.max(1, Number(config.diasAntes) || 3);
 const limite = sumarDias(hoy, diasAntes);
 const conEstado = col.estado !== undefined;
-const PAGADA = /^(pagad|pago|abonad|cancelad|saldad|si$|ok$)/;
+// Las pagadas y las que no se van a pagar («Rechazada» en «Pagos a proveedores», anuladas).
+const PAGADA = /^(pagad|pago|abonad|cancelad|saldad|rechazad|anulad|no pagar|si$|ok$)/;
 
 let revisadas = 0;
 const vencidas = [];

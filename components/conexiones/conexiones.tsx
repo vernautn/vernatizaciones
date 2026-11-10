@@ -46,7 +46,7 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   {
     Icono: Sheet,
     nombre: "Google Sheets",
-    uso: "Ver las planillas que configures en cada automatización. Las que cargan datos (gastos, ventas, clientes, cobros, tareas, presupuestos, links de pago, pedidos, cambios, órdenes de compra, reclamos, campañas, publicaciones, reseñas, puntos y el control de gastos) y la copia de seguridad te piden además permiso para escribir en planillas (la copia crea las suyas en tu Drive).",
+    uso: "Ver las planillas que configures en cada automatización. Las que cargan datos (gastos, ventas, clientes, cobros, tareas, presupuestos, links de pago, pedidos, cambios, órdenes de compra, reclamos, campañas, publicaciones, reseñas, puntos, el control de gastos y los pagos a proveedores) y la copia de seguridad te piden además permiso para escribir en planillas (la copia crea las suyas en tu Drive).",
   },
   {
     Icono: Mail,

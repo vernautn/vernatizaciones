@@ -93,6 +93,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "resena-respuesta": MessageSquareHeart,
   "puntos": Gift,
   "lupa-gastos": FileSearch,
+  "pagos-proveedores": HandCoins,
 };
 
 export function IconoAutomatizacion({

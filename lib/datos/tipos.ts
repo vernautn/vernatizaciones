@@ -60,7 +60,8 @@ export type SlugAutomatizacion =
   | "contenido-redes"
   | "respuestas-resenas"
   | "programa-puntos"
-  | "control-gastos";
+  | "control-gastos"
+  | "pagos-proveedores";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
