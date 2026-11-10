@@ -16,7 +16,7 @@ Pedido del usuario (2026-11-07): ampliar el catálogo con un roadmap de 99 funci
 
 - **Catálogo**: `lib/catalogo/automatizaciones.ts` (una entrada por automatización: área, textos, campos de configuración, simulación de «Probar», permisos que necesita). La configuración, la simulación y las tarjetas se arman solas desde ahí.
 - **Ejecución**: cada automatización activa es un workflow de n8n armado desde su plantilla (`n8n/templates`, generada desde `n8n/fuentes/<automatización>/`, con pruebas en `probar.mjs`). La web los crea, publica y despublica por la API de n8n.
-- **Datos**: Supabase con RLS (`automatizaciones_activas`, `ejecuciones`, `conexiones`, `elementos_vistos`, `mensajes`, `avisos`; desde la 6.1 también `actividad`, `eventos_pendientes`, `mantenimiento` y `copias_planillas`). Lo que procesan las automatizaciones queda en las planillas de la empresa.
+- **Datos**: Supabase con RLS (`automatizaciones_activas`, `ejecuciones`, `conexiones`, `elementos_vistos`, `mensajes`, `avisos`; desde la 6.1 también `actividad`, `eventos_pendientes`, `mantenimiento` y `copias_planillas`; después `devoluciones` (6.2), `suscripciones` (6.6) e `indicadores` (6.7)). Lo que procesan las automatizaciones queda en las planillas de la empresa.
 - **Errores**: un workflow compartido avisa cada falla a `/api/n8n/ejecuciones`, que la traduce a un mensaje claro (`lib/n8n/errores.ts`); lo ya procesado se marca en `elementos_vistos` para no repetir.
 - **Integraciones**: Google (Sheets, Gmail, Drive, Calendar), Mercado Pago (OAuth, búsqueda de pagos), WhatsApp Cloud API e Instagram (webhook de Meta), Gemini (IA), formulario web y página de reservas propios.
 
@@ -95,17 +95,19 @@ Cerrado en la Versión 6.2 (detalle abajo, en «Módulo 2»).
 
 ### Administración y proveedores (módulo 7)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 28 | Clasificación automática de gastos | Incompleta | Facturas lee proveedor y monto con IA. Falta la categoría del gasto. |
-| 29 | Facturas duplicadas | Incompleta | No se procesa dos veces el mismo mail. Falta detectar la misma factura llegada dos veces. |
-| 30 | Facturas contra órdenes de compra | Pendiente | Necesita una planilla de órdenes de compra. |
-| 31 | Aprobación de pagos a proveedores | Pendiente | Aprobación humana. |
-| 32 | Registro de comprobantes de pago | Pendiente | |
-| 33 | Seguimiento de cuentas por cobrar | Funcional | Recordatorio de cobros. |
-| 34 | Presupuestos por departamento | Pendiente | |
-| 35 | Contratos y documentación | Pendiente | Parecida a Vencimientos a proveedores. |
-| 36 | Cambios de precios de proveedores | Pendiente | Comparar precios en las facturas. |
+Cerrado en la Versión 6.7 (detalle abajo, en «Módulo 7»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.7 | Qué hay |
+|---|---|---|---|---|
+| 28 | Clasificación automática de gastos | Incompleta | **Funcional** (con integración real: Gemini y Sheets; falta la corrida con Gmail) | Facturas recibidas: la IA pone cada gasto en una categoría (las de la empresa o las de siempre) y la planilla suma «Categoría» si no la tiene. |
+| 29 | Facturas duplicadas | Incompleta | **Funcional** (de punta a punta en Control de gastos y Pagos; en Facturas, con integración real) | Facturas no carga dos veces la misma factura (emisor, tipo, letra y número, aunque esté escrita distinto o llegue dos veces en la misma vuelta). «Control de gastos» avisa las repetidas que ya están en la planilla y «Pagos a proveedores» las marca antes de pagar. |
+| 30 | Facturas contra órdenes de compra | Pendiente | **Funcional** (de punta a punta) | «Control de gastos»: cada factura queda anotada en su orden («Factura») y avisa si el monto difiere más que la tolerancia o si no tiene orden. |
+| 31 | Aprobación de pagos a proveedores | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Pagos a proveedores con aprobación»: link personal para quien aprueba (aprobar o rechazar con motivo); queda quién y cuándo. Nada se paga solo. |
+| 32 | Registro de comprobantes de pago | Pendiente | **Funcional** (de punta a punta) | La misma: quien paga anota fecha, medio y número de operación desde su link. No guarda el PDF del comprobante (se puede pegar el link en la planilla). |
+| 33 | Seguimiento de cuentas por cobrar | Funcional | **Funcional** (sin cambios) | Recordatorio de cobros. |
+| 34 | Presupuestos por departamento | Pendiente | **Funcional** (de punta a punta) | «Control de gastos»: presupuesto mensual por categoría o por área, con gastado, disponible y % usado en la planilla, y aviso antes de pasarse. |
+| 35 | Contratos y documentación | Pendiente | **Funcional** (de punta a punta) | Automatización nueva «Vencimientos de documentos y capacitaciones». |
+| 36 | Cambios de precios de proveedores | Pendiente | **Funcional** (de punta a punta el aviso; la carga de productos, con integración real) | Facturas guarda cada producto con su precio en una planilla de precios (opcional) y «Control de gastos» avisa las subas. |
 
 ### Pedidos, logística y stock (módulo 4)
 
@@ -169,28 +171,32 @@ Cerrado en la Versión 6.6 (detalle abajo, en «Módulo 6»).
 
 ### Dirección y análisis del negocio (módulo 7)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 76 | Panel de indicadores | Incompleta | Resumen diario y Reporte semanal por mail; Inicio muestra las automatizaciones. Falta un panel con números del negocio. |
-| 77 | Anomalías en ventas | Pendiente | Reporte semanal compara semanas; falta la alerta. |
-| 78 | Objetivos contra resultados | Pendiente | |
-| 79 | Predicción de ventas | Pendiente | |
-| 80 | Rentabilidad real | Pendiente | Ventas, gastos (Facturas) y comisiones (Mercado Pago) ya están en planillas. |
-| 81 | Clientes por rentabilidad | Pendiente | |
-| 82 | Retención | Pendiente | |
-| 83 | Productos poco rentables | No va sola | Es parte de 51. |
-| 84 | Necesidades de personal | No va sola | Sale de la demanda (46) y los turnos; queda para después. |
+Cerrado en la Versión 6.7 (detalle abajo, en «Módulo 7»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.7 | Qué hay |
+|---|---|---|---|---|
+| 76 | Panel de indicadores | Incompleta | **Funcional** (de punta a punta) | Pantalla «Indicadores» del panel, con los números que calcula todos los días la automatización nueva «Indicadores del negocio». |
+| 77 | Anomalías en ventas | Pendiente | **Funcional** (de punta a punta) | Ayer contra un día igual de las últimas 8 semanas: aviso por mail y en la pantalla si fue menos de la mitad o más del doble. |
+| 78 | Objetivos contra resultados | Pendiente | **Funcional** (de punta a punta; el aviso de objetivo cumplido, probado automáticamente) | Objetivo de ventas del mes: avance, ritmo y cuánto hay que vender por día. |
+| 79 | Predicción de ventas | Pendiente | **Funcional** (de punta a punta) | Cómo cerraría el mes, según lo que se vende cada día de la semana (sin IA: cuentas sobre las ventas). |
+| 80 | Rentabilidad real | Pendiente | **Funcional** (de punta a punta) | Resultado del mes: ventas menos los gastos de la planilla de gastos; con costos, lo que deja lo vendido. No resta las comisiones de Mercado Pago (están en el Resumen mensual de Mercado Pago). |
+| 81 | Clientes por rentabilidad | Pendiente | **Funcional** (de punta a punta) | Los que más compraron en el año y cuánto dejó cada uno (venta menos costo). |
+| 82 | Retención | Pendiente | **Funcional** (probada automáticamente; en la empresa B no había clientes suficientes para calcularla) | De quienes compraron hace 3 a 6 meses, cuántos volvieron; clientes nuevos, los que vuelven y cuántos compraron más de una vez. |
+| 83 | Productos poco rentables | No va sola | **No va sola** (sin cambios) | Es parte de 51 (Rentabilidad por producto). |
+| 84 | Necesidades de personal | No va sola | **No va sola** (sin cambios) | Sale de la demanda (46) y los turnos; queda para después. |
 
 ### Personal y organización interna (módulo 7)
 
-| # | Funcionalidad | Estado | Qué hay / qué falta |
-|---|---|---|---|
-| 85 | Incorporación de empleados | Pendiente / Credenciales | Lista de pasos y mails; crear cuentas de Google Workspace necesita un administrador. |
-| 86 | Bajas de empleados | Pendiente / Credenciales | Ídem 85. |
-| 87 | Asignación de tareas | Incompleta | Las automatizaciones anotan tareas en la planilla de pendientes. Falta el responsable. |
-| 88 | Tareas vencidas | Incompleta | El Resumen diario muestra los pendientes vencidos. Falta el aviso al responsable. |
-| 89 | Disponibilidad del personal | Pendiente | |
-| 90 | Recordatorios de capacitaciones | Pendiente | Parecida a Vencimientos a proveedores. |
+Cerrado en la Versión 6.7 (detalle abajo, en «Módulo 7»).
+
+| # | Funcionalidad | Antes | Al cerrar 6.7 | Qué hay |
+|---|---|---|---|---|
+| 85 | Incorporación de empleados | Pendiente / Credenciales | **Funcional** (de punta a punta) · **Credenciales** para crear las cuentas solas | Automatización nueva «Equipo: ingresos, egresos y ausencias»: aviso, los pasos de ingreso como tareas y mail de bienvenida. Crear cuentas de Google Workspace necesita un administrador: queda como un paso de la lista. |
+| 86 | Bajas de empleados | Pendiente / Credenciales | **Funcional** (de punta a punta) · **Credenciales** para quitar los accesos solos | La misma: aviso y los pasos de egreso como tareas. |
+| 87 | Asignación de tareas | Incompleta | **Funcional** (de punta a punta) | Automatización nueva «Tareas del equipo»: reparte las tareas sin responsable según las reglas de la empresa y le avisa a cada persona. Las tareas que anotan las automatizaciones pueden llevar responsable. |
+| 88 | Tareas vencidas | Incompleta | **Funcional** (de punta a punta) | La misma: resumen diario para cada persona y las vencidas para la empresa. |
+| 89 | Disponibilidad del personal | Pendiente | **Funcional** (de punta a punta) | «Equipo»: ausencias de la próxima semana, con las tareas que esa persona tiene para esos días. |
+| 90 | Recordatorios de capacitaciones | Pendiente | **Funcional** (de punta a punta) | «Vencimientos de documentos y capacitaciones»: aviso a la empresa y a la persona antes del día. |
 
 ### Seguridad y monitoreo (módulo 1)
 
@@ -489,4 +495,57 @@ En la empresa B quedaron **en pausa** después de probarlas.
 - **Meta**: publicar solo en Instagram o Facebook (#72), los anuncios de clientes potenciales (#73) y los resultados de Meta Ads (#74).
 - **Google**: leer y publicar reseñas de Google Maps (Business Profile, #69 y #70) y los resultados de Google Ads (#74).
 - La página de baja se probó llamando a su API (con el panel de la app oculto, React no termina de cargar la página): falta tocar el botón con el panel a la vista.
+
+## Módulo 7: Administración, dirección y personal (Versión 6.7, 2026-11-10)
+
+### Automatizaciones incorporadas (el catálogo pasa de 43 a 49)
+
+| Automatización | Qué hace | Estado |
+|---|---|---|
+| Control de gastos | Todos los días revisa la planilla de gastos: facturas repetidas, facturas contra órdenes de compra (anota el comprobante en la orden), subas de precio de los proveedores y el presupuesto del mes por categoría o área. Un mail con lo nuevo; cada cosa, una vez. | De punta a punta (empresa B: una repetida, una factura 20% arriba de su orden, una suba de 12% y dos categorías del presupuesto; la segunda vuelta no repitió nada) |
+| Pagos a proveedores con aprobación | Aviso diario a quienes aprueban y a quienes pagan, cada uno con su link personal (`/pagos/<token>`): aprobar o rechazar con motivo, y anotar cada pago (fecha, medio, n° de operación). Todo queda en la planilla y en el Historial. | De punta a punta (empresa B: avisos, páginas con clics reales, aprobar, rechazar, pagar y los controles de cada rol) |
+| Vencimientos de documentos y capacitaciones | Contratos, habilitaciones, seguros, licencias y cursos: aviso con anticipación, una semana antes, el día anterior y el mismo día; lo vencido, una vez por semana. A la empresa y a cada persona, lo suyo. | De punta a punta (empresa B: 3 mails; la segunda vuelta no repitió) |
+| Tareas del equipo | Cada 30 minutos reparte las tareas sin responsable según las reglas, le avisa a cada persona sus tareas nuevas y, una vez por día, sus vencidas y las de hoy; a la empresa, todas las vencidas. | De punta a punta (empresa B: 3 tareas repartidas, avisos y resúmenes) |
+| Equipo: ingresos, egresos y ausencias | Quién entra, quién se va y quién va a faltar (con sus tareas de esos días); los pasos de cada ingreso y egreso como tareas, y el mail de bienvenida. | De punta a punta (empresa B: un ingreso, un egreso y una ausencia; 5 tareas anotadas; bienvenida) |
+| Indicadores del negocio | Todos los días calcula ventas del mes, cierre estimado, objetivo, resultado, lo que deja lo vendido y los clientes; avisa los días raros y el objetivo cumplido. Los números se ven en la pantalla «Indicadores». | De punta a punta (empresa B: ~100 días de ventas de prueba, pantalla y aviso de un día flojo) |
+
+En la empresa B quedaron **en pausa** después de probarlas.
+
+### Lo que se amplió (sin cambiar cómo se usan las que había)
+
+- **Facturas recibidas a planilla**: categoría del gasto con IA (categorías propias o las de siempre; agrega la columna «Categoría»), no carga dos veces la misma factura y, si se elige una planilla de precios, guarda cada producto con su precio unitario.
+- **Vencimientos a proveedores**: no avisa las «Rechazada» (ni anuladas).
+- **Tareas**: las que anotan las automatizaciones pueden llevar «Responsable» (si la planilla tiene esa columna).
+- **Panel**: pantalla nueva «Indicadores» (gráficos de columnas con el detalle al pasar el mouse o con el teclado, y la misma información como tabla).
+
+### Controles de la aprobación de pagos
+
+- Nada se paga desde la plataforma: se anota lo que se decide y lo que ya se pagó.
+- Cada link es personal (firmado con el mail de la persona y su rol), vence a los 14 días y deja de andar si la sacan de la configuración o si la automatización se pausa. Hay que tocar un botón: abrir el link no aprueba nada.
+- Quien aprueba no puede anotar pagos con su link y quien paga no puede aprobar (si la misma persona está en las dos listas, puede las dos cosas).
+- n8n vuelve a leer la planilla antes de anotar: una factura sin aprobar no se puede pagar, ni aprobar dos veces, y si la fila cambió (monto, proveedor), el pedido no se anota.
+- Si una factura figura «Aprobada» en la planilla sin que nadie la haya aprobado desde el link, quienes aprueban reciben un aviso (una vez).
+- Las facturas repetidas llevan una advertencia en el mail y en la página.
+- Por ahora la plataforma tiene una persona por empresa: los roles dentro del panel (invitar personas con permisos distintos) siguen pendientes; la aprobación se resolvió con los links personales.
+
+### Pruebas realizadas y resultados
+
+- **Automáticas**: 55 pruebas nuevas en las plantillas (Control de gastos 11, Pagos 12, Documentos 7, Tareas 9, Equipo 7, Indicadores 9) y Facturas pasa de 20 a 26; 3 nuevas en `npm test` (36 en total: el link firmado de pagos). Las 49 plantillas pasan sus pruebas (323) y regenerarlas no cambia nada. RLS (con la tabla `indicadores`), tipos, ESLint y `next build`.
+- **Con integraciones reales** (empresa B): las seis nuevas de punta a punta con Google Sheets y Gmail; las páginas de pagos con clics reales (y en ancho de celular); la pantalla «Indicadores» con datos reales.
+- **Facturas ampliada**: probada con la plantilla real en n8n, Google Sheets real y Gemini real (carga con categoría, la misma factura dos veces en la vuelta, la que ya estaba en la planilla, un catálogo salteado, los productos en la planilla de precios y la columna «Categoría» agregada). **No** se probó la entrada por Gmail ni el guardado en Drive (la empresa B perdió el permiso de leer mails), y la IA se probó con `gemini-3.5-flash-lite` porque el modelo de la plantilla (`gemini-3.1-flash-lite`) respondía 503 «alta demanda» ese día.
+
+### Errores encontrados y corregidos
+
+- Facturas: Gemini rechazaba (400) el pedido con la lista de categorías y el tope de productos juntos (esquema «demasiado complejo»): el tope se aplica al leer la respuesta. Además, la IA a veces decía «no es un comprobante» después de leer una factura entera: ahora decide al final, con temperatura 0, y si leyó tipo, emisor y total se carga igual.
+- Tareas del equipo: a quien le tocaban tareas nuevas y el resumen en la misma vuelta le llegaban dos mails (ahora uno).
+- Equipo: sugería reasignar tareas que vencían antes de la ausencia.
+- Pagos a proveedores: la página decía «venció» en facturas ya pagadas.
+- Pantalla «Indicadores»: la columna del mes en curso no se pintaba (un comentario dentro de `@theme` en `globals.css` hacía que Tailwind descartara el color siguiente) y las etiquetas de los meses se encimaban en el celular.
+
+### Lo que necesita algo de afuera
+
+- **Google**: «Dar permisos» en Facturas de la empresa B (leer mails) para probarla de punta a punta con Gmail y Drive.
+- **Gemini**: el modelo de las plantillas respondió 503 durante el cierre; si se repite, cambiar `MODELO_IA` (una línea en `comun.mjs` y en el generador de Facturas) y regenerar.
+- **Google Workspace**: crear o quitar cuentas de empleados solo (#85, #86) necesita un administrador del dominio.
+- **Roles en el panel**: invitar a más personas de la empresa con permisos distintos (queda para después de la etapa 7).
 

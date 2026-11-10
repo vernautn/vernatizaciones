@@ -1,5 +1,21 @@
 # Cambios
 
+## Versión 6.7 — 2026-11-10 — PC escritorio
+
+Etapa 6b, módulo 7: **Administración, dirección y personal** (funcionalidades 28 a 36 y 76 a 90). El catálogo pasa de 43 a 49 automatizaciones. Con este módulo queda completa la etapa 6b.
+
+- **Facturas recibidas a planilla**: la IA pone cada gasto en una categoría (las tuyas o las de siempre), no carga dos veces la misma factura (aunque esté escrita distinto o llegue dos veces) y, si elegís una planilla de precios, guarda cada producto con su precio.
+- **Control de gastos** (nueva): facturas repetidas, facturas contra órdenes de compra, subas de precio de los proveedores y presupuesto del mes por categoría o área. Cada aviso, una vez.
+- **Pagos a proveedores con aprobación** (nueva): link personal para quien aprueba (aprobar o rechazar con motivo) y para quien paga (anotar fecha, medio y n° de operación), en la página `/pagos/<token>`. Todo queda en la planilla y en el Historial; nada se paga solo.
+- **Vencimientos de documentos y capacitaciones** (nueva): contratos, habilitaciones, seguros, licencias y cursos, con aviso a la empresa y a cada persona.
+- **Tareas del equipo** (nueva): reparte las tareas sin responsable según tus reglas, le avisa a cada persona las nuevas y manda el resumen del día y las vencidas.
+- **Equipo: ingresos, egresos y ausencias** (nueva): los pasos de cada ingreso y egreso como tareas, el mail de bienvenida y quién va a faltar (con sus tareas de esos días).
+- **Indicadores del negocio** (nueva) y pantalla **«Indicadores»** en el panel: ventas del mes, cierre estimado, objetivo, resultado, lo que deja lo vendido, clientes (los que más compran, nuevos, retención) y aviso de los días muy distintos de lo habitual. Sin IA: son cuentas sobre las planillas.
+- Ampliadas: Vencimientos a proveedores no avisa las «Rechazada»; las tareas que anotan las automatizaciones pueden llevar «Responsable».
+- Probadas con Google Sheets y Gmail reales en la empresa B (y pausadas después). Facturas se probó con Sheets y Gemini reales, pero sin Gmail ni Drive (la empresa B no tiene ese permiso) y con otro modelo de Gemini (`gemini-3.5-flash-lite`), porque el de la plantilla respondía 503 ese día.
+- Errores corregidos en las pruebas: Gemini rechazaba el pedido de Facturas con la lista de categorías y el tope de productos juntos; la IA a veces decía «no es un comprobante» de una factura entera; dos mails en vez de uno en Tareas del equipo; la columna del mes en curso no se pintaba en «Indicadores».
+- Base: tabla `indicadores` con RLS, y la lista de tipos suma `control-gastos`, `pagos-proveedores`, `vencimientos-documentos`, `equipo`, `tareas-equipo` e `indicadores` (sin tocar datos).
+
 ## Versión 6.6 — 2026-11-09 — PC escritorio
 
 Etapa 6b, módulo 6: **Marketing y adquisición de clientes** (funcionalidades 65 a 75). El catálogo pasa de 38 a 43 automatizaciones.
