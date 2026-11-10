@@ -252,6 +252,11 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las planillas":
       "No pudimos abrir tu planilla de ventas o la de puntos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
   },
+  "control-gastos": {
+    "Leer las planillas":
+      "No pudimos abrir alguna de tus planillas (la de gastos, la de órdenes de compra, la de precios o la de presupuesto). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Avisarte": "No pudimos mandarte el aviso del control de gastos. Lo volvemos a intentar mañana.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

@@ -74,7 +74,8 @@ export type NombreIcono =
   | "etapas"
   | "contenido"
   | "resena-respuesta"
-  | "puntos";
+  | "puntos"
+  | "lupa-gastos";
 
 export type TipoCampo =
   | "texto"
