@@ -100,6 +100,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "documentos": FileBadge,
   "tareas-equipo": ListTodo,
   "equipo": UsersRound,
+  "indicadores": ChartColumn,
 };
 
 export function IconoAutomatizacion({

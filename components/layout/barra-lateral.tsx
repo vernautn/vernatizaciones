@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { History, House, LayoutGrid, LogOut, MessagesSquare, Plug, Zap, type LucideIcon } from "lucide-react";
+import { ChartColumn, History, House, LayoutGrid, LogOut, MessagesSquare, Plug, Zap, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { acciones, cantidadActivas, useEstado, type EstadoApp } from "@/lib/datos";
 import { cantidadEsperando } from "@/lib/mensajes/bandeja";
@@ -28,6 +28,7 @@ const items: { href: string; nombre: string; Icono: LucideIcon; contador?: Conta
       alerta: true,
     }),
   },
+  { href: "/indicadores", nombre: "Indicadores", Icono: ChartColumn },
   { href: "/conexiones", nombre: "Conexiones", Icono: Plug },
   { href: "/historial", nombre: "Historial", Icono: History },
 ];

@@ -78,6 +78,7 @@ const estadoServidor: EstadoApp = {
   copias: [],
   devoluciones: [],
   mensajes: [],
+  indicadores: null,
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -126,6 +127,8 @@ function calcularSnapshot(): EstadoApp {
     devoluciones: [],
     // Sin WhatsApp ni Instagram reales no llegan mensajes.
     mensajes: [],
+    // Sin motor no se calculan los números del negocio.
+    indicadores: null,
     // Las cuentas guardadas antes de que existieran los permisos no los tienen.
     google: {
       ...cuenta.google,

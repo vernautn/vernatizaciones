@@ -72,6 +72,7 @@ function valoresDelMotor(): Valores {
     "motor.copiasUrl": `${URL_API_N8N}/copias`,
     "motor.presupuestosUrl": `${URL_API_N8N}/presupuestos`,
     "motor.pagosProveedoresUrl": `${URL_API_N8N}/pagos-proveedores`,
+    "motor.indicadoresUrl": `${URL_API_N8N}/indicadores`,
     "motor.reclamosUrl": `${URL_API_N8N}/reclamos`,
     "motor.turnosUrl": `${URL_API_N8N}/turnos`,
     "motor.suscripcionesUrl": `${URL_API_N8N}/suscripciones`,

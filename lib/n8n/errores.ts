@@ -279,6 +279,11 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos abrir tu planilla del equipo, la de ausencias o la de pendientes. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
     "Avisarte": "No pudimos mandarte las novedades de tu equipo. Lo volvemos a intentar mañana.",
   },
+  "indicadores": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de ventas, la de gastos o la de costos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Avisarte": "No pudimos mandarte el aviso de tus indicadores. Lo volvemos a intentar mañana.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

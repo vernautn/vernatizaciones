@@ -403,6 +403,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      indicadores: {
+        Row: { automatizacion_id: string; creado_el: string; datos: Json; empresa_id: string; fecha: string; id: string };
+        Insert: { automatizacion_id: string; creado_el?: string; datos: Json; empresa_id: string; fecha: string; id?: string };
+        Update: { automatizacion_id?: string; creado_el?: string; datos?: Json; empresa_id?: string; fecha?: string; id?: string };
+        Relationships: [
+          {
+            foreignKeyName: "indicadores_automatizacion_id_fkey";
+            columns: ["automatizacion_id"];
+            isOneToOne: false;
+            referencedRelation: "automatizaciones_activas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "indicadores_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mantenimiento: {
         Row: { actualizado_el: string; clave: string; valor: string };
         Insert: { actualizado_el?: string; clave: string; valor: string };

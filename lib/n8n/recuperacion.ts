@@ -179,11 +179,15 @@ const SIN_EFECTOS = new Set(
   ].map((t) => `n8n-nodes-base.${t}`),
 );
 
-/** Pedidos POST que solo leen: la IA y los endpoints de la web que consultan. */
+/**
+ * Pedidos POST que solo leen: la IA y los endpoints de la web que consultan.
+ * También el que guarda los indicadores del día: repetirlo deja lo mismo (una
+ * fila por día).
+ */
 const POST_QUE_LEEN = [
   /generativelanguage\.googleapis\.com/,
-  /^%%motor\.(nuevosUrl|contactosUrl|saludUrl|planillasUrl|presupuestosUrl|reclamosUrl|turnosUrl|suscripcionesUrl|pagosProveedoresUrl)%%$/,
-  /\/api\/n8n\/(nuevos|contactos|salud|planillas|presupuestos|reclamos|turnos|suscripciones|pagos-proveedores)\/?$/,
+  /^%%motor\.(nuevosUrl|contactosUrl|saludUrl|planillasUrl|presupuestosUrl|reclamosUrl|turnosUrl|suscripcionesUrl|pagosProveedoresUrl|indicadoresUrl)%%$/,
+  /\/api\/n8n\/(nuevos|contactos|salud|planillas|presupuestos|reclamos|turnos|suscripciones|pagos-proveedores|indicadores)\/?$/,
 ];
 
 /**

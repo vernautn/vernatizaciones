@@ -55,6 +55,7 @@ export const capacidades = {
     "vencimientos-documentos",
     "tareas-equipo",
     "equipo",
+    "indicadores",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

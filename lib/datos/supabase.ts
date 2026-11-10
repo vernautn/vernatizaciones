@@ -32,6 +32,14 @@ import type {
   SlugAutomatizacion,
   SlugProximamente,
 } from "./tipos";
+import type { Indicadores, IndicadoresGuardados } from "@/lib/indicadores/tipos";
+
+/** El último cálculo de «Indicadores del negocio», si tiene la forma que conoce esta versión de la pantalla. */
+function indicadoresDe(fila: { automatizacion_id: string; datos: unknown; creado_el: string } | undefined): IndicadoresGuardados | null {
+  const datos = fila?.datos as Indicadores | undefined;
+  if (!fila || !datos || datos.version !== 1 || !datos.mes || !Array.isArray(datos.porMes)) return null;
+  return { automatizacionId: fila.automatizacion_id, calculadosEl: fila.creado_el, datos };
+}
 
 const googleDesconectado: ConexionGoogle = {
   conectada: false,
@@ -62,6 +70,7 @@ const estadoVacio: EstadoApp = {
   copias: [],
   devoluciones: [],
   mensajes: [],
+  indicadores: null,
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
@@ -136,7 +145,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -179,8 +188,10 @@ async function recargar() {
       .gte("fecha", new Date(Date.now() - 30 * 86400_000).toISOString())
       .order("fecha", { ascending: false })
       .limit(1500),
+    // Los números del negocio: el último cálculo.
+    supabase.from("indicadores").select("automatizacion_id, datos, creado_el").order("fecha", { ascending: false }).limit(1),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -251,6 +262,7 @@ async function recargar() {
         resultado: d.resultado,
       }),
     ),
+    indicadores: indicadoresDe(indicadores.data?.[0]),
     mensajes: (mensajes.data ?? []).map(
       (m): MensajeBandeja => ({
         id: m.id,

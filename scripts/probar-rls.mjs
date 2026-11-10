@@ -41,7 +41,7 @@ const anonimo = createClient(URL, CLAVE, opciones);
 
 chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
 
-for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas", "devoluciones"]) {
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas", "devoluciones", "indicadores"]) {
   const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
   const { data, error } = await b.cliente.from(tabla).select("*");
   const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
@@ -124,6 +124,15 @@ const { data: suscripcionesDeA } = await b.cliente.from("suscripciones").select(
 chequear("B no ve las suscripciones de A", (suscripcionesDeA ?? []).length === 0);
 const { error: errorBaja } = await b.cliente.from("suscripciones").update({ baja_el: null }).eq("empresa_id", b.empresaId);
 chequear("B no puede cambiar las bajas salteando al servidor", Boolean(errorBaja));
+
+// Los números del negocio: cada empresa ve solo los suyos y no los puede inventar (los guarda el servidor).
+const { error: errorIndicadores } = await b.cliente.from("indicadores").insert({
+  empresa_id: b.empresaId,
+  automatizacion_id: "00000000-0000-0000-0000-000000000000",
+  fecha: "2026-01-01",
+  datos: {},
+});
+chequear("B no puede inventar indicadores", Boolean(errorIndicadores));
 
 const { data: mantenimiento } = await b.cliente.from("mantenimiento").select("*");
 chequear("B no lee las marcas del mantenimiento", (mantenimiento ?? []).length === 0);

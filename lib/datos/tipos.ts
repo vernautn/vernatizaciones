@@ -3,6 +3,7 @@
   localStorage en la etapa 1, Supabase desde la etapa 2) respeta esta forma.
 */
 
+import type { IndicadoresGuardados } from "@/lib/indicadores/tipos";
 import type { CanalMensaje, MensajeBandeja } from "@/lib/mensajes/bandeja";
 
 export type { CanalMensaje, Conversacion, MensajeBandeja } from "@/lib/mensajes/bandeja";
@@ -64,7 +65,8 @@ export type SlugAutomatizacion =
   | "pagos-proveedores"
   | "vencimientos-documentos"
   | "tareas-equipo"
-  | "equipo";
+  | "equipo"
+  | "indicadores";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
@@ -238,6 +240,8 @@ export interface EstadoApp {
   devoluciones: Devolucion[];
   /** Los mensajes de WhatsApp e Instagram de los últimos 30 días (bandeja de mensajes). */
   mensajes: MensajeBandeja[];
+  /** Los últimos números que calculó «Indicadores del negocio» (null si todavía no hay). */
+  indicadores: IndicadoresGuardados | null;
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;

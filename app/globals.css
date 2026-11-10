@@ -3,13 +3,17 @@
 /*
   Tokens de diseño. Todo el color y la tipografía salen de acá.
   Para cambiar el color principal, cambiá solo --color-marca: los tonos
-  suave y oscuro se calculan a partir de él.
+  suave y oscuro se calculan a partir de él. La excepción es --color-marca-medio
+  (para los gráficos: el mismo tono más claro, para un dato parcial como el mes
+  en curso): está elegido para distinguirse del principal también con
+  daltonismo y contrastar 3:1 con la tarjeta; si cambia la marca, revisarlo.
 */
 @theme {
   --color-marca: #0e6e58;
   --color-marca-oscuro: color-mix(in oklab, var(--color-marca) 82%, black);
   --color-marca-suave: color-mix(in oklab, var(--color-marca) 9%, white);
   --color-marca-borde: color-mix(in oklab, var(--color-marca) 28%, white);
+  --color-marca-medio: #57998a;
 
   --color-fondo: #f5f6f3;
   --color-tarjeta: #ffffff;
