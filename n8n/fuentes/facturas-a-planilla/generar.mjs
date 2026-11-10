@@ -5,8 +5,10 @@
 //
 // Recorrido: cada 10 minutos busca en Gmail mails con PDF → descarta los ya
 // procesados → (una vez) elige la pestaña de la planilla y asegura las
-// carpetas en Drive → por cada PDF: Gemini lo lee → se guarda en Drive → se
-// carga la fila → se anota en el Historial. Lo que falla en una factura no
+// carpetas en Drive → por cada PDF: Gemini lo lee (con la categoría del gasto
+// y, si cargás precios, sus productos) → las que ya estaban se saltean → se
+// guarda en Drive → se carga la fila (y los productos en la planilla de
+// precios) → se anota en el Historial. Lo que falla en una factura no
 // frena a las demás: se anota como error y el mail queda procesado.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,6 +47,9 @@ const nodos = [
     ["remitentes", "%%config.remitentes.lista%%", "string"],
     ["planilla", "%%config.planillaGastos.id%%", "string"],
     ["gid", "%%config.planillaGastos.gid%%", "string"],
+    ["categorias", "%%config.categorias%%", "string"],
+    ["precios", "%%config.planillaPrecios.id%%", "string"],
+    ["preciosGid", "%%config.planillaPrecios.gid%%", "string"],
   ], { y: 100 }),
 ];
 fila(100);
@@ -63,7 +68,8 @@ nodos.push(
   codigoNodo("¿Hay facturas nuevas?", 1440, "hay-nuevas.js"),
 );
 
-// --- Una vez por vuelta: la planilla y las carpetas ---
+// --- Una vez por vuelta: la planilla (lo ya cargado), la de precios y las carpetas ---
+const urlPlanilla = (id, resto) => `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config(id)}${resto} }}`;
 fila(400);
 nodos.push(
   nodo("Leer la planilla de gastos", "n8n-nodes-base.httpRequest", 4.2, 0,
@@ -71,11 +77,33 @@ nodos.push(
       ...consulta({ fields: "sheets.properties(sheetId,title)" }),
     }), { ...reintentar, credentials: cred.sheets }),
   codigoNodo("Elegir la pestaña", 240, "elegir-pestania.js"),
-  nodo("Leer los encabezados", "n8n-nodes-base.httpRequest", 4.2, 480,
-    google("sheets", "GET",
-      `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("planilla")} + '/values/' + encodeURIComponent($json.hoja + '!1:1') }}`),
+  // Toda la planilla (para no cargar dos veces la misma factura), con los montos como número.
+  nodo("Leer las facturas cargadas", "n8n-nodes-base.httpRequest", 4.2, 480,
+    google("sheets", "GET", urlPlanilla("planilla", " + '/values/' + encodeURIComponent($json.hoja + '!A1:Z5000')"), {
+      ...consulta({ valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "FORMATTED_STRING" }),
+    }),
     { ...reintentar, credentials: cred.sheets }),
-  nodo("Buscar las carpetas en Drive", "n8n-nodes-base.httpRequest", 4.2, 720,
+  codigoNodo("Columnas de la planilla", 720, "columnas-planilla.js"),
+  si("¿Falta la columna Categoría?", 960, "={{ $json.agregarCategoria !== '' }}"),
+  nodo("Agregar la columna Categoría", "n8n-nodes-base.httpRequest", 4.2, 1200,
+    google("sheets", "PUT", urlPlanilla("planilla", " + '/values/' + encodeURIComponent($json.agregarCategoria)"), {
+      ...consulta({ valueInputOption: "RAW" }),
+      ...cuerpoJson('={{ JSON.stringify({ values: [["Categoría"]] }) }}'),
+    }),
+    { ...reintentar, credentials: cred.sheets, y: 300 }),
+  si("¿Tenés planilla de precios?", 1440, `={{ ${config("precios")} !== '' }}`),
+  // Si la planilla de precios falla, las facturas se cargan igual (y el Historial lo dice).
+  nodo("Leer la planilla de precios", "n8n-nodes-base.httpRequest", 4.2, 1680,
+    google("sheets", "GET", urlPlanilla("precios", ""), { ...consulta({ fields: "sheets.properties(sheetId,title)" }) }),
+    { ...reintentar, executeOnce: true, onError: "continueRegularOutput", credentials: cred.sheets, y: 300 }),
+  codigoNodo("Elegir la pestaña de precios", 1920, "elegir-pestania-precios.js", false, { y: 300 }),
+  nodo("Leer los títulos de precios", "n8n-nodes-base.httpRequest", 4.2, 2160,
+    google("sheets", "GET", urlPlanilla("precios", " + '/values/' + encodeURIComponent($json.hoja + '!1:1')")),
+    { ...reintentar, onError: "continueRegularOutput", credentials: cred.sheets, y: 300 }),
+);
+fila(600);
+nodos.push(
+  nodo("Buscar las carpetas en Drive", "n8n-nodes-base.httpRequest", 4.2, 0,
     google("drive", "GET", "https://www.googleapis.com/drive/v3/files", {
       ...consulta({
         q: "={{ $('¿Hay facturas nuevas?').first().json.consultaCarpetas }}",
@@ -84,25 +112,25 @@ nodos.push(
         pageSize: "100",
       }),
     }), { ...reintentar, credentials: cred.drive }),
-  codigoNodo("Carpetas", 960, "carpetas.js"),
-  si("¿Falta la carpeta Facturas?", 1200, "={{ $json.faltaRaiz }}"),
-  nodo("Crear la carpeta Facturas", "n8n-nodes-base.httpRequest", 4.2, 1440,
+  codigoNodo("Carpetas", 240, "carpetas.js"),
+  si("¿Falta la carpeta Facturas?", 480, "={{ $json.faltaRaiz }}"),
+  nodo("Crear la carpeta Facturas", "n8n-nodes-base.httpRequest", 4.2, 720,
     google("drive", "POST", "https://www.googleapis.com/drive/v3/files", {
       ...consulta({ fields: "id" }),
       ...cuerpoJson("={{ JSON.stringify($json.nuevaRaiz) }}"),
-    }), { ...reintentar, credentials: cred.drive, y: 300 }),
-  codigoNodo("Carpeta Facturas lista", 1680, "carpeta-raiz-lista.js"),
-  si("¿Falta la carpeta del mes?", 1920, "={{ $json.faltaMes }}"),
-  nodo("Crear la carpeta del mes", "n8n-nodes-base.httpRequest", 4.2, 2160,
+    }), { ...reintentar, credentials: cred.drive, y: 800 }),
+  codigoNodo("Carpeta Facturas lista", 960, "carpeta-raiz-lista.js"),
+  si("¿Falta la carpeta del mes?", 1200, "={{ $json.faltaMes }}"),
+  nodo("Crear la carpeta del mes", "n8n-nodes-base.httpRequest", 4.2, 1440,
     google("drive", "POST", "https://www.googleapis.com/drive/v3/files", {
       ...consulta({ fields: "id" }),
       ...cuerpoJson("={{ JSON.stringify($json.nuevaDelMes) }}"),
-    }), { ...reintentar, credentials: cred.drive, y: 300 }),
-  codigoNodo("Carpetas listas", 2400, "carpetas-listas.js"),
+    }), { ...reintentar, credentials: cred.drive, y: 800 }),
+  codigoNodo("Carpetas listas", 1680, "carpetas-listas.js"),
 );
 
 // --- Por cada mail y cada PDF ---
-fila(700);
+fila(1000);
 nodos.push(
   nodo("Leer el mail", "n8n-nodes-base.httpRequest", 4.2, 0,
     google("gmail", "GET", "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + $json.mensajeId }}", {
@@ -122,7 +150,8 @@ nodos.push(
     ...cuerpoJson("={{ JSON.stringify($json.pedido) }}"),
     options: { timeout: 120000, ...deAUno(2000) },
   }, { ...reintentar, waitBetweenTries: 5000, onError: "continueErrorOutput", credentials: cred.ia }),
-  codigoNodo("Datos de la factura", 1200, "datos-factura.js", true),
+  // Una vez para todas: así se notan también las que llegaron dos veces en la misma vuelta.
+  codigoNodo("Datos de la factura", 1200, "datos-factura.js"),
   si("¿Es una factura?", 1440, "={{ $json.estado === 'ok' }}"),
   codigoNodo("Preparar el archivo", 1680, "preparar-archivo.js", true),
   nodo("Guardar el PDF en Drive", "n8n-nodes-base.googleDrive", 3, 1920, {
@@ -145,9 +174,21 @@ nodos.push(
         options: deAUno(500),
       }),
     { ...reintentar, onError: "continueErrorOutput", credentials: cred.sheets }),
-  codigoNodo("Armar el detalle", 2640, "armar-detalle.js", true),
-  codigoNodo("Armar el aviso", 2640, "armar-aviso.js", true, { y: 950 }),
-  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 2880,
+  codigoNodo("Armar los precios", 2640, "armar-precios.js", true),
+  si("¿Hay precios para anotar?", 2880, "={{ $json.hayPrecios }}"),
+  nodo("Cargar los precios", "n8n-nodes-base.httpRequest", 4.2, 3120,
+    google("sheets", "POST",
+      `={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + ${config("precios")} + '/values/' + encodeURIComponent($json.hojaPrecios + '!A1') + ':append' }}`,
+      {
+        ...consulta({ valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS" }),
+        ...cuerpoJson("={{ JSON.stringify($json.cuerpoPrecios) }}"),
+        options: deAUno(500),
+      }),
+    // Si falla, la factura ya quedó: el Historial lo dice.
+    { ...reintentar, onError: "continueRegularOutput", credentials: cred.sheets, y: 1200 }),
+  codigoNodo("Armar el detalle", 3360, "armar-detalle.js", true),
+  codigoNodo("Armar el aviso", 3360, "armar-aviso.js", true, { y: 1250 }),
+  nodo("Registrar en el historial", "n8n-nodes-base.httpRequest", 4.2, 3600,
     alWeb("%%motor.callbackUrl%%", {
       automatizacion_id: "%%automatizacion.id%%",
       resultado: "={{ $json.resultado }}",
@@ -166,10 +207,15 @@ const connections = {
 enCadena(connections, [
   "Datos de la configuración", "Armar la búsqueda", "Buscar facturas en Gmail", "Mails encontrados",
   "Filtrar las ya cargadas", "¿Hay facturas nuevas?", "Leer la planilla de gastos", "Elegir la pestaña",
-  "Leer los encabezados", "Buscar las carpetas en Drive", "Carpetas", "¿Falta la carpeta Facturas?",
+  "Leer las facturas cargadas", "Columnas de la planilla", "¿Falta la columna Categoría?",
 ]);
+enCadena(connections, ["Leer la planilla de precios", "Elegir la pestaña de precios", "Leer los títulos de precios", "Buscar las carpetas en Drive"]);
+enCadena(connections, ["Buscar las carpetas en Drive", "Carpetas", "¿Falta la carpeta Facturas?"]);
 Object.assign(connections, {
   // IF: salida 0 = sí, salida 1 = no.
+  "¿Falta la columna Categoría?": salidas(a("Agregar la columna Categoría"), a("¿Tenés planilla de precios?")),
+  "Agregar la columna Categoría": salidas(a("¿Tenés planilla de precios?")),
+  "¿Tenés planilla de precios?": salidas(a("Leer la planilla de precios"), a("Buscar las carpetas en Drive")),
   "¿Falta la carpeta Facturas?": salidas(a("Crear la carpeta Facturas"), a("Carpeta Facturas lista")),
   "Crear la carpeta Facturas": salidas(a("Carpeta Facturas lista")),
   "Carpeta Facturas lista": salidas(a("¿Falta la carpeta del mes?")),
@@ -187,7 +233,10 @@ Object.assign(connections, {
   "Preparar el archivo": salidas(a("Guardar el PDF en Drive")),
   "Guardar el PDF en Drive": salidas(a("Armar la fila"), a("Armar el aviso")),
   "Armar la fila": salidas(a("Cargar en la planilla")),
-  "Cargar en la planilla": salidas(a("Armar el detalle"), a("Armar el aviso")),
+  "Cargar en la planilla": salidas(a("Armar los precios"), a("Armar el aviso")),
+  "Armar los precios": salidas(a("¿Hay precios para anotar?")),
+  "¿Hay precios para anotar?": salidas(a("Cargar los precios"), a("Armar el detalle")),
+  "Cargar los precios": salidas(a("Armar el detalle")),
   "Armar el detalle": salidas(a("Registrar en el historial")),
   "Armar el aviso": salidas(a("Registrar en el historial")),
 });

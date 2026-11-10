@@ -170,9 +170,10 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     beneficio: "Tus gastos cargados y ordenados sin tipear nada.",
     cuando: "Llega un mail con una factura en PDF",
     entonces: [
-      "La IA lee proveedor, monto, fecha y vencimiento",
-      "Se cargan en tu planilla de gastos",
+      "La IA lee proveedor, monto, fecha, vencimiento y de qué es el gasto",
+      "Se cargan en tu planilla de gastos (una factura que ya estaba no se carga dos veces)",
       "El PDF se guarda en tu Drive, en la carpeta «Facturas recibidas», por mes",
+      "Si querés, los productos y sus precios van a otra planilla, para comparar precios de tus proveedores",
     ],
     herramientas: ["gmail", "ia", "sheets", "drive"],
     rubros: ["comercio", "gastronomia", "industria", "servicios"],
@@ -203,7 +204,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         tipo: "planilla",
         etiqueta: "Planilla de gastos",
         ayuda:
-          "Pegá el link de la planilla donde se van a cargar las facturas. Si está vacía, le agregamos los títulos de las columnas. Los PDF se guardan en tu Drive, en la carpeta «Facturas recibidas».",
+          "Pegá el link de la planilla donde se van a cargar las facturas. Si está vacía, le agregamos los títulos de las columnas (si no tiene «Categoría», se la sumamos al final). Los PDF se guardan en tu Drive, en la carpeta «Facturas recibidas».",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {
@@ -217,7 +218,30 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
             "Vencimiento",
             "Monto",
             "PDF",
+            "Categoría",
           ],
+        },
+      },
+      {
+        id: "categorias",
+        tipo: "texto",
+        etiqueta: "Categorías de tus gastos (opcional)",
+        ayuda:
+          "Separadas por comas. La IA pone cada factura en una («Otros» si no entra en ninguna). Si lo dejás vacío, usamos: Mercadería, Insumos, Servicios, Alquiler, Impuestos, Sueldos y honorarios, Logística, Publicidad, Mantenimiento, Equipamiento, Software, Bancos y comisiones y Otros.",
+        placeholder: "Mercadería, Alquiler, Servicios, Impuestos, Sueldos",
+        requerido: false,
+      },
+      {
+        id: "planillaPrecios",
+        tipo: "planilla",
+        etiqueta: "Planilla de precios de proveedores (opcional)",
+        ayuda:
+          "Si la elegís, cada producto de cada factura queda en una fila con su precio. «Control de gastos» la usa para avisarte cuando un proveedor sube un precio. Puede ser otra pestaña de la planilla de gastos.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: {
+          archivo: "precios-proveedores.csv",
+          columnas: ["Fecha", "Proveedor", "CUIT", "Comprobante", "Producto", "Cantidad", "Precio unitario"],
         },
       },
     ],
@@ -243,11 +267,11 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         {
           titulo: "Leer la factura con IA",
           resultado:
-            "Proveedor: Distribuidora Los Andes SRL · Monto: $ 184.250,00 · Fecha: 14/10/2026 · Vence: 29/10/2026.",
+            "Proveedor: Distribuidora Los Andes SRL · Monto: $ 184.250,00 · Fecha: 14/10/2026 · Vence: 29/10/2026 · Categoría: Mercadería.",
         },
         {
           titulo: "Cargar en la planilla de gastos",
-          resultado: "Se agregó la factura en la planilla «Gastos».",
+          resultado: "No estaba cargada: se agregó en la planilla «Gastos».",
         },
         {
           titulo: "Guardar el PDF en Drive",
@@ -256,7 +280,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
       ],
     },
     detalleDemo:
-      "Factura de Distribuidora Los Andes SRL por $ 184.250,00 cargada y guardada en Drive.",
+      "Factura de Distribuidora Los Andes SRL por $ 184.250,00 (Mercadería) cargada y guardada en Drive.",
   },
   {
     slug: "recordatorio-cobros",

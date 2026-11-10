@@ -5,6 +5,6 @@ const mesId = creada
   : $('Carpeta Facturas lista').first().json.mesId;
 const { mensajes } = $('¿Hay facturas nuevas?').first().json;
 const { hoja } = $('Elegir la pestaña').first().json;
-const encabezados = $('Leer los encabezados').first().json.values?.[0] ?? [];
+const { encabezados } = $('Columnas de la planilla').first().json;
 
 return mensajes.map((mensajeId) => ({ json: { mensajeId, mesId, hoja, encabezados } }));

@@ -1,6 +1,6 @@
 // Lo que se anota en el Historial cuando una factura no se cargó: no era una
-// factura, la IA no la pudo leer, o falló Drive o la planilla. El mail queda
-// procesado igual, para no repetir el error en cada vuelta.
+// factura, ya estaba cargada, la IA no la pudo leer, o falló Drive o la
+// planilla. El mail queda procesado igual, para no repetir el error en cada vuelta.
 const previo = $prevNode.name;
 const contexto =
   previo === 'Leer la factura con IA' ? $('Preparar el PDF').item.json : $('Datos de la factura').item.json;
@@ -11,6 +11,11 @@ let detalle;
 if (previo === '¿Es una factura?' && $json.estado === 'saltear') {
   resultado = 'ok';
   detalle = `Salteamos ${cual}: no parece una factura.`;
+} else if (previo === '¿Es una factura?' && $json.estado === 'duplicada') {
+  resultado = 'ok';
+  const f = $json.factura;
+  const donde = $json.filaPrevia ? `ya estaba cargada en tu planilla (fila ${$json.filaPrevia})` : 'llegó dos veces';
+  detalle = `La factura ${f.comprobante} de ${f.proveedor} (${cual}) ${donde}: no la cargamos de nuevo.`;
 } else if (previo === '¿Es una factura?' || previo === 'Leer la factura con IA') {
   detalle = `No pudimos leer la factura ${cual}. Cargala a mano.`;
 } else if (previo === 'Guardar el PDF en Drive') {
