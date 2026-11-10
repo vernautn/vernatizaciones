@@ -6,7 +6,14 @@ const ALIAS_PENDIENTES = {
   detalle: ['detalle', 'descripcion', 'tarea', 'pendiente', 'concepto'],
   vence: ['vence', 'vencimiento', 'fecha limite', 'para cuando'],
   estado: ['estado'],
+  responsable: ['responsable', 'asignada a', 'asignado a', 'a cargo', 'a cargo de', 'quien', 'encargado', 'encargada'],
 };
+// Los estados que cuentan como tarea terminada (los del Resumen diario, más «Cancelada»).
+const TAREA_TERMINADA = new Set([
+  'hecho', 'hecha', 'listo', 'lista', 'terminado', 'terminada', 'completado', 'completada',
+  'resuelto', 'resuelta', 'cerrado', 'cerrada', 'pagado', 'pagada', 'cobrado', 'cobrada',
+  'entregado', 'entregada', 'cancelado', 'cancelada', 'ok', 'si',
+]);
 
 /**
  * Las tareas se cargan «como si las escribiera el usuario» (así las fechas son
@@ -17,7 +24,8 @@ const sinFormula = (v) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? `'${v}`
 
 /**
  * Las filas para la planilla de pendientes, siguiendo los títulos de sus
- * columnas. tareas: [{ detalle, vence }] (vence: AAAA-MM-DD). Si la planilla
+ * columnas. tareas: [{ detalle, vence, responsable }] (vence: AAAA-MM-DD; el
+ * responsable es opcional y solo se anota si la planilla tiene esa columna). Si la planilla
  * está vacía, primero los títulos del modelo (solo si conTitulos).
  */
 function filasDeTareas(encabezados, tareas, conTitulos = true) {
@@ -32,6 +40,7 @@ function filasDeTareas(encabezados, tareas, conTitulos = true) {
       detalle: texto(t.detalle).replace(/\s+/g, ' ').slice(0, 400),
       vence: t.vence || hoyISO(),
       estado: 'Pendiente',
+      responsable: texto(t.responsable),
     };
     return titulos.map((titulo) => sinFormula(valores[claveDe(titulo)] ?? ''));
   });

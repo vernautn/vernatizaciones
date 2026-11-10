@@ -269,6 +269,16 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos abrir tu planilla de documentos. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
     "Mandar los avisos": "No pudimos mandar los avisos de vencimientos. Lo volvemos a intentar mañana.",
   },
+  "tareas-equipo": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de pendientes o la del equipo. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Mandar los avisos": "No pudimos mandar los avisos de tareas. Lo volvemos a intentar en la próxima vuelta.",
+  },
+  "equipo": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla del equipo, la de ausencias o la de pendientes. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+    "Avisarte": "No pudimos mandarte las novedades de tu equipo. Lo volvemos a intentar mañana.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

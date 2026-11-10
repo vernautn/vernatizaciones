@@ -77,7 +77,9 @@ export type NombreIcono =
   | "puntos"
   | "lupa-gastos"
   | "pagos-proveedores"
-  | "documentos";
+  | "documentos"
+  | "tareas-equipo"
+  | "equipo";
 
 export type TipoCampo =
   | "texto"

@@ -62,7 +62,9 @@ export type SlugAutomatizacion =
   | "programa-puntos"
   | "control-gastos"
   | "pagos-proveedores"
-  | "vencimientos-documentos";
+  | "vencimientos-documentos"
+  | "tareas-equipo"
+  | "equipo";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

@@ -51,6 +51,8 @@ import programaPuntos from "@/n8n/templates/programa-puntos.json";
 import controlGastos from "@/n8n/templates/control-gastos.json";
 import pagosProveedores from "@/n8n/templates/pagos-proveedores.json";
 import vencimientosDocumentos from "@/n8n/templates/vencimientos-documentos.json";
+import tareasEquipo from "@/n8n/templates/tareas-equipo.json";
+import equipo from "@/n8n/templates/equipo.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -113,6 +115,8 @@ const plantillas: Record<string, WorkflowN8n> = {
   "control-gastos.json": controlGastos,
   "pagos-proveedores.json": pagosProveedores,
   "vencimientos-documentos.json": vencimientosDocumentos,
+  "tareas-equipo.json": tareasEquipo,
+  "equipo.json": equipo,
 };
 
 // Todas con «Response Format: JSON» en los nodos HTTP (ver lib/n8n/respuesta-json.ts).
