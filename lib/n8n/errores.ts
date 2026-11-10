@@ -238,6 +238,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las ventas":
       "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
   },
+  "contenido-redes": {
+    "Leer las planillas":
+      "No pudimos abrir tu planilla de publicaciones o la de productos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

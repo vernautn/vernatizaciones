@@ -3348,6 +3348,87 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "Les escribimos a Ana López (primera compra), Juan Pérez (cliente frecuente).",
   },
+  {
+    slug: "contenido-redes",
+    area: "marketing",
+    frecuencia: "dia",
+    icono: "contenido",
+    titulo: "Contenido para redes con IA",
+    beneficio: "Tené siempre algo para publicar: la IA te propone las publicaciones de la semana y te recuerda cuándo subirlas.",
+    cuando: "Todos los días, a la hora que elijas (las ideas, la primera vez de cada semana)",
+    entonces: [
+      "Cada semana, la IA te deja ideas de publicaciones en tu planilla (texto, hashtags e idea de imagen), con tu negocio y tus productos",
+      "Vos las revisás y ponés «Aprobada» en las que vas a publicar",
+      "El día que toca, te llegan por mail listas para copiar. Publicarlas solas en Instagram o Facebook necesita conectar Meta (próximamente)",
+    ],
+    herramientas: ["sheets", "gmail", "ia"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "contenido-redes.json",
+    campos: [
+      {
+        id: "planillaPublicaciones",
+        tipo: "planilla",
+        etiqueta: "Planilla de publicaciones",
+        ayuda:
+          "Puede empezar vacía: las columnas las agregamos nosotros. Es tu calendario: en «Estado» poné «Aprobada» en las que vas a publicar, «Publicada» cuando las subas o «Descartada».",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "publicaciones.csv", columnas: ["Fecha", "Red", "Texto", "Hashtags", "Idea de imagen", "Estado", "Comentario"] },
+      },
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Contale a la IA sobre tu negocio",
+        ayuda: "Qué vendés, a quién, cómo hablás con tus clientes y qué te diferencia. La IA no inventa precios, descuentos ni promociones.",
+        placeholder: "Somos una mueblería familiar de Bahía Blanca. Hacemos muebles de roble a medida…",
+        requerido: true,
+      },
+      {
+        id: "planillaProductos",
+        tipo: "planilla",
+        etiqueta: "Planilla de productos",
+        ayuda: "La de precios o de stock: la IA habla de los que tienen stock (y, si nombra un precio, el de la planilla).",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: false,
+        modelo: { archivo: "precios.csv", columnas: ["Producto", "Precio"] },
+      },
+      {
+        id: "redes",
+        tipo: "texto",
+        etiqueta: "Dónde publicás",
+        placeholder: "Instagram, Facebook",
+        requerido: true,
+        porDefecto: "Instagram",
+      },
+      { id: "cantidad", tipo: "numero", etiqueta: "Publicaciones por semana", requerido: true, porDefecto: 3, min: 1, max: 7 },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del mail", ayuda: "Hora de Argentina.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Mandarme las ideas y los recordatorios a",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Empieza la semana",
+        descripcion: "Todavía no hay publicaciones para estos días.",
+        datos: [
+          { etiqueta: "Publicaciones por semana", valor: "3" },
+          { etiqueta: "Dónde", valor: "Instagram" },
+        ],
+      },
+      pasos: [
+        { titulo: "Pensar las ideas con IA", resultado: "Martes: las sillas nuevas. Jueves: cómo cuidar la madera. Sábado: el taller por dentro." },
+        { titulo: "Anotarlas en tu planilla", resultado: "Quedaron en «Borrador» para que las revises." },
+        { titulo: "Recordártelas", resultado: "El día que toca, te llega la publicación lista para copiar." },
+      ],
+    },
+    detalleDemo: "La IA propuso 3 publicaciones para esta semana: quedaron en «Borrador» en tu planilla. Te avisamos por mail.",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

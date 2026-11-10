@@ -87,6 +87,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "periodico": Repeat,
   "campania": Megaphone,
   "etapas": Route,
+  "contenido": Sparkles,
 };
 
 export function IconoAutomatizacion({

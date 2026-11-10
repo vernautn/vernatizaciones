@@ -47,6 +47,7 @@ export const capacidades = {
     "servicios-periodicos",
     "campanias",
     "etapas-cliente",
+    "contenido-redes",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,
