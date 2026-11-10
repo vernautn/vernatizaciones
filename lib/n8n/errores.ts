@@ -232,6 +232,12 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las planillas":
       "No pudimos abrir tu planilla de campañas o tu lista de clientes. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
   },
+  "etapas-cliente": {
+    "Leer la planilla de ventas":
+      "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+    "Leer las ventas":
+      "No pudimos leer tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  Route,
   Megaphone,
   MessageSquareWarning,
   TrendingUp,
@@ -85,6 +86,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "reclamo": MessageSquareWarning,
   "periodico": Repeat,
   "campania": Megaphone,
+  "etapas": Route,
 };
 
 export function IconoAutomatizacion({

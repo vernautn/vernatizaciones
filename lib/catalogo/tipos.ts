@@ -70,7 +70,8 @@ export type NombreIcono =
   | "rentabilidad"
   | "reclamo"
   | "periodico"
-  | "campania";
+  | "campania"
+  | "etapas";
 
 export type TipoCampo =
   | "texto"
