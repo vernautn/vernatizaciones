@@ -426,6 +426,7 @@ export type Database = {
           mensaje_id: string | null;
           motivo: string | null;
           nombre: string | null;
+          puntaje: number | null;
           texto: string;
         };
         Insert: {
@@ -444,6 +445,7 @@ export type Database = {
           mensaje_id?: string | null;
           motivo?: string | null;
           nombre?: string | null;
+          puntaje?: number | null;
           texto: string;
         };
         Update: {
@@ -462,6 +464,7 @@ export type Database = {
           mensaje_id?: string | null;
           motivo?: string | null;
           nombre?: string | null;
+          puntaje?: number | null;
           texto?: string;
         };
         Relationships: [

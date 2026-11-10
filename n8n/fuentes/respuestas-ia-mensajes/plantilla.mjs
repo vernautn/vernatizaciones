@@ -73,6 +73,7 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     insatisfecho: `={{ ${mensaje("insatisfecho")} }}`,
     categoria: `={{ ${mensaje("categoria")} }}`,
     motivo: `={{ ${mensaje("motivo")} }}`,
+    puntaje: `={{ ${mensaje("puntaje")} ?? '' }}`,
   };
   const conversacion = {
     automatizacion_id: "%%automatizacion.id%%",

@@ -14,7 +14,7 @@ import { EncabezadoPagina } from "@/components/ui/tarjeta";
 import { acciones, activaDe, useEstado, type Conversacion, type EstadoApp } from "@/lib/datos";
 import { cn } from "@/lib/cn";
 import { fechaHora, haceCuanto } from "@/lib/formato";
-import { armarConversaciones, duracionCorta, linkParaResponder, resumirBandeja } from "@/lib/mensajes/bandeja";
+import { armarConversaciones, duracionCorta, INTERES_ALTO, linkParaResponder, resumirBandeja } from "@/lib/mensajes/bandeja";
 import { useAhora } from "@/lib/use-ahora";
 
 const CANAL = { whatsapp: "WhatsApp", instagram: "Instagram" } as const;
@@ -51,7 +51,7 @@ function Contenido() {
   const estado = useEstado();
   const ahora = useAhora();
   const params = useSearchParams();
-  const ver = params.get("ver") === "espera" ? "espera" : params.get("ver") === "reclamos" ? "reclamos" : "todas";
+  const ver = (["espera", "reclamos", "interesados"] as const).find((v) => v === params.get("ver")) ?? "todas";
   const [elegida, setElegida] = useState<string | null>(null);
 
   const usaMensajes = Boolean(activaDe(estado, "respuestas-ia-mensajes") || activaDe(estado, "respuestas-ia-instagram"));
@@ -78,7 +78,7 @@ function Contenido() {
   const resumen = resumirBandeja(estado.mensajes, ahora);
   const esReclamo = (c: Conversacion) => c.mensajes.some((m) => m.categoria === "reclamo" || m.insatisfecho === true);
   const filtradas = conversaciones.filter((c) =>
-    ver === "espera" ? c.estado !== "al-dia" : ver === "reclamos" ? esReclamo(c) : true,
+    ver === "espera" ? c.estado !== "al-dia" : ver === "reclamos" ? esReclamo(c) : ver === "interesados" ? (c.interes ?? 0) >= INTERES_ALTO : true,
   );
   const abierta = filtradas.find((c) => c.clave === elegida) ?? filtradas[0] ?? null;
 
@@ -86,6 +86,7 @@ function Contenido() {
     { href: "/mensajes", texto: "Todas", cantidad: conversaciones.length, activa: ver === "todas" },
     { href: "/mensajes?ver=espera", texto: "Esperan a una persona", cantidad: resumen.esperando, activa: ver === "espera" },
     { href: "/mensajes?ver=reclamos", texto: "Reclamos y disconformes", cantidad: resumen.reclamos, activa: ver === "reclamos" },
+    { href: "/mensajes?ver=interesados", texto: "Interesados en comprar", cantidad: resumen.interesados, activa: ver === "interesados" },
   ];
 
   return (
@@ -113,7 +114,11 @@ function Contenido() {
 
       {filtradas.length === 0 ? (
         <EstadoVacio icono={<CircleCheck aria-hidden className="size-6" />} titulo="Nada por acá">
-          {ver === "espera" ? "Ninguna conversación espera a una persona." : "No hubo reclamos ni clientes disconformes en los últimos 30 días."}
+          {ver === "espera"
+            ? "Ninguna conversación espera a una persona."
+            : ver === "interesados"
+              ? "Nadie con muchas ganas de comprar en los últimos 30 días (según la IA)."
+              : "No hubo reclamos ni clientes disconformes en los últimos 30 días."}
         </EstadoVacio>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
@@ -153,6 +158,7 @@ function EstadoInsignia({ c }: { c: Conversacion }) {
   if (c.insatisfecho) return <Insignia tono="error" icono={<Frown aria-hidden className="size-3.5" />}>Disconforme</Insignia>;
   if (c.estado === "espera") return <Insignia tono="alerta">Espera a una persona</Insignia>;
   if (c.estado === "sin-respuesta") return <Insignia tono="error">Sin responder</Insignia>;
+  if ((c.interes ?? 0) >= INTERES_ALTO) return <Insignia tono="marca">Interés alto</Insignia>;
   return c.categoria ? <Insignia>{CATEGORIA[c.categoria]}</Insignia> : null;
 }
 
@@ -219,6 +225,11 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
           <h2 className="text-lg font-semibold">{quien(c)}</h2>
           <Insignia>{CANAL[c.canal]}</Insignia>
           {c.categoria && <Insignia>{CATEGORIA[c.categoria]}</Insignia>}
+          {c.interes !== null && (
+            <Insignia tono={c.interes >= INTERES_ALTO ? "marca" : "neutro"}>
+              Ganas de comprar: {c.interes}/100
+            </Insignia>
+          )}
         </div>
         {c.estado !== "al-dia" && (
           <Mensaje

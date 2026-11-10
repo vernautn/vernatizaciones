@@ -16,6 +16,7 @@ const m = (datos: Partial<MensajeBandeja> & Pick<MensajeBandeja, "direccion" | "
   derivar: null,
   insatisfecho: null,
   motivo: null,
+  puntaje: null,
   atendidoEl: null,
   ...datos,
 });
@@ -87,11 +88,28 @@ test("resumen: cuántas esperan, la más vieja, reclamos y tiempos de respuesta 
     esperando: 0,
     masViejaDesde: null,
     reclamos: 0,
+    interesados: 0,
     demoraIA: null,
     respuestasIA: 0,
     demoraPersonas: null,
     atendidas: 0,
   });
+});
+
+test("interesados (#73): el puntaje más alto de la conversación", () => {
+  const lista = armarConversaciones(
+    [
+      m({ direccion: "entrante", fecha: hace(30), puntaje: 40 }),
+      m({ direccion: "saliente", fecha: hace(29) }),
+      m({ direccion: "entrante", fecha: hace(20), puntaje: 85 }),
+      m({ direccion: "saliente", fecha: hace(19) }),
+      m({ direccion: "entrante", fecha: hace(10), contacto: "549110000" }),
+      m({ direccion: "saliente", fecha: hace(9), contacto: "549110000" }),
+    ],
+    AHORA,
+  );
+  assert.deepEqual(lista.map((c) => c.interes), [null, 85]);
+  assert.equal(resumirBandeja(lista.flatMap((c) => c.mensajes), AHORA).interesados, 1);
 });
 
 test("duraciones y link para responder", () => {

@@ -338,6 +338,10 @@
             {
               "name": "motivo",
               "value": "={{ $('Leer la respuesta').first().json.motivo }}"
+            },
+            {
+              "name": "puntaje",
+              "value": "={{ $('Leer la respuesta').first().json.puntaje ?? '' }}"
             }
           ]
         },
@@ -403,6 +407,10 @@
             {
               "name": "motivo",
               "value": "={{ $('Leer la respuesta').first().json.motivo }}"
+            },
+            {
+              "name": "puntaje",
+              "value": "={{ $('Leer la respuesta').first().json.puntaje ?? '' }}"
             }
           ]
         },

@@ -31,6 +31,11 @@ const Cuerpo = z.object({
   insatisfecho: siNo,
   categoria: z.preprocess((v) => (CATEGORIAS.includes(v as never) ? v : undefined), z.enum(CATEGORIAS).optional()),
   motivo: z.preprocess((v) => (typeof v === "string" ? v.trim().slice(0, 300) : undefined), z.string().optional()),
+  // Qué tan probable es que termine en una venta (0 a 100), según la IA.
+  puntaje: z.preprocess((v) => {
+    const n = Number(v);
+    return v === "" || v === null || v === undefined || !Number.isFinite(n) ? undefined : Math.round(n);
+  }, z.number().int().min(0).max(100).optional()),
 });
 
 export async function POST(request: Request) {
@@ -89,6 +94,7 @@ export async function POST(request: Request) {
         insatisfecho: d.insatisfecho ?? null,
         categoria: d.categoria ?? null,
         motivo: d.motivo || null,
+        puntaje: d.puntaje ?? null,
       })
       .eq("id", d.entrante_id)
       .eq("empresa_id", automatizacion.empresa_id)

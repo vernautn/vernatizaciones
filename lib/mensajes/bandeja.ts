@@ -25,6 +25,8 @@ export interface MensajeBandeja {
   derivar: boolean | null;
   insatisfecho: boolean | null;
   motivo: string | null;
+  /** Qué tan probable es que termine en una venta (0 a 100), según la IA. */
+  puntaje: number | null;
   atendidoEl: string | null;
 }
 
@@ -49,7 +51,12 @@ export interface Conversacion {
   categoria: CategoriaMensaje | null;
   /** Por qué se derivó (el último mensaje sin atender). */
   motivo: string | null;
+  /** El puntaje más alto de sus mensajes (qué tan probable es que compre), o null. */
+  interes: number | null;
 }
+
+/** Desde este puntaje, la conversación es de alguien interesado en comprar (#73). */
+export const INTERES_ALTO = 70;
 
 /** Un mensaje recién llegado todavía se está respondiendo: no cuenta como «sin respuesta» hasta pasado esto. */
 export const MARGEN_RESPUESTA_MS = 2 * 60_000;
@@ -101,6 +108,7 @@ export function armarConversaciones(mensajes: MensajeBandeja[], ahora: number): 
       insatisfecho: pendientes.some((p) => p.m.insatisfecho === true),
       categoria: [...entrantes].reverse().find((m) => m.categoria)?.categoria ?? null,
       motivo: ultimoPendiente?.motivo ?? null,
+      interes: entrantes.reduce<number | null>((max, m) => (m.puntaje !== null && (max === null || m.puntaje > max) ? m.puntaje : max), null),
     });
   }
   return conversaciones.sort((a, b) => ms(b.ultimaFecha) - ms(a.ultimaFecha));
@@ -126,6 +134,8 @@ export interface ResumenBandeja {
   masViejaDesde: string | null;
   /** Conversaciones con un reclamo o un cliente disconforme. */
   reclamos: number;
+  /** Conversaciones de gente interesada en comprar (puntaje alto). */
+  interesados: number;
   /** Mediana de lo que tardó la IA en responder (milisegundos). */
   demoraIA: number | null;
   respuestasIA: number;
@@ -164,6 +174,7 @@ export function resumirBandeja(mensajes: MensajeBandeja[], ahora: number): Resum
     masViejaDesde:
       esperando.map((c) => c.esperaDesde).filter((f): f is string => Boolean(f)).sort((a, b) => ms(a) - ms(b))[0] ?? null,
     reclamos: conversaciones.filter((c) => c.mensajes.some((m) => m.categoria === "reclamo" || m.insatisfecho === true)).length,
+    interesados: conversaciones.filter((c) => (c.interes ?? 0) >= INTERES_ALTO).length,
     demoraIA: mediana(demorasIA),
     respuestasIA: demorasIA.length,
     demoraPersonas: mediana([...atenciones.values()].filter((v) => v >= 0)),
