@@ -61,7 +61,8 @@ export type SlugAutomatizacion =
   | "respuestas-resenas"
   | "programa-puntos"
   | "control-gastos"
-  | "pagos-proveedores";
+  | "pagos-proveedores"
+  | "vencimientos-documentos";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

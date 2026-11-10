@@ -3842,6 +3842,73 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     },
     detalleDemo: "2 facturas esperan aprobación y 3 facturas están para pagar. Les avisamos a vos@tuempresa.com y administracion@tuempresa.com.",
   },
+  {
+    slug: "vencimientos-documentos",
+    area: "administracion",
+    frecuencia: "dia",
+    icono: "documentos",
+    titulo: "Vencimientos de documentos y capacitaciones",
+    beneficio: "Que no se te venza un contrato, una habilitación o un seguro, ni se pase un curso.",
+    cuando: "Todos los días, a la hora que elijas, revisamos tu planilla de documentos",
+    entonces: [
+      "Te avisamos con la anticipación que elijas, una semana antes, el día anterior y el mismo día",
+      "Si la fila tiene el mail de una persona (su licencia, su curso), a ella también le llega lo suyo",
+      "Lo que quedó vencido te lo recordamos una vez por semana, hasta que cambies la fecha o pongas «Renovado»",
+      "Las capacitaciones, cursos y reuniones se recuerdan antes del día, y después no se reclaman",
+    ],
+    herramientas: ["sheets", "gmail"],
+    rubros: ["comercio", "gastronomia", "industria", "servicios"],
+    usaHerramientas: ["sheets", "gmail"],
+    requiereGoogle: true,
+    plantillaN8n: "vencimientos-documentos.json",
+    campos: [
+      {
+        id: "planillaDocumentos",
+        tipo: "planilla",
+        etiqueta: "Planilla de documentos",
+        ayuda:
+          "Una fila por contrato, habilitación, seguro, licencia o capacitación, con «Documento» y «Vence» (la fecha). Opcionales: «Tipo», «Persona» y «Mail» (para avisarle también a ella), «Avisar con (días)» y «Estado» («Renovado» deja de avisar). Solo la leemos.",
+        placeholder: "https://docs.google.com/spreadsheets/d/…",
+        requerido: true,
+        modelo: { archivo: "documentos.csv", columnas: ["Documento", "Tipo", "Persona", "Mail", "Vence", "Avisar con (días)", "Estado"] },
+      },
+      {
+        id: "diasAntes",
+        tipo: "numero",
+        etiqueta: "Días de anticipación",
+        ayuda: "Para las filas que no dicen con cuántos días avisar.",
+        requerido: true,
+        porDefecto: 30,
+        min: 1,
+        max: 365,
+      },
+      { id: "hora", tipo: "hora", etiqueta: "Hora del aviso", ayuda: "Hora de Argentina. Si no hay nada por vencer, no te llega nada.", requerido: true, porDefecto: "09:00" },
+      {
+        id: "destinatarios",
+        tipo: "emails",
+        etiqueta: "Destinatarios",
+        ayuda: "Los mails que reciben todos los avisos, separados por comas.",
+        placeholder: "vos@tuempresa.com, administracion@tuempresa.com",
+        requerido: true,
+      },
+    ],
+    prueba: {
+      evento: {
+        titulo: "Son las 9:00, la hora que elegiste",
+        descripcion: "Revisamos tu planilla de documentos.",
+        datos: [
+          { etiqueta: "Documentos", valor: "14" },
+          { etiqueta: "Por vencer", valor: "2" },
+        ],
+      },
+      pasos: [
+        { titulo: "Revisar los vencimientos", resultado: "El seguro del local vence en 7 días y el curso de manipulación de alimentos de Ana es mañana." },
+        { titulo: "Avisarte", resultado: "Te llegó un mail con los dos." },
+        { titulo: "Avisarle a Ana", resultado: "Le llegó el recordatorio de su curso." },
+      ],
+    },
+    detalleDemo: "Revisamos 14 documentos. Les avisamos a vos@tuempresa.com y ana@tuempresa.com (3 recordatorios).",
+  },
 ];
 
 /** Las que todavía no se pueden activar (con «Avisarme»). Hoy no hay ninguna. */

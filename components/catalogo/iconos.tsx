@@ -9,6 +9,7 @@ import {
   ChartPie,
   ClipboardList,
   Contact,
+  FileBadge,
   FileSearch,
   MessageSquareHeart,
   Route,
@@ -94,6 +95,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "puntos": Gift,
   "lupa-gastos": FileSearch,
   "pagos-proveedores": HandCoins,
+  "documentos": FileBadge,
 };
 
 export function IconoAutomatizacion({
