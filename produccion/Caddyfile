@@ -1,0 +1,26 @@
+# Caddy pide y renueva solo el certificado https del dominio (Let's Encrypt).
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Los endpoints que usa n8n son internos (n8n le habla a la web por la red
+	# de Docker): desde internet no existen.
+	@interno path /api/n8n/*
+	respond @interno 404
+
+	# Pedidos de más de 2 MB no se aceptan (formularios y avisos son chicos).
+	request_body {
+		max_size 2MB
+	}
+
+	reverse_proxy web:3000
+}
+
+# www → sin www
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}

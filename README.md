@@ -221,6 +221,10 @@ Todas se pueden disparar sin esperar su horario con el botón **«Probar ahora»
 
 Los horarios libres salen de la configuración (días, desde, hasta, duración, anticipación y días para adelante) menos lo ocupado, que n8n lee de la planilla y del calendario (`lib/reservas/horarios.ts`). La página es pública (`/reservar/<token>`), no se indexa y limita los pedidos por IP y por mail.
 
+## Puesta en producción
+
+El paso a paso (servidor, dominio, Docker, respaldos) y los trámites de Google, Mercado Pago, Meta y Supabase están en [docs/produccion.md](docs/produccion.md). Los archivos del despliegue, en `produccion/`.
+
 ## Scripts
 
 | Comando | Qué hace |

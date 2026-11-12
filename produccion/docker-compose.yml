@@ -1,0 +1,83 @@
+# vernatizaciones en producción: la web, n8n (el motor) y Caddy (https) en un
+# solo servidor. Paso a paso en docs/produccion.md.
+#
+#   cd produccion
+#   cp .env.example .env      (y completarlo)
+#   docker compose up -d --build
+#
+# Solo Caddy queda a la vista de internet (puertos 80 y 443). n8n no se
+# publica: la web le habla por la red interna, y los avisos de Meta y de los
+# formularios entran por la web. Para abrir el panel de n8n desde tu
+# computadora: ssh -L 5678:127.0.0.1:5678 usuario@servidor  → http://localhost:5678
+name: vernatizaciones-produccion
+
+services:
+  web:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_URL_APP: https://${DOMINIO}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_URL_APP: https://${DOMINIO}
+      # La web y n8n se hablan por la red interna de Docker.
+      N8N_URL: http://n8n:5678
+      N8N_CALLBACK_URL: http://web:3000/api/n8n/ejecuciones
+    depends_on:
+      - n8n
+    networks: [interna]
+    # Una sola copia: los límites de uso, las colas y las memorias cortas viven en el proceso.
+    deploy:
+      replicas: 1
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.44.4
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+      # La clave con la que n8n cifra las credenciales de tus clientes. Si se pierde, hay que reconectar todas las cuentas.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      # No guardar para siempre lo que procesó cada ejecución (tiene datos de los clientes de tus clientes).
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "50000"
+    ports:
+      # Solo desde el propio servidor (para el túnel ssh): nunca desde internet.
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [interna]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:

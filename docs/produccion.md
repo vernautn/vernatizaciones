@@ -1,0 +1,123 @@
+# Etapa 7: puesta en producción
+
+Cómo pasar vernatizaciones de esta PC a un servidor con dominio propio, y qué hay que tramitar afuera (Google, Mercado Pago, Meta, Supabase, Gemini). Cada paso dice **quién lo hace**: «vos» es el dueño de las cuentas (contratar, pagar, iniciar sesión, aceptar términos); lo demás se puede hacer con Claude.
+
+## Cómo queda armado
+
+Un solo servidor (VPS) con Docker y tres contenedores (`produccion/docker-compose.yml`):
+
+| Contenedor | Qué es | A la vista de internet |
+|---|---|---|
+| `caddy` | Recibe todo por https y pide y renueva solo el certificado. | Sí (puertos 80 y 443) |
+| `web` | La web (Next.js), construida con el `Dockerfile` del repositorio. | Solo a través de Caddy |
+| `n8n` | El motor. Guarda workflows y credenciales en su volumen. | **No** |
+
+- n8n no se publica: la web le habla por la red interna de Docker, y los avisos de afuera (formularios, Meta, links de clientes) entran siempre por la web. Los endpoints `/api/n8n/*` que usa n8n responden 404 desde internet (lo corta Caddy).
+- La base y los usuarios siguen en Supabase.
+- Va **una sola copia de la web**: los límites de uso, las colas («de a una») y las memorias cortas viven en el proceso. Por eso no sirve un hosting «serverless» (Vercel y parecidos) sin rehacer esa parte.
+
+Probado en la PC escritorio el 2026-11-12 (la imagen, 326 MB; los tres contenedores; https; encabezados; n8n oculto; web y n8n hablándose). **No** se probó todavía en un servidor real ni con un dominio.
+
+## Lo que hay que conseguir (vos)
+
+| Qué | Para qué | Notas |
+|---|---|---|
+| Un servidor (VPS) | Correr los tres contenedores | Ubuntu 24.04, 2 núcleos y 4 GB de memoria alcanzan para empezar (n8n es lo que más usa); 40 GB de disco. Cualquier proveedor sirve. Conviene que esté en Sudamérica o el este de EE. UU. |
+| Un dominio | La dirección de la web | Con un registro A apuntando a la IP del servidor (y otro para `www`). |
+| Supabase | Que la base no se pause | El plan gratis pausa el proyecto a los 7 días sin uso: para clientes reales, pasar a un plan pago (o aceptar ese riesgo al principio). |
+| Un servicio de mails (SMTP) | Los mails de «ingresar» de Supabase | El mail gratis de Supabase solo les escribe a miembros de la organización. |
+
+## Paso a paso del servidor
+
+1. **(vos)** Contratar el servidor y el dominio. Apuntar el dominio a la IP (registro A para `tudominio` y para `www`).
+2. Entrar al servidor por ssh e instalar Docker (la guía oficial: `docs.docker.com/engine/install/ubuntu`). Abrir solo los puertos 22, 80 y 443 en el firewall (`ufw allow OpenSSH && ufw allow 80,443/tcp && ufw allow 443/udp && ufw enable`).
+3. Clonar el repositorio en el servidor y preparar las variables:
+   ```bash
+   git clone <el repositorio> vernatizaciones && cd vernatizaciones/produccion
+   cp .env.example .env && chmod 600 .env
+   ```
+   Completar `.env` (cada variable está explicada en el archivo). Los secretos de producción son **nuevos**: no reusar los de desarrollo. `N8N_ENCRYPTION_KEY` se genera una vez y se guarda aparte (gestor de contraseñas): sin ella no se pueden leer las credenciales de los clientes.
+4. Primer arranque (todavía sin `N8N_API_KEY`):
+   ```bash
+   docker compose up -d --build
+   ```
+   A los pocos segundos `https://tudominio/api/salud` tiene que responder `{"ok":true}`.
+5. Crear el usuario dueño de n8n y la clave de la API. Desde tu computadora:
+   ```bash
+   ssh -L 5678:127.0.0.1:5678 usuario@servidor
+   ```
+   y abrir `http://localhost:5678`: crear el usuario (contraseña larga, guardada en el gestor), después Settings → n8n API → Create an API key. Pegarla en `N8N_API_KEY` del `.env` y volver a levantar:
+   ```bash
+   docker compose up -d
+   ```
+6. Actualizar las direcciones en cada servicio (abajo, «Trámites»): Supabase, Google, Mercado Pago y Meta tienen que conocer el dominio nuevo.
+7. Probar con una cuenta propia: crear la cuenta, conectar Google, activar el Resumen diario y usar «Probar ahora».
+
+### Actualizar a una versión nueva
+
+```bash
+cd vernatizaciones && git pull && cd produccion
+docker compose up -d --build
+# Si cambió alguna plantilla, rearmar los workflows que ya existen:
+docker compose exec web sh -c 'wget -qO- --header="x-vz-secreto: $N8N_CALLBACK_SECRET" --post-data="" http://127.0.0.1:3000/api/n8n/sincronizar'
+```
+
+Las migraciones de la base (`supabase/migrations/`) se aplican antes, con el MCP de Supabase o el panel.
+
+### Respaldos
+
+- **n8n** (workflows y credenciales cifradas): el volumen `vernatizaciones-produccion_n8n_data`. Copia diaria, por ejemplo con cron:
+  ```bash
+  docker run --rm -v vernatizaciones-produccion_n8n_data:/datos:ro -v /root/respaldos:/destino alpine tar czf /destino/n8n-$(date +%F).tar.gz -C /datos .
+  ```
+  y llevar esas copias fuera del servidor. Sin `N8N_ENCRYPTION_KEY` la copia no sirve.
+- **Base**: los respaldos automáticos de Supabase (plan pago) y, además, `scripts/respaldo-plataforma.mjs` (tablas, usuarios y workflows; tiene datos personales: guardarlo cifrado).
+- **Planillas de cada empresa**: cada una puede activar «Copia de seguridad de tus planillas».
+
+### Monitoreo
+
+- `https://tudominio/api/salud` desde un servicio de monitoreo externo (cualquiera gratuito que avise por mail si deja de responder).
+- `docker compose ps` y `docker compose logs -f --tail 100 web` (o `n8n`) en el servidor.
+- Dentro de la plataforma ya están el mantenimiento automático, los reintentos y «Aviso de problemas» (módulo 1).
+
+## Trámites (vos, con los links y los textos preparados)
+
+### Supabase
+
+- [ ] Authentication → URL Configuration: «Site URL» = `https://tudominio` y sumar `https://tudominio/**` a las «Redirect URLs».
+- [ ] Authentication → Emails → SMTP propio (el del servicio de mails que contrates), con remitente del dominio.
+- [ ] Authentication → activar la protección de contraseñas filtradas (el aviso que da el asesor de seguridad).
+- [ ] Pasar el proyecto a un plan pago antes de tener clientes (si no, se pausa a los 7 días sin uso).
+
+### Google (verificación de la app)
+
+Hoy la app está en modo «Prueba»: solo usuarios de prueba y el permiso vence a los 7 días. Para clientes reales:
+
+- [ ] Google Cloud → APIs y servicios → Credenciales → el cliente OAuth: sumar `https://tudominio` a los orígenes y `https://tudominio/api/google/callback` a los URI de redireccionamiento.
+- [ ] Verificar el dominio en Google Search Console (con la misma cuenta).
+- [ ] Pantalla de consentimiento: nombre, logo, página de inicio `https://tudominio`, Privacidad `https://tudominio/privacidad`, Términos `https://tudominio/terminos`. **Antes, revisar esos dos textos** (están a tu nombre).
+- [ ] Publicar la app y pedir la verificación. Permisos «sensibles» (sin costo): ver planillas, editar planillas, enviar mails, Drive solo de archivos propios (`drive.file`), eventos del calendario. Google pide para cada uno una explicación y un video corto mostrando dónde se usa: la lista «Para qué la usamos» de Conexiones dice lo mismo que hay que explicar.
+- [ ] Permiso «restringido» (leer mails, solo para Facturas recibidas): exige una auditoría de seguridad anual paga (CASA). Decisión tomada: se paga cuando la versión final esté lista. Hasta entonces, Facturas sigue en modo Prueba o se la deja sin ofrecer.
+- [ ] Gemini: activar la facturación del proyecto (en el nivel gratis, Google usa los pedidos para mejorar sus productos, y el modelo gratuito respondió 503 durante horas el 2026-11-10).
+
+### Mercado Pago
+
+- [ ] Mercado Pago Developers → la aplicación → URL de redireccionamiento: `https://tudominio/api/mercadopago/callback` (y dejar vacía `MERCADOPAGO_REDIRECT_URI`: ya no hace falta el túnel).
+- [ ] Usar las credenciales de producción en el `.env`.
+
+### Meta (WhatsApp e Instagram)
+
+Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook (no dejaba registrarte como desarrollador y mandaba el código a un contacto desconocido: revisar la seguridad de la cuenta).
+
+- [ ] Crear la app en Meta for Developers (tipo «Empresa») y sumar los productos WhatsApp e Instagram.
+- [ ] Webhook: `https://tudominio/api/meta/webhook`, con el «token de verificación» de `META_VERIFY_TOKEN`; suscribir `messages`.
+- [ ] Copiar `META_APP_SECRET`, `INSTAGRAM_APP_ID` e `INSTAGRAM_APP_SECRET` al `.env`; URL de redireccionamiento de Instagram: `https://tudominio/api/instagram/callback`.
+- [ ] Probar con un número de WhatsApp y una cuenta profesional de Instagram reales (las dos automatizaciones están programadas y probadas con mensajes simulados; falta el envío real).
+- [ ] Para clientes: verificación del negocio en Meta, revisión de la app (permisos de mensajes) y, en WhatsApp, el «registro insertado» para que cada empresa conecte su número con un botón.
+
+## Lo que queda pendiente de programar para producción
+
+- Avisar por mail cuando se desconecta la cuenta de Google de una empresa (hace falta el SMTP propio: su Gmail es justo el que no anda).
+- Política de seguridad de contenido (CSP): hoy van los encabezados básicos (HSTS, no-sniff, sin marcos, referrer); una CSP estricta necesita probarse con Next y Supabase en el dominio real.
+- Roles dentro del panel (invitar a más personas de una empresa).
+- Poder borrar una automatización y una cuenta desde el panel (hoy se hace a pedido).
