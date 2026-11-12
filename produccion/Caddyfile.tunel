@@ -1,0 +1,23 @@
+# Detrás del túnel: el https lo pone ngrok, Caddy solo filtra y pasa.
+{
+	auto_https off
+	servers {
+		# El túnel llega por la red interna de Docker: se le cree la IP del visitante.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+	header -Server
+
+	# Los endpoints que usa n8n son internos: desde internet no existen.
+	@interno path /api/n8n/*
+	respond @interno 404
+
+	request_body {
+		max_size 2MB
+	}
+
+	reverse_proxy web:3000
+}

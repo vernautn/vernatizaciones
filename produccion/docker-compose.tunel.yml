@@ -1,0 +1,77 @@
+# vernatizaciones publicada desde una computadora propia, con un túnel de
+# ngrok en vez de un servidor con dominio (ver docs/produccion.md, «Sin
+# servidor ni dominio»). Sirve para probar todo de punta a punta sin gastar;
+# la computadora tiene que quedar prendida.
+#
+#   cd produccion
+#   cp .env.example .env      (y completarlo: DOMINIO = la dirección fija de ngrok)
+#   docker compose -f docker-compose.tunel.yml up -d --build
+#
+# No se abre ningún puerto hacia afuera: ngrok sale a internet y trae los
+# pedidos. Pasan por Caddy (que corta /api/n8n/*) y llegan a la web.
+name: vernatizaciones-tunel
+
+services:
+  web:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_URL_APP: https://${DOMINIO}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_URL_APP: https://${DOMINIO}
+      N8N_URL: http://n8n:5678
+      N8N_CALLBACK_URL: http://web:3000/api/n8n/ejecuciones
+    depends_on:
+      - n8n
+    networks: [interna]
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.44.4
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "50000"
+    ports:
+      # El panel de n8n, solo desde esta computadora (5679: el 5678 es el n8n de desarrollo).
+      - "127.0.0.1:5679:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [interna]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile.tunel:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+    networks: [interna]
+
+  tunel:
+    image: ngrok/ngrok:3
+    restart: unless-stopped
+    command: ["http", "--url=${DOMINIO}", "caddy:80"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    depends_on:
+      - caddy
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  n8n_data:

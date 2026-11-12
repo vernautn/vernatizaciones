@@ -121,3 +121,19 @@ Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook
 - Política de seguridad de contenido (CSP): hoy van los encabezados básicos (HSTS, no-sniff, sin marcos, referrer); una CSP estricta necesita probarse con Next y Supabase en el dominio real.
 - Roles dentro del panel (invitar a más personas de una empresa).
 - Poder borrar una automatización y una cuenta desde el panel (hoy se hace a pedido).
+
+## Sin servidor ni dominio: desde una computadora propia, con túnel
+
+Para probar todo de punta a punta sin gastar (decisión del usuario, 2026-11-12; el dominio queda para después). La computadora tiene que quedar prendida: si se apaga, la web no responde y lo que corre a horario no corre.
+
+Usa `produccion/docker-compose.tunel.yml`: la web, n8n, Caddy (solo para cortar `/api/n8n/*`) y un túnel de ngrok, que pone el https y una dirección fija gratis (`algo.ngrok-free.app`). No se abre ningún puerto de la red de casa.
+
+1. **(vos)** Crear la cuenta gratis en ngrok y, en su panel, copiar el «authtoken» y la dirección fija («Domains»).
+2. `cd produccion`, `cp .env.example .env` y completarlo: `DOMINIO` = la dirección fija (sin `https://`), `NGROK_AUTHTOKEN` y el resto como en un servidor.
+3. `docker compose -f docker-compose.tunel.yml up -d --build`
+4. El panel de n8n queda en `http://localhost:5679` (solo desde esa computadora): crear el usuario y la clave de la API, pegarla en `.env` y volver a levantar.
+5. Actualizar las direcciones en Supabase, Google y Mercado Pago con `https://<la dirección fija>`.
+
+Límites: sin dominio propio no se puede verificar la app de Google (queda en modo Prueba) ni mandar los mails de ingreso con remitente propio, y en el plan gratis de ngrok quien entra por primera vez ve una pantalla de aviso. Para pasar después a un dominio o a un servidor: los datos de n8n están en el volumen `vernatizaciones-tunel_n8n_data` (se copian) y hay que usar la misma `N8N_ENCRYPTION_KEY`.
+
+Estado: la configuración está validada (`docker compose config`, `caddy validate`); **falta levantarla con una cuenta real de ngrok**.
