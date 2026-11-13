@@ -1,6 +1,6 @@
 # Plan: Google Business Profile (reseñas de Google Maps)
 
-Estado: **plan** (2026-11-13). No hay nada programado todavía. El primer paso es un trámite con Google que puede tardar semanas, así que conviene pedirlo ya.
+Estado: **plan, para la etapa 7** (decisión del usuario, 2026-11-13). No hay nada programado todavía. El pedido de acceso se intentó el 2026-11-13 y Google lo frenó: «Business profile not found» (brunovernautn no administra ningún perfil de negocio). Primero hay que crear y verificar el perfil de vernatizaciones en business.google.com (como negocio de servicios, sin dirección a la vista) y recién ahí pedir el acceso.
 
 ## Qué gana la empresa
 
@@ -17,7 +17,7 @@ No es una automatización nueva: es una **fuente** nueva de la que ya existe. En
 ## El trámite (lo hace el usuario)
 
 1. En el proyecto `vernatizaciones` de Google Cloud, habilitar **My Business Account Management API** y **My Business Business Information API** (y la de reseñas, que sigue en la API v4 `mybusiness.googleapis.com`).
-2. Pedir el **acceso básico a las APIs de Business Profile** con el formulario de Google. Hasta que lo aprueben, la cuota es **0** (todo pedido falla). Google dice que revisa en unos 14 días; hay reportes de demoras más largas. Pide un perfil de negocio verificado y activo, y una web del producto: la portada publicada sirve (mejor con el dominio definitivo).
+2. Pedir el **acceso básico** desde https://support.google.com/business/workflow/16726127 (el formulario de soporte, «Application For Basic API Access», manda ahí; la cuenta tiene que administrar un perfil verificado). Hasta que lo aprueben, la cuota es **0** (todo pedido falla). Google dice que revisa en unos 14 días; hay reportes de demoras más largas. Pide un perfil de negocio verificado y activo, y una web del producto: la portada publicada sirve (mejor con el dominio definitivo).
 3. Permiso nuevo en la pantalla de consentimiento: `https://www.googleapis.com/auth/business.manage` («sensible»: entra en la verificación de la app de la etapa 7, sin costo).
 
 ## Pasos de programación
