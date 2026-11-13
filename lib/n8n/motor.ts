@@ -146,6 +146,8 @@ export interface DatosWorkflow {
   whatsapp: { credencial: string | null; numeroId: string | null };
   /** Credencial de Instagram de la empresa en n8n. */
   instagram: { credencial: string | null };
+  /** Credencial de la página de Facebook (Messenger) de la empresa en n8n. */
+  messenger: { credencial: string | null };
 }
 
 async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
@@ -164,6 +166,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (datos.whatsapp.credencial) credenciales["whatsapp.credencial"] = datos.whatsapp.credencial;
   if (datos.whatsapp.numeroId) credenciales["whatsapp.numeroId"] = datos.whatsapp.numeroId;
   if (datos.instagram.credencial) credenciales["instagram.credencial"] = datos.instagram.credencial;
+  if (datos.messenger.credencial) credenciales["messenger.credencial"] = datos.messenger.credencial;
   if (CLAVE_IA && JSON.stringify(plantilla).includes("%%motor.credencialIA%%")) {
     credenciales["motor.credencialIA"] = await credencialIA(CLAVE_IA);
   }

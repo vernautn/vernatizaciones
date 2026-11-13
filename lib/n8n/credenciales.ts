@@ -117,6 +117,32 @@ export async function guardarCredencialInstagram(opciones: {
   );
 }
 
+/**
+ * El token de la página de Facebook de la empresa (Messenger). Va como
+ * parámetro access_token y solo sirve contra la Graph API. Sale de un permiso
+ * largo: no vence mientras la persona no lo revoque.
+ */
+export async function guardarCredencialMessenger(opciones: {
+  empresa: string;
+  empresaId: string;
+  token: string;
+  previa: string | null;
+}) {
+  return guardar(
+    {
+      name: `Facebook · ${opciones.empresa} · ${opciones.empresaId.slice(0, 8)}`,
+      type: "httpQueryAuth",
+      data: {
+        name: "access_token",
+        value: opciones.token,
+        allowedHttpRequestDomains: "domains",
+        allowedDomains: "graph.facebook.com",
+      },
+    },
+    opciones.previa,
+  );
+}
+
 /*
   Credencial compartida con la clave de la API de Gemini, para los pasos con
   IA de las plantillas. Solo se puede usar contra la API de Gemini. Se crea la

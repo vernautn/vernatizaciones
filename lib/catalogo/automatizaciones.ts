@@ -799,6 +799,75 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     detalleDemo: "Respondimos por Instagram a un cliente que preguntó «¿Hacen envíos al interior?».",
   },
   {
+    slug: "respuestas-ia-messenger",
+    area: "atencion",
+    icono: "mensaje",
+    titulo: "Respuestas automáticas con IA por Facebook",
+    beneficio: "Contestá los mensajes de tu página de Facebook al instante, a toda hora.",
+    cuando: "Te llega un mensaje por Messenger a tu página de Facebook",
+    entonces: [
+      "La IA responde con la información de tu negocio (y, si querés, con tu planilla de precios y stock al día)",
+      "Si no sabe qué contestar o el cliente está disconforme, te pasa la conversación por mail",
+      "Todas las conversaciones quedan en Mensajes, con las que esperan a una persona",
+      "Si querés, te avisa de cada conversación nueva y anota la tarea de seguir las que necesitan una persona",
+    ],
+    herramientas: ["messenger", "ia", "gmail"],
+    rubros: ["comercio", "gastronomia", "servicios"],
+    usaHerramientas: [],
+    requiereGoogle: true,
+    requiereMessenger: true,
+    plantillaN8n: "respuestas-ia-messenger.json",
+    campos: [
+      {
+        id: "infoNegocio",
+        tipo: "textoLargo",
+        etiqueta: "Lo que tiene que saber de tu negocio",
+        ayuda:
+          "La IA contesta solo con esto: horarios, dirección, qué vendés y a qué precio, medios de pago, envíos y las preguntas que te hacen siempre. Lo que no esté acá no lo inventa: te pasa la conversación. Si también usás las respuestas por WhatsApp o Instagram, podés poner el mismo texto.",
+        placeholder:
+          "Abrimos de lunes a sábado de 9 a 20 h. Estamos en Av. Siempre Viva 742. Hacemos envíos en el día dentro de la ciudad ($ 3.000). Aceptamos efectivo, transferencia y Mercado Pago…",
+        requerido: true,
+      },
+      {
+        id: "emailAviso",
+        tipo: "email",
+        etiqueta: "Mail para avisarte",
+        ayuda:
+          "Cuando la IA no sabe qué contestar, o el cliente quiere hablar con una persona, te llega la conversación acá para que sigas vos desde tu página de Facebook.",
+        placeholder: "vos@tuempresa.com",
+        requerido: true,
+      },
+      campoPlanillaInfo,
+      campoAvisarNuevas,
+      campoPendientes("cada vez que haga falta una persona (un pedido, una reserva, un reclamo)"),
+    ],
+    prueba: {
+      evento: {
+        titulo: "Llegó un mensaje a tu página de Facebook",
+        descripcion: "Alguien que vio tu página pregunta por un producto.",
+        datos: [
+          { etiqueta: "De", valor: "Martina Gómez" },
+          { etiqueta: "Mensaje", valor: "Hola! ¿Hacen envíos al interior?" },
+        ],
+      },
+      pasos: [
+        {
+          titulo: "Leer el mensaje con IA",
+          resultado: "La respuesta está en la información de tu negocio.",
+        },
+        {
+          titulo: "Responder por Messenger",
+          resultado: "«¡Hola! Sí, enviamos a todo el país por correo. ¿A qué ciudad sería?»",
+        },
+        {
+          titulo: "Avisarte si hace falta una persona",
+          resultado: "No hizo falta: la IA pudo responder sola.",
+        },
+      ],
+    },
+    detalleDemo: "Respondimos por Facebook a un cliente que preguntó «¿Hacen envíos al interior?».",
+  },
+  {
     slug: "saludo-cumpleanos",
     area: "marketing",
     frecuencia: "dia",

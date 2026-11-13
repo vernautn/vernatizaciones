@@ -1,15 +1,15 @@
 // Manda al webhook de la web un mensaje entrante como los de Meta, firmado con
 // META_APP_SECRET, para probar las Respuestas con IA sin escribir desde un celular.
-// Uso: node --env-file=.env.local scripts/mensaje-simulado.mjs <whatsapp|instagram> <cuenta_id> "texto" [de]
-//   cuenta_id: el identificador del número (WhatsApp) o el id de la cuenta de Instagram,
+// Uso: node --env-file=.env.local scripts/mensaje-simulado.mjs <whatsapp|instagram|messenger> <cuenta_id> "texto" [de]
+//   cuenta_id: el identificador del número (WhatsApp), el id de la cuenta de Instagram o el de la página de Facebook,
 //   tal como figura en conexiones.cuenta_id de la empresa.
 //   de: quién escribe (un número de WhatsApp o un id de Instagram); por defecto, uno de prueba.
 // La web tiene que estar levantada. El envío de la respuesta va a la API real de Meta.
 import { createHmac } from "node:crypto";
 
 const [canal, cuentaId, texto, de] = process.argv.slice(2);
-if (!["whatsapp", "instagram"].includes(canal) || !cuentaId || !texto) {
-  console.error('Uso: node --env-file=.env.local scripts/mensaje-simulado.mjs <whatsapp|instagram> <cuenta_id> "texto" [de]');
+if (!["whatsapp", "instagram", "messenger"].includes(canal) || !cuentaId || !texto) {
+  console.error('Uso: node --env-file=.env.local scripts/mensaje-simulado.mjs <whatsapp|instagram|messenger> <cuenta_id> "texto" [de]');
   process.exit(1);
 }
 const secreto = process.env.META_APP_SECRET || process.env.INSTAGRAM_APP_SECRET;
@@ -37,7 +37,8 @@ const aviso =
         }],
       }
     : {
-        object: "instagram",
+        // Instagram y las páginas de Facebook (Messenger) mandan la misma forma.
+        object: canal === "messenger" ? "page" : "instagram",
         entry: [{
           id: cuentaId,
           time: ahora,

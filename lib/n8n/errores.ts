@@ -84,6 +84,10 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "Renovamos el permiso de tu cuenta de Instagram pero no pudimos guardarlo. Lo volvemos a intentar el lunes que viene.",
   },
 
+  "respuestas-ia-messenger": {
+    "Avisarte por mail": `Un cliente te escribió por Facebook, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+  },
+
   "saludo-cumpleanos": {
     "Leer la planilla de clientes": "No pudimos abrir tu planilla de clientes. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
     "Leer los clientes": "No pudimos abrir tu planilla de clientes. Revisá que el link esté bien y que la cuenta de Google conectada pueda verla.",
@@ -290,7 +294,7 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
   "lista-clientes": {
     "Leer las planillas":
       "No pudimos abrir alguna de tus planillas (la de la lista de clientes, la de contactos o la de ventas). Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
-    "Contactos de los mensajes": "No pudimos ver quiénes te escribieron por WhatsApp o Instagram. Lo volvemos a intentar en una hora.",
+    "Contactos de los mensajes": "No pudimos ver quiénes te escribieron por WhatsApp, Instagram o Facebook. Lo volvemos a intentar en una hora.",
     "Actualizar la lista":
       "No pudimos actualizar tu lista de clientes. Revisá que la cuenta de Google conectada pueda editar la planilla. Lo volvemos a intentar en una hora.",
     "Agregar los clientes nuevos":

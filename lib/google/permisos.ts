@@ -38,6 +38,7 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   // Anotan tareas en la planilla de pendientes (si la configuran).
   "respuestas-ia-mensajes": [ALCANCES.editarPlanillas],
   "respuestas-ia-instagram": [ALCANCES.editarPlanillas],
+  "respuestas-ia-messenger": [ALCANCES.editarPlanillas],
   "consultas-sin-compra": [ALCANCES.editarPlanillas],
   // Agrega y actualiza clientes en la lista.
   "lista-clientes": [ALCANCES.editarPlanillas],

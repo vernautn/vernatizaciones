@@ -1,4 +1,4 @@
-// Arma las plantillas de Respuestas con IA (WhatsApp e Instagram): el mismo
+// Arma las plantillas de Respuestas con IA (WhatsApp, Instagram y Messenger): el mismo
 // recorrido y el mismo código (los .js de esta carpeta); cambia cómo se le
 // responde al cliente y, en Instagram, la renovación semanal del permiso.
 //
@@ -19,7 +19,7 @@ import {
 /** Versión de la API de Meta: la misma que lib/whatsapp/api.ts. */
 export const VERSION_GRAPH = "v26.0";
 
-/** canal: "whatsapp" | "instagram". carpeta: donde está el código de los nodos (esta). */
+/** canal: "whatsapp" | "instagram" | "messenger". carpeta: donde está el código de los nodos (esta). */
 export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal }) {
   const whatsapp = canal === "whatsapp";
   const constructor = armador(carpeta, prefijos);
@@ -57,6 +57,16 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
         ),
         options: {},
       }, { ...reintentar, onError: "continueErrorOutput", credentials: cred.whatsapp })
+    : canal === "messenger"
+      // Con el token de la página. RESPONSE: es la respuesta a un mensaje del cliente (ventana de 24 h).
+      ? nodo("Responder por Facebook", "n8n-nodes-base.httpRequest", 4.2, 1920, {
+          method: "POST",
+          url: `https://graph.facebook.com/${VERSION_GRAPH}/me/messages`,
+          authentication: "genericCredentialType",
+          genericAuthType: "httpQueryAuth",
+          ...cuerpoJson("={{ JSON.stringify({ recipient: { id: $json.contacto }, messaging_type: 'RESPONSE', message: { text: $json.respuesta } }) }}"),
+          options: {},
+        }, { ...reintentar, onError: "continueErrorOutput", credentials: cred.messenger })
     : nodo("Responder por Instagram", "n8n-nodes-base.httpRequest", 4.2, 1920, {
         method: "POST",
         url: `https://graph.instagram.com/${VERSION_GRAPH}/me/messages`,
@@ -140,7 +150,7 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     "Armar el detalle": salidas(a("Registrar en el historial")),
   });
 
-  if (!whatsapp) {
+  if (canal === "instagram") {
     // El permiso de Instagram dura 60 días: se renueva cada lunes y la web actualiza la credencial.
     fila(400);
     nodos.push(

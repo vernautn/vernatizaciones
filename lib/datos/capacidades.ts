@@ -15,6 +15,7 @@ export const capacidades = {
     "alerta-stock-bajo",
     "respuestas-ia-mensajes",
     "respuestas-ia-instagram",
+    "respuestas-ia-messenger",
     "saludo-cumpleanos",
     "pedido-resena",
     "recordatorio-turnos",
@@ -63,6 +64,8 @@ export const capacidades = {
   mercadoPagoReal: true,
   /** La conexión con Instagram es real (OAuth) y no simulada (etapa 5). */
   instagramReal: true,
+  /** La conexión con Facebook (Messenger) es real (OAuth): sin la app de Meta, el botón avisa que no está disponible. */
+  messengerReal: true,
   /** El link del formulario web recibe datos (app/api/formularios). */
   formularioWeb: true,
 } as const;
@@ -80,6 +83,7 @@ const conEvento: readonly SlugAutomatizacion[] = [
   "seguimiento-clientes",
   "respuestas-ia-mensajes",
   "respuestas-ia-instagram",
+  "respuestas-ia-messenger",
   "reserva-turnos",
 ];
 

@@ -26,6 +26,7 @@ export type SlugAutomatizacion =
   | "alerta-stock-bajo"
   | "respuestas-ia-mensajes"
   | "respuestas-ia-instagram"
+  | "respuestas-ia-messenger"
   | "saludo-cumpleanos"
   | "pedido-resena"
   | "recordatorio-turnos"
@@ -126,7 +127,7 @@ export interface Ejecucion {
 export interface EventoPendiente {
   id: string;
   automatizacionId: string;
-  origen: "formulario" | "whatsapp" | "instagram";
+  origen: "formulario" | "whatsapp" | "instagram" | "messenger";
   creadoEl: string;
 }
 
@@ -216,6 +217,9 @@ export interface ConexionInstagram {
   conectadaEl: string | null;
 }
 
+/** La página de Facebook conectada (Messenger): «cuenta» es el nombre de la página. */
+export type ConexionMessenger = ConexionInstagram;
+
 /** Lo que se pega al conectar WhatsApp (de Meta for Developers → WhatsApp → Configuración de la API). */
 export interface DatosWhatsApp {
   numeroId: string;
@@ -238,7 +242,7 @@ export interface EstadoApp {
   copias: CopiaDePlanilla[];
   /** Los pedidos de devolución, del más nuevo al más viejo. */
   devoluciones: Devolucion[];
-  /** Los mensajes de WhatsApp e Instagram de los últimos 30 días (bandeja de mensajes). */
+  /** Los mensajes de WhatsApp, Instagram y Messenger de los últimos 30 días (bandeja de mensajes). */
   mensajes: MensajeBandeja[];
   /** Los últimos números que calculó «Indicadores del negocio» (null si todavía no hay). */
   indicadores: IndicadoresGuardados | null;
@@ -246,6 +250,7 @@ export interface EstadoApp {
   mercadoPago: ConexionMercadoPago;
   whatsapp: ConexionWhatsApp;
   instagram: ConexionInstagram;
+  messenger: ConexionMessenger;
   /** Automatizaciones de "Próximamente" en las que la empresa pidió aviso. */
   avisos: SlugProximamente[];
 }
@@ -289,6 +294,9 @@ export interface Acciones {
   /** Solo en la demo: la conexión real pasa por /api/instagram/conectar. */
   conectarInstagram(): Promise<Resultado>;
   desconectarInstagram(): Promise<Resultado>;
+  /** Solo en la demo: la conexión real pasa por /api/messenger/conectar. */
+  conectarMessenger(): Promise<Resultado>;
+  desconectarMessenger(): Promise<Resultado>;
   avisarme(slug: SlugProximamente): Promise<Resultado>;
   /** Busca un pago de Mercado Pago para devolverlo (no cambia nada). */
   verPagoParaDevolver(numero: string): Promise<Resultado & { pago?: PagoDevolvible }>;

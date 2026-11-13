@@ -90,7 +90,7 @@ export function ListaActivas() {
         <MensajeNueva />
       </Suspense>
 
-      {(["google", "mercadoPago", "whatsapp", "instagram"] as const).map((cuenta) => (
+      {(["google", "mercadoPago", "whatsapp", "instagram", "messenger"] as const).map((cuenta) => (
         <AvisoDesconectada key={cuenta} cuenta={cuenta} estado={estado} />
       ))}
 

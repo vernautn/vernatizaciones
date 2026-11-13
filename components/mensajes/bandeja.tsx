@@ -17,7 +17,7 @@ import { fechaHora, haceCuanto } from "@/lib/formato";
 import { armarConversaciones, duracionCorta, INTERES_ALTO, linkParaResponder, resumirBandeja } from "@/lib/mensajes/bandeja";
 import { useAhora } from "@/lib/use-ahora";
 
-const CANAL = { whatsapp: "WhatsApp", instagram: "Instagram" } as const;
+const CANAL = { whatsapp: "WhatsApp", instagram: "Instagram", messenger: "Facebook" } as const;
 const CATEGORIA = {
   presupuesto: "Presupuesto",
   pedido: "Pedido",
@@ -27,9 +27,9 @@ const CATEGORIA = {
   otra: "Otra",
 } as const;
 
-/** «Laura (+5491155550000)», «+5491155550000» o, en Instagram (solo hay un id), «Cliente de Instagram». */
+/** «Laura (+5491155550000)», «+5491155550000» o, en Instagram y Messenger (solo hay un id), «Cliente de Instagram». */
 function quien(c: Pick<Conversacion, "canal" | "contacto" | "nombre">) {
-  if (c.canal === "instagram") return c.nombre || "Cliente de Instagram";
+  if (c.canal !== "whatsapp") return c.nombre || `Cliente de ${CANAL[c.canal]}`;
   return c.nombre ? `${c.nombre} (+${c.contacto})` : `+${c.contacto}`;
 }
 
@@ -54,7 +54,9 @@ function Contenido() {
   const ver = (["espera", "reclamos", "interesados"] as const).find((v) => v === params.get("ver")) ?? "todas";
   const [elegida, setElegida] = useState<string | null>(null);
 
-  const usaMensajes = Boolean(activaDe(estado, "respuestas-ia-mensajes") || activaDe(estado, "respuestas-ia-instagram"));
+  const usaMensajes = Boolean(
+    activaDe(estado, "respuestas-ia-mensajes") || activaDe(estado, "respuestas-ia-instagram") || activaDe(estado, "respuestas-ia-messenger"),
+  );
   if (ahora === null) return <Cargando />;
   if (estado.mensajes.length === 0) {
     return (
@@ -68,8 +70,8 @@ function Contenido() {
         }
       >
         {usaMensajes
-          ? "Cuando un cliente te escriba por WhatsApp o Instagram, vas a ver acá la conversación, lo que le respondió la IA y si hace falta que sigas vos."
-          : "Acá vas a ver las conversaciones cuando actives las respuestas automáticas con IA por WhatsApp o por Instagram."}
+          ? "Cuando un cliente te escriba por WhatsApp, Instagram o Facebook, vas a ver acá la conversación, lo que le respondió la IA y si hace falta que sigas vos."
+          : "Acá vas a ver las conversaciones cuando actives las respuestas automáticas con IA por WhatsApp, Instagram o Facebook."}
       </EstadoVacio>
     );
   }
@@ -209,7 +211,7 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
   const notificar = useNotificar();
   const [guardando, setGuardando] = useState(false);
   const link = linkParaResponder(c);
-  const conectada = c.canal === "whatsapp" ? estado.whatsapp.conectada : estado.instagram.conectada;
+  const conectada = { whatsapp: estado.whatsapp, instagram: estado.instagram, messenger: estado.messenger }[c.canal].conectada;
 
   async function atendida() {
     setGuardando(true);
@@ -254,7 +256,11 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
               Responder por WhatsApp
             </a>
           ) : (
-            <p className="self-center text-sm text-texto-2">Para responderle, entrá a los mensajes de tu cuenta de Instagram.</p>
+            <p className="self-center text-sm text-texto-2">
+              {c.canal === "messenger"
+                ? "Para responderle, entrá a los mensajes de tu página de Facebook (o a Meta Business Suite)."
+                : "Para responderle, entrá a los mensajes de tu cuenta de Instagram."}
+            </p>
           )}
           {c.estado !== "al-dia" && (
             <Boton variante="secundario" cargando={guardando} onClick={atendida} icono={<CircleCheck aria-hidden className="size-4" />}>

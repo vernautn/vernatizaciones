@@ -21,6 +21,7 @@ import reporteSemanalVentas from "@/n8n/templates/reporte-semanal-ventas.json";
 import reservaTurnos from "@/n8n/templates/reserva-turnos.json";
 import revisionPlanillas from "@/n8n/templates/revision-planillas.json";
 import respuestasIAInstagram from "@/n8n/templates/respuestas-ia-instagram.json";
+import respuestasIAMessenger from "@/n8n/templates/respuestas-ia-messenger.json";
 import respuestasIAMensajes from "@/n8n/templates/respuestas-ia-mensajes.json";
 import resumenDiario from "@/n8n/templates/resumen-diario.json";
 import resumenMensualMercadoPago from "@/n8n/templates/resumen-mensual-mercadopago.json";
@@ -78,6 +79,7 @@ const plantillas: Record<string, WorkflowN8n> = {
   "alerta-stock-bajo.json": alertaStockBajo,
   "respuestas-ia-mensajes.json": respuestasIAMensajes,
   "respuestas-ia-instagram.json": respuestasIAInstagram,
+  "respuestas-ia-messenger.json": respuestasIAMessenger,
   "saludo-cumpleanos.json": saludoCumpleanos,
   "pedido-resena.json": pedidoResena,
   "recordatorio-turnos.json": recordatorioTurnos,

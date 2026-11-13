@@ -14,6 +14,7 @@ import type {
   AutomatizacionActiva,
   ConexionGoogle,
   ConexionInstagram,
+  ConexionMessenger,
   ConexionMercadoPago,
   ConexionWhatsApp,
   Ejecucion,
@@ -37,6 +38,7 @@ interface DatosCuenta {
   mercadoPago?: ConexionMercadoPago;
   whatsapp?: ConexionWhatsApp;
   instagram?: ConexionInstagram;
+  messenger?: ConexionMessenger;
   avisos: SlugProximamente[];
 }
 
@@ -62,6 +64,7 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
 };
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
+const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
 
 // En la demo, conectar Google da todos los permisos de una vez.
 const todosLosPermisos: string[] = Object.values(ALCANCES);
@@ -83,6 +86,7 @@ const estadoServidor: EstadoApp = {
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
+  messenger: messengerDesconectado,
   avisos: [],
 };
 
@@ -137,6 +141,7 @@ function calcularSnapshot(): EstadoApp {
     mercadoPago: cuenta.mercadoPago ?? mercadoPagoDesconectado,
     whatsapp: cuenta.whatsapp ?? whatsappDesconectado,
     instagram: cuenta.instagram ?? instagramDesconectado,
+    messenger: cuenta.messenger ?? messengerDesconectado,
     avisos: cuenta.avisos,
   };
 }
@@ -285,6 +290,9 @@ export const acciones: Acciones = {
       if (auto.requiereInstagram && !c.instagram?.conectada) {
         return "Primero conectá tu cuenta de Instagram.";
       }
+      if (auto.requiereMessenger && !c.messenger?.conectada) {
+        return "Primero conectá tu página de Facebook.";
+      }
       if (auto.requiereGoogle && !c.google.conectada) {
         return "Primero conectá tu cuenta de Google.";
       }
@@ -376,6 +384,9 @@ export const acciones: Acciones = {
         }
         if (auto?.requiereInstagram && !c.instagram?.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Instagram.";
+        }
+        if (auto?.requiereMessenger && !c.messenger?.conectada) {
+          return "Para reanudarla, primero conectá tu página de Facebook.";
         }
         if (auto?.requiereGoogle && !c.google.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Google.";
@@ -503,6 +514,32 @@ export const acciones: Acciones = {
       conCuenta((c) => ({
         ...c,
         instagram: { conectada: true, cuenta: "@tu.negocio", conectadaEl: ahora() },
+      })),
+    );
+  },
+
+  async conectarMessenger() {
+    await esperar(1200);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        messenger: { conectada: true, cuenta: "Tu Negocio", conectadaEl: ahora() },
+      })),
+    );
+  },
+
+  async desconectarMessenger() {
+    await esperar(600);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        messenger: messengerDesconectado,
+        // Sin la página no pueden funcionar: quedan pausadas.
+        activas: c.activas.map((a) =>
+          obtenerAutomatizacion(a.tipo)?.requiereMessenger && a.estado === "activa"
+            ? { ...a, estado: "pausada", actualizadaEl: ahora() }
+            : a,
+        ),
       })),
     );
   },

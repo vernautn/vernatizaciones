@@ -30,6 +30,7 @@ export type Herramienta =
   | "ia"
   | "whatsapp"
   | "instagram"
+  | "messenger"
   | "mercadopago";
 
 /** Nombre del ícono (se resuelve en components/catalogo/iconos.tsx). */
@@ -158,6 +159,8 @@ export interface AutomatizacionCatalogo extends BaseCatalogo {
   requiereWhatsApp?: boolean;
   /** Necesita la cuenta de Instagram de la empresa conectada. */
   requiereInstagram?: boolean;
+  /** Necesita la página de Facebook de la empresa conectada (Messenger). */
+  requiereMessenger?: boolean;
   campos: CampoConfig[];
   /** Al menos uno de estos campos tiene que estar completo. */
   alMenosUno?: { campos: string[]; mensaje: string };

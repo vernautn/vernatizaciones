@@ -4,9 +4,10 @@
 const r = $('Leer la respuesta').first().json;
 const enviada = $('Guardar la respuesta').isExecuted;
 const avisado = $('Avisarte por mail').isExecuted;
-const instagram = r.canal === 'instagram';
-const canal = instagram ? 'Instagram' : 'WhatsApp';
-const cliente = instagram ? r.nombre || 'un cliente' : r.nombre ? `${r.nombre} (+${r.contacto})` : `+${r.contacto}`;
+// En Instagram y en Messenger no hay número: solo un id que no le sirve a la empresa.
+const sinNumero = r.canal === 'instagram' || r.canal === 'messenger';
+const canal = { instagram: 'Instagram', messenger: 'Facebook' }[r.canal] || 'WhatsApp';
+const cliente = sinNumero ? r.nombre || 'un cliente' : r.nombre ? `${r.nombre} (+${r.contacto})` : `+${r.contacto}`;
 const corto = (t) => (t.length > 80 ? t.slice(0, 77) + '…' : t);
 const tareas = estadoTareas();
 

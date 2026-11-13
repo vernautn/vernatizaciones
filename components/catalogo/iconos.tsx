@@ -1,4 +1,5 @@
 import {
+  MessagesSquare,
   BadgeDollarSign,
   BellRing,
   Bot,
@@ -133,5 +134,6 @@ export const iconoHerramienta: Record<Herramienta, LucideIcon> = {
   ia: Sparkles,
   whatsapp: MessageCircle,
   instagram: Camera,
+  messenger: MessagesSquare,
   mercadopago: Wallet,
 };

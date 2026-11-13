@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
@@ -34,6 +34,8 @@ import {
   type EstadoApp,
 } from "@/lib/datos";
 import { faltanParaAutomatizacion } from "@/lib/google/permisos";
+import { irAConectar, useConectando } from "./conectar";
+import { CuentaMessenger, ResultadoMessenger } from "./cuenta-messenger";
 import { CuentaWhatsApp } from "./cuenta-whatsapp";
 import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
 import { DialogoDesconectar } from "./dialogo-desconectar";
@@ -102,33 +104,6 @@ const usaGoogle = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.t
 const usaMercadoPago = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoPago);
 const usaInstagram = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereInstagram);
 
-/**
- * Si se vuelve con «Atrás» desde Google o Mercado Pago, el navegador puede
- * restaurar la página tal cual quedó, con el botón en «Conectando…».
- */
-function useConectando() {
-  const [conectando, setConectando] = useState(false);
-  useEffect(() => {
-    const alVolver = (e: PageTransitionEvent) => {
-      if (e.persisted) setConectando(false);
-    };
-    window.addEventListener("pageshow", alVolver);
-    return () => window.removeEventListener("pageshow", alVolver);
-  }, []);
-  return [conectando, setConectando] as const;
-}
-
-/**
- * Ida y vuelta por la pantalla de autorización (ver app/api/google y
- * app/api/mercadopago). Es un route handler que redirige afuera: hace falta
- * navegación completa. ?para= vuelve después a esa automatización.
- */
-function irAConectar(ruta: string) {
-  const para = new URLSearchParams(window.location.search).get("para");
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`${ruta}${para ? `?para=${encodeURIComponent(para)}` : ""}`);
-}
-
 export function Conexiones() {
   const estado = useEstado();
   const notificar = useNotificar();
@@ -169,6 +144,7 @@ export function Conexiones() {
         <ResultadoGoogle />
         <ResultadoMercadoPago />
         <ResultadoInstagram />
+        <ResultadoMessenger />
         <AvisoPara estado={estado} />
       </Suspense>
 
@@ -247,6 +223,8 @@ export function Conexiones() {
       <CuentaWhatsApp estado={estado} />
 
       <CuentaInstagram estado={estado} />
+
+      <CuentaMessenger estado={estado} />
 
       <DialogoDesconectar
         cuenta="Google"

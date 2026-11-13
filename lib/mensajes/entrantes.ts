@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /*
   Mensajes que llegan por el webhook de Meta (app/api/meta/webhook), de
-  WhatsApp o de Instagram. Por cada uno: se busca de qué empresa es la cuenta
+  WhatsApp, de Instagram o de Messenger. Por cada uno: se busca de qué empresa es la cuenta
   que lo recibió, se guarda en «mensajes» (Meta puede mandar dos veces el
   mismo aviso: el id del mensaje lo frena) y se le pasa al workflow de
   Respuestas con IA de ese canal con lo último de la conversación. Si n8n no
@@ -14,12 +14,13 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
   mandar (hasta un día después).
 */
 
-export type Canal = "whatsapp" | "instagram";
+export type Canal = "whatsapp" | "instagram" | "messenger";
 
 /** Qué automatización responde los mensajes de cada canal. */
 const AUTOMATIZACION: Record<Canal, string> = {
   whatsapp: "respuestas-ia-mensajes",
   instagram: "respuestas-ia-instagram",
+  messenger: "respuestas-ia-messenger",
 };
 
 /** Mensajes anteriores que se le pasan a la IA como contexto. */
@@ -43,9 +44,9 @@ export function firmaValida(firma: string | null, cuerpo: string) {
 }
 
 export interface MensajeEntrante {
-  /** Id del mensaje en WhatsApp o Instagram. */
+  /** Id del mensaje en WhatsApp, Instagram o Messenger. */
   id: string;
-  /** Quién lo mandó: el número (WhatsApp) o el id del usuario de Instagram. */
+  /** Quién lo mandó: el número (WhatsApp) o el id del usuario en Instagram o en la página de Facebook. */
   de: string;
   /** Vacío si no es texto (un audio, una foto…). */
   texto: string;
@@ -53,7 +54,7 @@ export interface MensajeEntrante {
   nombre: string;
 }
 
-/** cuentaId: el número de WhatsApp o la cuenta de Instagram de la empresa que recibió el mensaje. */
+/** cuentaId: el número de WhatsApp, la cuenta de Instagram o la página de Facebook de la empresa que recibió el mensaje. */
 export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: MensajeEntrante) {
   const admin = supabaseAdmin();
   const { data: conexion } = await admin

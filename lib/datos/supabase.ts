@@ -17,6 +17,7 @@ import type {
   AutomatizacionActiva,
   ConexionGoogle,
   ConexionInstagram,
+  ConexionMessenger,
   ConexionMercadoPago,
   ConexionWhatsApp,
   ConfigAutomatizacion,
@@ -57,6 +58,7 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
 };
 const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
 const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
+const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -75,6 +77,7 @@ const estadoVacio: EstadoApp = {
   mercadoPago: mercadoPagoDesconectado,
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
+  messenger: messengerDesconectado,
   avisos: [],
 };
 
@@ -199,6 +202,7 @@ async function recargar() {
   const mercadoPago = conexiones.data?.find((c) => c.proveedor === "mercadopago");
   const whatsapp = conexiones.data?.find((c) => c.proveedor === "whatsapp");
   const instagram = conexiones.data?.find((c) => c.proveedor === "instagram");
+  const messenger = conexiones.data?.find((c) => c.proveedor === "messenger");
 
   publicar({
     cargado: true,
@@ -321,6 +325,13 @@ async function recargar() {
           conectadaEl: instagram.conectada_el,
         }
       : instagramDesconectado,
+    messenger: messenger
+      ? {
+          conectada: messenger.conectada && (!capacidades.messengerReal || Boolean(messenger.n8n_credencial)),
+          cuenta: messenger.email,
+          conectadaEl: messenger.conectada_el,
+        }
+      : messengerDesconectado,
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
   });
 }
@@ -478,6 +489,8 @@ export const acciones: Acciones = {
   rechazarDevolucion: (id) => yRecargar(() => devoluciones.rechazarDevolucion(id)),
   marcarConversacionAtendida: (canal, contacto) => yRecargar(() => servidor.marcarConversacionAtendida(canal, contacto)),
   desconectarInstagram: () => yRecargar(() => servidor.desconectarInstagram()),
+  conectarMessenger: () => yRecargar(() => servidor.conectarMessenger()),
+  desconectarMessenger: () => yRecargar(() => servidor.desconectarMessenger()),
 
   async avisarme(slug) {
     const empresaId = snapshot.empresa?.id;

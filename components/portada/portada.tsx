@@ -20,7 +20,7 @@ const porArea = ordenAreas.map((area) => ({
   lista: automatizaciones.filter((a) => a.area === area),
 })).filter((g) => g.lista.length > 0);
 
-const HERRAMIENTAS: Herramienta[] = ["sheets", "gmail", "drive", "calendar", "mercadopago", "whatsapp", "instagram"];
+const HERRAMIENTAS: Herramienta[] = ["sheets", "gmail", "drive", "calendar", "mercadopago", "whatsapp", "instagram", "messenger"];
 
 const PASOS = [
   {

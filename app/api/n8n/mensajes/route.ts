@@ -23,7 +23,7 @@ const CATEGORIAS = ["presupuesto", "pedido", "turno", "reclamo", "consulta", "ot
 
 const Cuerpo = z.object({
   automatizacion_id: z.uuid(),
-  canal: z.enum(["whatsapp", "instagram"]),
+  canal: z.enum(["whatsapp", "instagram", "messenger"]),
   contacto: z.string().trim().min(1).max(100),
   texto: z.preprocess((v) => (v === null || v === undefined ? "" : v), z.string().trim().max(5000)),
   entrante_id: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.uuid().optional()),

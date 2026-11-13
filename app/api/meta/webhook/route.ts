@@ -1,9 +1,10 @@
 import { firmaValida, recibirMensaje } from "@/lib/mensajes/entrantes";
 
 /*
-  Webhook de la app de Meta, para WhatsApp y para Instagram («URL de
-  devolución de llamada» en Meta for Developers → WhatsApp → Configuración, y
-  → Instagram → Configuración de la API). Es público: Meta lo verifica con
+  Webhook de la app de Meta, para WhatsApp, Instagram y Messenger («URL de
+  devolución de llamada» en Meta for Developers → WhatsApp → Configuración,
+  → Instagram → Configuración de la API, y → Messenger → Configuración, con el
+  campo «messages» de la página). Es público: Meta lo verifica con
   META_VERIFY_TOKEN (GET) y firma cada aviso con el secreto de la app (POST).
 
   Hay que contestar 200 enseguida: si no, Meta reintenta el mismo aviso.
@@ -40,7 +41,7 @@ interface AvisoMeta {
         messages?: MensajeWhatsApp[];
       };
     }[];
-    // Instagram
+    // Instagram y Messenger (páginas de Facebook)
     messaging?: {
       sender?: { id?: string };
       recipient?: { id?: string };
@@ -96,7 +97,9 @@ export async function POST(request: Request) {
     }
   }
 
-  if (aviso.object === "instagram") {
+  // Instagram y las páginas de Facebook mandan los mensajes con la misma forma.
+  const canal = aviso.object === "instagram" ? "instagram" : aviso.object === "page" ? "messenger" : null;
+  if (canal) {
     for (const entrada of aviso.entry ?? []) {
       const cuentaId = entrada.id;
       for (const evento of entrada.messaging ?? []) {
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
         // también nuestras respuestas), los borrados ni las lecturas o reacciones.
         if (!cuentaId || !m?.mid || !de || de === cuentaId || m.is_echo || m.is_deleted || m.is_self) continue;
         const tipo = m.text ? "text" : (m.attachments?.[0]?.type ?? "otro");
-        await recibir("instagram", cuentaId, { id: m.mid, de, texto: m.text ?? "", tipo, nombre: "" });
+        await recibir(canal, cuentaId, { id: m.mid, de, texto: m.text ?? "", tipo, nombre: "" });
       }
     }
   }

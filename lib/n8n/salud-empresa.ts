@@ -83,6 +83,7 @@ export async function informeDeSalud(automatizacionId: string, ahora = Date.now(
     mercadoPago: { ok: Boolean(mercadoPago?.conectada && mercadoPago.n8n_credencial), vencida: Boolean(mercadoPago?.vencida_el) },
     whatsapp: { ok: Boolean(conexion("whatsapp")?.conectada && conexion("whatsapp")?.n8n_credencial), vencida: false },
     instagram: { ok: Boolean(conexion("instagram")?.conectada && conexion("instagram")?.n8n_credencial), vencida: false },
+    messenger: { ok: Boolean(conexion("messenger")?.conectada && conexion("messenger")?.n8n_credencial), vencida: false },
   };
 
   const enMarcha = activas.data!.filter((a) => a.estado !== "pausada" && capacidades.motor.some((m) => m === a.tipo));
@@ -111,6 +112,7 @@ export async function informeDeSalud(automatizacionId: string, ahora = Date.now(
       (auto.requiereMercadoPago && (!cuentas.mercadoPago.ok || cuentas.mercadoPago.vencida) && "Mercado Pago") ||
       (auto.requiereWhatsApp && !cuentas.whatsapp.ok && "WhatsApp") ||
       (auto.requiereInstagram && !cuentas.instagram.ok && "Instagram") ||
+      (auto.requiereMessenger && !cuentas.messenger.ok && "Facebook") ||
       undefined;
     const registro = ejecuciones.data!.find((e) => e.automatizacion_id === a.id);
     const salud = saludDe(

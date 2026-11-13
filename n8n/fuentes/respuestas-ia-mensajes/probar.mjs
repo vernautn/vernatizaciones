@@ -167,6 +167,29 @@ prueba("Instagram: el pedido, el límite de 1000 bytes, el aviso y el detalle", 
   assert.equal(detalle.detalle, "Respondimos por Instagram a un cliente, que preguntó «¿Hacen envíos?». Hace falta una persona.");
 });
 
+prueba("Messenger: el pedido, el aviso, el detalle y la tarea dicen Facebook, sin el id del cliente", () => {
+  const cuerpo = { canal: "messenger", contacto: "24680135792468013", nombre: "", texto: "¿Tienen stock?", historial: [] };
+  const pedido = correr("armar-pedido.js", {
+    nodos: { "Datos de la configuración": items(config), "Nuevo mensaje": items({ body: cuerpo }) },
+  })[0].json;
+  assert.match(pedido.pedido.system_instruction.parts[0].text, /^Sos el asistente automático que responde los mensajes de Facebook Messenger de «Ferretería Norte»/);
+  // Sin el límite de Instagram (Messenger acepta hasta 2000 caracteres; la IA no pasa de 1500).
+  assert.equal(leer(pedido, gemini({ respuesta: "á".repeat(700), derivar: false }), "Pensar la respuesta con IA").respuesta.length, 700);
+
+  const r = { ...respuesta, ...cuerpo, respuesta: "Ya te escribe alguien.", derivar: true };
+  const aviso = correr("armar-aviso.js", {
+    nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) },
+  })[0].json;
+  assert.equal(aviso.asunto, "Un cliente necesita que le respondas por Facebook");
+  assert.match(aviso.texto, /entrá a los mensajes de tu página de Facebook/);
+  assert.doesNotMatch(aviso.texto, /wa\.me|24680135792468013/);
+
+  const detalle = correr("armar-detalle.js", { nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) } })[0].json;
+  assert.equal(detalle.detalle, "Respondimos por Facebook a un cliente, que preguntó «¿Tienen stock?». Hace falta una persona.");
+  const tareas = correr("que-anotar.js", { nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) } })[0].json.tareas;
+  assert.match(tareas[0].detalle, /^Responderle a un cliente por Facebook/);
+});
+
 prueba("conversación nueva: la web la marca y, si la empresa lo pidió, le avisamos", () => {
   assert.equal(armar({ texto: "Hola", historial: [], nueva: true }).nueva, true);
   assert.equal(armar({ texto: "Hola", historial: [] }).nueva, false);

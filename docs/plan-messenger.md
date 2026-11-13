@@ -1,6 +1,6 @@
 # Plan: Facebook Messenger
 
-Estado: **plan** (2026-11-13). No hay nada programado todavía. Depende de lo mismo que WhatsApp e Instagram: que el usuario pueda crear la app de Meta (hoy Facebook le dice «dispositivo no confiable»).
+Estado: **programada y probada sin Meta** (2026-11-13). Implementada según este plan y probada en desarrollo con una conexión de prueba (token inventado): webhook firmado, mensaje guardado, IA, intento de envío a Facebook (Meta rechazó el token, como se esperaba), aviso por mail, Historial, Bandeja, elegir página y desconectar. **Falta la prueba con Meta**: depende de lo mismo que WhatsApp e Instagram, que el usuario pueda crear la app de Meta (hoy Facebook le dice «dispositivo no confiable»). Cuando esté, hay que cargar `META_APP_ID` (y si se usa, `MESSENGER_CONFIG_ID`) en `.env.local` y en `produccion/.env`, y la URL de redireccionamiento `https://<dominio>/api/messenger/callback` en la app.
 
 ## Qué gana la empresa
 
@@ -25,7 +25,7 @@ Messenger es un **tercer canal** de lo que ya existe, no un sistema aparte:
 2. **Conectar** (`lib/messenger/oauth.ts`, `app/api/messenger/conectar` y `callback`, cookie de `state`, rebote como Instagram):
    código → permiso del usuario → permiso largo → `/me/accounts` (las páginas que administra) → si hay varias, pantalla para elegir una → token de la **página** (si sale de un permiso largo, no vence) → `POST /{page-id}/subscribed_apps?subscribed_fields=messages`. El token va a una credencial `httpQueryAuth` de n8n (`access_token`, solo graph.facebook.com). En `conexiones`: `proveedor = 'messenger'`, `cuenta_id` = id de la página (única entre empresas), `email` = nombre de la página.
 3. **Migración** (los dos proyectos): `messenger` en los checks de `conexiones.proveedor` y `mensajes.canal`; slug nuevo en `automatizaciones_activas_tipo_check`. Sin borrar nada.
-4. **Webhook**: rama `object === "page"`; mismos filtros que Instagram (sin ecos, borrados ni los propios, `entry.id` = página). Nombre del cliente: `GET /{psid}?fields=name` con el token de la página (si falla, queda vacío).
+4. **Webhook**: rama `object === "page"`; mismos filtros que Instagram (sin ecos, borrados ni los propios, `entry.id` = página). Nombre del cliente: por ahora no se busca (queda «Cliente de Facebook»): el token de la página vive solo en n8n. Idea: buscarlo desde el workflow con `GET /{psid}?fields=first_name`.
 5. **Plantilla**: enviar con `POST https://graph.facebook.com/<versión>/me/messages` (`recipient.id`, `messaging_type: RESPONSE`, `message.text`, límite 2000 caracteres). Sin renovación semanal (el token de página no vence). Regla de las 24 horas: solo se responde dentro de la ventana; si una persona contesta más tarde, lo hace desde Facebook.
 6. **Catálogo, capacidades y plantillas** en los lugares de siempre (`lib/catalogo/automatizaciones.ts`, `capacidades.motor`, `lib/n8n/plantillas.ts`, `SlugAutomatizacion`, `lib/n8n/errores.ts`). Mientras no se pruebe con una página real, la tarjeta de Conexiones **no** dice «Funciona» (igual que hoy WhatsApp e Instagram).
 7. **Pruebas**: unitarias del webhook (aviso `page` firmado, ecos ignorados), de la plantilla con `probar.mjs`, y `scripts/mensaje-simulado.mjs` con `canal=messenger`. De punta a punta solo con la app de Meta y una página de prueba del usuario.

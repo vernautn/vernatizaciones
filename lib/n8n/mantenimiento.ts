@@ -47,6 +47,7 @@ const VIDA_DEL_EVENTO: Record<string, number> = {
   // Pasado un día, una respuesta automática ya no sirve (y WhatsApp limita a 24 h).
   whatsapp: UN_DIA,
   instagram: UN_DIA,
+  messenger: UN_DIA,
 };
 
 const terminada = (e: EjecucionN8n) => !["new", "running", "waiting"].includes(e.status);
@@ -256,7 +257,7 @@ async function reintentos() {
 
 /* ---------- 4. Lo que quedó esperando ---------- */
 
-export type OrigenEvento = "formulario" | "whatsapp" | "instagram";
+export type OrigenEvento = "formulario" | "whatsapp" | "instagram" | "messenger";
 
 /**
  * Guarda algo que no se le pudo pasar a n8n (un contacto del formulario, un
@@ -293,7 +294,7 @@ const recorte = (t: unknown, largo: number) => {
 /** Lo que se le cuenta a la empresa de cada evento. */
 function describir(origen: string, datos: Record<string, unknown>) {
   if (origen === "formulario") return `un contacto del formulario (${recorte(datos.nombre, 60)}, ${recorte(datos.email, 80)})`;
-  const canal = origen === "instagram" ? "Instagram" : "WhatsApp";
+  const canal = origen === "instagram" ? "Instagram" : origen === "messenger" ? "Facebook" : "WhatsApp";
   return `un mensaje de ${canal} («${recorte(datos.texto, 80) || "sin texto"}»)`;
 }
 

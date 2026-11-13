@@ -84,7 +84,7 @@ const ahora = new Intl.DateTimeFormat('es-AR', {
   hourCycle: 'h23',
 }).format(new Date());
 
-const canal = base.canal === 'instagram' ? 'Instagram' : 'WhatsApp';
+const canal = { instagram: 'Instagram', messenger: 'Facebook Messenger' }[base.canal] || 'WhatsApp';
 const instrucciones = `Sos el asistente automático que responde los mensajes de ${canal} de «${config.empresa}». Contestás consultas de clientes.
 Ahora es ${ahora} (hora de Argentina).
 Reglas:

@@ -1,6 +1,6 @@
 /*
   La bandeja de mensajes del panel (etapa 6b, módulo 5): las conversaciones de
-  WhatsApp e Instagram que responde la IA, cuáles esperan a una persona y los
+  WhatsApp, Instagram y Messenger que responde la IA, cuáles esperan a una persona y los
   tiempos de respuesta. Pura y sin dependencias: la usan la pantalla Mensajes y
   la barra lateral (contador), y la prueba lib/mensajes/bandeja.test.ts.
 
@@ -10,7 +10,7 @@
   solo cuentan si quedaron sin respuesta.
 */
 
-export type CanalMensaje = "whatsapp" | "instagram";
+export type CanalMensaje = "whatsapp" | "instagram" | "messenger";
 export type CategoriaMensaje = "presupuesto" | "pedido" | "turno" | "reclamo" | "consulta" | "otra";
 
 export interface MensajeBandeja {
@@ -194,7 +194,7 @@ export function duracionCorta(milisegundos: number) {
   return dias === 1 ? "1 día" : `${dias} días`;
 }
 
-/** El link para seguir la conversación con el cliente (en Instagram no hay link directo: solo un id). */
+/** El link para seguir la conversación con el cliente (en Instagram y Messenger no hay link directo: solo un id). */
 export function linkParaResponder(c: Pick<Conversacion, "canal" | "contacto">) {
   return c.canal === "whatsapp" ? `https://wa.me/${c.contacto.replace(/\D/g, "")}` : null;
 }

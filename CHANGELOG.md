@@ -1,5 +1,15 @@
 # Cambios
 
+## Messenger — 2026-11-13 — PC escritorio
+
+Pedido del usuario: **«Respuestas automáticas con IA por Facebook»** (Messenger), tercer canal de las respuestas con IA. El catálogo pasa de 49 a 50 automatizaciones.
+
+- **Conectar Facebook** en Conexiones: la empresa entra con Facebook, se elige la página (si administra varias) y la página queda suscripta a los avisos de mensajes. Desconectar pausa lo que la usa y borra la credencial.
+- Los mensajes entran por el mismo webhook de Meta, la IA responde con la información del negocio y deriva cuando hace falta, igual que en WhatsApp e Instagram; todo aparece en Mensajes, el Historial y las tareas.
+- Migración (en los dos proyectos de Supabase): «messenger» en los canales, las conexiones y los eventos pendientes. No borra datos.
+- **Probada sin Meta**: con una conexión de prueba (token inventado) en la empresa B de desarrollo, todo el recorrido salvo el envío real (Facebook rechazó el token, como se esperaba). Falta probarla con la app de Meta y una página real. Plan y pendientes en `docs/plan-messenger.md`.
+- Planes: Google Business Profile queda para la etapa 7 (falta un perfil de negocio verificado: `docs/plan-google-business.md`).
+
 ## Etapa 7 (en curso) — 2026-11-13 — PC escritorio
 
 Puesta en producción, primera parte: **vernatizaciones publicada** en `https://nimbly-casino-zipfile.ngrok-free.dev`, desde la PC escritorio, gratis y sin dominio propio (decisión del usuario; se cambia a un servidor y un dominio más adelante).

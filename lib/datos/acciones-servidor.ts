@@ -18,6 +18,8 @@ import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
 import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
 import { instagramConfigurado } from "@/lib/instagram/oauth";
+import { leerConexionMessenger, messengerUsable } from "@/lib/messenger/conexion";
+import { messengerConfigurado } from "@/lib/messenger/oauth";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago/oauth";
 import { borrarCredenciales } from "@/lib/n8n/credenciales";
@@ -75,6 +77,11 @@ async function problemaConCuentas(empresaId: string, slug: string, reanudando = 
     return reanudando
       ? "Para reanudarla, primero conectá tu cuenta de Instagram."
       : "Primero conectá tu cuenta de Instagram.";
+  }
+  if (auto?.requiereMessenger && !messengerUsable(await leerConexionMessenger(empresaId))) {
+    return reanudando
+      ? "Para reanudarla, primero conectá tu página de Facebook."
+      : "Primero conectá tu página de Facebook.";
   }
   if (!auto?.requiereGoogle) return null;
   switch (faltaEnGoogle(await leerConexionGoogle(empresaId), slug)) {
@@ -675,8 +682,50 @@ export async function desconectarInstagram(): Promise<Resultado> {
   return { ok: true };
 }
 
+/**
+ * Conexión simulada, solo cuando no hay inicio de sesión de Facebook
+ * configurado. La real pasa por /api/messenger/conectar y /callback.
+ */
+export async function conectarMessenger(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  if (messengerConfigurado) {
+    return { ok: false, error: "Para conectar tu página, usá el botón «Conectar Facebook»." };
+  }
+  return { ok: false, error: "La conexión con Facebook todavía no está disponible." };
+}
+
+export async function desconectarMessenger(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => Boolean(a.requiereMessenger)))) return ERROR_GENERAL;
+
+  // El token de la página vive en la credencial de n8n: si no se puede
+  // borrar, la conexión sigue figurando para poder reintentar.
+  const conexion = await leerConexionMessenger(ctx.empresaId);
+  try {
+    await borrarCredenciales([conexion.credencial]);
+  } catch (e) {
+    console.error("desconectarMessenger (credencial)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("conexiones")
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, permisos: "" })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "messenger");
+  if (error) {
+    console.error("desconectarMessenger", error);
+    return ERROR_GENERAL;
+  }
+  await anotarActividad(ctx, "desconecto", "Desconectó la página de Facebook (las automatizaciones que la usan quedaron en pausa).");
+  return { ok: true };
+}
+
 const MarcarAtendida = z.object({
-  canal: z.enum(["whatsapp", "instagram"]),
+  canal: z.enum(["whatsapp", "instagram", "messenger"]),
   contacto: z.string().trim().min(1).max(100),
 });
 
