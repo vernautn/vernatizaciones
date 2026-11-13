@@ -1,5 +1,16 @@
 # Cambios
 
+## Etapa 7 (en curso) — 2026-11-13 — PC escritorio
+
+Puesta en producción, primera parte: **vernatizaciones publicada** en `https://nimbly-casino-zipfile.ngrok-free.dev`, desde la PC escritorio, gratis y sin dominio propio (decisión del usuario; se cambia a un servidor y un dominio más adelante).
+
+- **Despliegue**: `Dockerfile` de la web, `produccion/docker-compose.yml` (servidor con dominio: web, n8n sin publicar y Caddy con https) y `produccion/docker-compose.tunel.yml` (esta PC: web, n8n, Caddy y el túnel de ngrok). Encabezados de seguridad, `/api/salud` y los endpoints de n8n cerrados desde internet. Guía y trámites en `docs/produccion.md`.
+- **Base aparte para producción**: proyecto de Supabase `vernatizaciones-produccion`, con las mismas tablas y permisos que el de pruebas (más una migración que cierra los permisos que los proyectos nuevos abren por defecto).
+- **Direcciones actualizadas** en Supabase (ingreso), Google (cliente OAuth) y Mercado Pago (aplicación).
+- **Probada de punta a punta**: cuenta nueva, Google conectado e «Indicadores del negocio» corrido con «Probar ahora» (planilla real, mail y Historial).
+- **Arreglo**: detrás de un proxy, las redirecciones (conectar cuentas, confirmar la cuenta, formulario web) iban a una dirección interna; ahora usan la pública.
+- Falta (del usuario): dominio y servidor, servicio de mails propio, verificación de la app de Google, Meta. No es «Versión 7» todavía.
+
 ## Versión 6.7 — 2026-11-10 — PC escritorio
 
 Etapa 6b, módulo 7: **Administración, dirección y personal** (funcionalidades 28 a 36 y 76 a 90). El catálogo pasa de 43 a 49 automatizaciones. Con este módulo queda completa la etapa 6b.
