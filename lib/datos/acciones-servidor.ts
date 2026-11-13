@@ -19,6 +19,8 @@ import { googleConfigurado } from "@/lib/google/oauth";
 import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
 import { instagramConfigurado } from "@/lib/instagram/oauth";
 import { leerConexionMessenger, messengerUsable } from "@/lib/messenger/conexion";
+import { leerConexionMercadoLibre, mercadoLibreUsable } from "@/lib/mercadolibre/conexion";
+import { mercadoLibreConfigurado } from "@/lib/mercadolibre/oauth";
 import { messengerConfigurado } from "@/lib/messenger/oauth";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { mercadoPagoConfigurado } from "@/lib/mercadopago/oauth";
@@ -69,6 +71,11 @@ async function problemaConCuentas(empresaId: string, slug: string, reanudando = 
     return reanudando
       ? "Para reanudarla, primero conectá tu cuenta de Mercado Pago."
       : "Primero conectá tu cuenta de Mercado Pago.";
+  }
+  if (auto?.requiereMercadoLibre && !mercadoLibreUsable(await leerConexionMercadoLibre(empresaId))) {
+    return reanudando
+      ? "Para reanudarla, primero conectá tu cuenta de Mercado Libre."
+      : "Primero conectá tu cuenta de Mercado Libre.";
   }
   if (auto?.requiereWhatsApp && !whatsappUsable(await leerConexionWhatsApp(empresaId))) {
     return reanudando ? "Para reanudarla, primero conectá tu WhatsApp." : "Primero conectá tu WhatsApp.";
@@ -514,6 +521,48 @@ export async function desconectarGoogle(): Promise<Resultado> {
  * Conexión simulada, solo cuando no hay OAuth de Mercado Pago configurado.
  * La real pasa por /api/mercadopago/conectar y /api/mercadopago/callback.
  */
+/**
+ * Conexión simulada, solo cuando no hay OAuth de Mercado Libre configurado.
+ * La real pasa por /api/mercadolibre/conectar y /callback.
+ */
+export async function conectarMercadoLibre(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  if (mercadoLibreConfigurado) {
+    return { ok: false, error: "Para conectar tu cuenta, usá el botón «Conectar Mercado Libre»." };
+  }
+  return { ok: false, error: "La conexión con Mercado Libre todavía no está disponible." };
+}
+
+export async function desconectarMercadoLibre(): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+
+  if (!(await pausarLasQueUsan(ctx.empresaId, (a) => Boolean(a.requiereMercadoLibre)))) return ERROR_GENERAL;
+
+  // El token vive en la credencial de n8n: si no se puede borrar, la conexión
+  // sigue figurando para poder reintentar.
+  const conexion = await leerConexionMercadoLibre(ctx.empresaId);
+  try {
+    await borrarCredenciales([conexion.credencial]);
+  } catch (e) {
+    console.error("desconectarMercadoLibre (credencial)", e);
+    return ERROR_MOTOR;
+  }
+
+  const { error } = await supabaseAdmin()
+    .from("conexiones")
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, vencida_el: null, permisos: "" })
+    .eq("empresa_id", ctx.empresaId)
+    .eq("proveedor", "mercadolibre");
+  if (error) {
+    console.error("desconectarMercadoLibre", error);
+    return ERROR_GENERAL;
+  }
+  await anotarActividad(ctx, "desconecto", "Desconectó la cuenta de Mercado Libre (las automatizaciones que la usan quedaron en pausa).");
+  return { ok: true };
+}
+
 export async function conectarMercadoPago(): Promise<Resultado> {
   const ctx = await contexto();
   if (!ctx) return SIN_SESION;

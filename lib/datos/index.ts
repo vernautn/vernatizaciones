@@ -29,10 +29,11 @@ export function cantidadActivas(estado: EstadoApp) {
   return estado.activas.filter((a) => a.estado === "activa").length;
 }
 
-export type Cuenta = "mercadoPago" | "whatsapp" | "instagram" | "messenger" | "google";
+export type Cuenta = "mercadoPago" | "mercadoLibre" | "whatsapp" | "instagram" | "messenger" | "google";
 
 export const nombreCuenta: Record<Cuenta, string> = {
   mercadoPago: "Mercado Pago",
+  mercadoLibre: "Mercado Libre",
   whatsapp: "WhatsApp",
   instagram: "Instagram",
   messenger: "Facebook",
@@ -43,6 +44,7 @@ export const nombreCuenta: Record<Cuenta, string> = {
 export function cuentasFaltantes(estado: EstadoApp, auto: AutomatizacionCatalogo): Cuenta[] {
   const faltan: Cuenta[] = [];
   if (auto.requiereMercadoPago && !estado.mercadoPago.conectada) faltan.push("mercadoPago");
+  if (auto.requiereMercadoLibre && !estado.mercadoLibre.conectada) faltan.push("mercadoLibre");
   if (auto.requiereWhatsApp && !estado.whatsapp.conectada) faltan.push("whatsapp");
   if (auto.requiereInstagram && !estado.instagram.conectada) faltan.push("instagram");
   if (auto.requiereMessenger && !estado.messenger.conectada) faltan.push("messenger");
@@ -66,6 +68,7 @@ export function saludDeActiva(estado: EstadoApp, activa: AutomatizacionActiva, a
   // Conectada, pero dejó de dar permiso (la detecta /api/n8n/ejecuciones).
   if (auto?.requiereGoogle && estado.google.conectada && estado.google.vencidaEl) faltan.push("google");
   if (auto?.requiereMercadoPago && estado.mercadoPago.conectada && estado.mercadoPago.vencidaEl) faltan.push("mercadoPago");
+  if (auto?.requiereMercadoLibre && estado.mercadoLibre.conectada && estado.mercadoLibre.vencidaEl) faltan.push("mercadoLibre");
   // El Historial viene del más nuevo al más viejo.
   const registro = estado.ejecuciones.find((e) => e.automatizacionId === activa.id);
   return saludDe(
@@ -90,6 +93,7 @@ export function saludDeActiva(estado: EstadoApp, activa: AutomatizacionActiva, a
 function necesita(auto: AutomatizacionCatalogo, cuenta: Cuenta) {
   if (cuenta === "google") return auto.requiereGoogle;
   if (cuenta === "mercadoPago") return Boolean(auto.requiereMercadoPago);
+  if (cuenta === "mercadoLibre") return Boolean(auto.requiereMercadoLibre);
   if (cuenta === "whatsapp") return Boolean(auto.requiereWhatsApp);
   if (cuenta === "messenger") return Boolean(auto.requiereMessenger);
   return Boolean(auto.requiereInstagram);

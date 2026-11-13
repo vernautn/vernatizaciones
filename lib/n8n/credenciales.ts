@@ -69,6 +69,23 @@ export async function guardarCredencialMercadoPago(opciones: {
   );
 }
 
+/** La cuenta de Mercado Libre de la empresa: OAuth2 genérica, que n8n renueva sola (el token dura 6 horas). */
+export async function guardarCredencialMercadoLibre(opciones: {
+  empresa: string;
+  empresaId: string;
+  datos: Record<string, unknown>;
+  previa: string | null;
+}) {
+  return guardar(
+    {
+      name: `Mercado Libre · ${opciones.empresa} · ${opciones.empresaId.slice(0, 8)}`,
+      type: "oAuth2Api",
+      data: opciones.datos,
+    },
+    opciones.previa,
+  );
+}
+
 /** El token de WhatsApp de la empresa, que solo se puede usar contra la API de Meta. */
 export async function guardarCredencialWhatsApp(opciones: {
   empresa: string;

@@ -105,6 +105,15 @@ Hoy la app está en modo «Prueba»: solo usuarios de prueba y el permiso vence 
 - [ ] Mercado Pago Developers → la aplicación → URL de redireccionamiento: `https://tudominio/api/mercadopago/callback` (y dejar vacía `MERCADOPAGO_REDIRECT_URI`: ya no hace falta el túnel).
 - [ ] Usar las credenciales de producción en el `.env`.
 
+### Mercado Libre
+
+Las dos automatizaciones de Mercado Libre (preguntas con IA y ventas a la planilla) están programadas y probadas sin cuenta real: falta la aplicación.
+
+- [ ] developers.mercadolibre.com.ar → Mis aplicaciones → Crear aplicación (con la cuenta de vendedor de Mercado Libre). Permisos: lectura y escritura, y «offline_access» (sin eso el permiso se corta a las 6 horas). Temas de notificaciones: no hace falta ninguno (revisamos cada 10 y 15 minutos).
+- [ ] URI de redirect: `https://tudominio/api/mercadolibre/callback` (hoy: `https://nimbly-casino-zipfile.ngrok-free.dev/api/mercadolibre/callback`).
+- [ ] Copiar el «App ID» y la «Clave secreta» a `MERCADOLIBRE_CLIENT_ID` y `MERCADOLIBRE_CLIENT_SECRET` (en `.env.local` y en `produccion/.env`, pasándolas por el portapapeles).
+- [ ] Probar: conectar la cuenta, una pregunta en una publicación propia (con otra cuenta de comprador) en modo «revisar», y una venta. Confirmar que, cuando el permiso deja de renovarse, n8n dice «needs to be reconnected» (así la web muestra «Tu cuenta de Mercado Libre se desconectó»).
+
 ### Meta (WhatsApp e Instagram)
 
 Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook (no dejaba registrarte como desarrollador y mandaba el código a un contacto desconocido: revisar la seguridad de la cuenta).

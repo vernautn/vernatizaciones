@@ -18,6 +18,7 @@ import type {
   ConexionGoogle,
   ConexionInstagram,
   ConexionMessenger,
+  ConexionMercadoLibre,
   ConexionMercadoPago,
   ConexionWhatsApp,
   ConfigAutomatizacion,
@@ -50,6 +51,7 @@ const googleDesconectado: ConexionGoogle = {
   vencidaEl: null,
 };
 
+const mercadoLibreDesconectado: ConexionMercadoLibre = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
 const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectada: false,
   cuenta: null,
@@ -75,6 +77,7 @@ const estadoVacio: EstadoApp = {
   indicadores: null,
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
+  mercadoLibre: mercadoLibreDesconectado,
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
   messenger: messengerDesconectado,
@@ -200,6 +203,7 @@ async function recargar() {
   if (mia !== version) return;
   const google = conexiones.data?.find((c) => c.proveedor === "google");
   const mercadoPago = conexiones.data?.find((c) => c.proveedor === "mercadopago");
+  const mercadoLibre = conexiones.data?.find((c) => c.proveedor === "mercadolibre");
   const whatsapp = conexiones.data?.find((c) => c.proveedor === "whatsapp");
   const instagram = conexiones.data?.find((c) => c.proveedor === "instagram");
   const messenger = conexiones.data?.find((c) => c.proveedor === "messenger");
@@ -311,6 +315,14 @@ async function recargar() {
           vencidaEl: mercadoPago.vencida_el,
         }
       : mercadoPagoDesconectado,
+    mercadoLibre: mercadoLibre
+      ? {
+          conectada: mercadoLibre.conectada && Boolean(mercadoLibre.n8n_credencial),
+          cuenta: mercadoLibre.email,
+          conectadaEl: mercadoLibre.conectada_el,
+          vencidaEl: mercadoLibre.vencida_el,
+        }
+      : mercadoLibreDesconectado,
     whatsapp: whatsapp
       ? {
           conectada: whatsapp.conectada && Boolean(whatsapp.n8n_credencial),
@@ -473,6 +485,8 @@ export const acciones: Acciones = {
   desconectarGoogle: () => yRecargar(() => servidor.desconectarGoogle()),
   conectarMercadoPago: () => yRecargar(() => servidor.conectarMercadoPago()),
   desconectarMercadoPago: () => yRecargar(() => servidor.desconectarMercadoPago()),
+  conectarMercadoLibre: () => yRecargar(() => servidor.conectarMercadoLibre()),
+  desconectarMercadoLibre: () => yRecargar(() => servidor.desconectarMercadoLibre()),
   conectarWhatsApp: (datos) => yRecargar(() => servidor.conectarWhatsApp(datos)),
   desconectarWhatsApp: () => yRecargar(() => servidor.desconectarWhatsApp()),
   conectarInstagram: () => yRecargar(() => servidor.conectarInstagram()),

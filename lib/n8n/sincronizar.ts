@@ -3,6 +3,7 @@ import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { nombreEmpresa } from "@/lib/datos/contexto";
 import type { ConfigAutomatizacion, SlugAutomatizacion } from "@/lib/datos/tipos";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
+import { leerConexionMercadoLibre, mercadoLibreUsable } from "@/lib/mercadolibre/conexion";
 import { leerConexionMercadoPago, mercadoPagoUsable } from "@/lib/mercadopago/conexion";
 import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
 import { leerConexionMessenger, messengerUsable } from "@/lib/messenger/conexion";
@@ -12,13 +13,14 @@ import { sincronizarWorkflow, usaMotor } from "./motor";
 
 /** Lo que el workflow de n8n necesita saber de la empresa. */
 export async function empresaParaMotor(empresaId: string) {
-  const [empresa, google, mercadoPago, whatsapp, instagram, messenger] = await Promise.all([
+  const [empresa, google, mercadoPago, whatsapp, instagram, messenger, mercadoLibre] = await Promise.all([
     nombreEmpresa(empresaId),
     leerConexionGoogle(empresaId),
     leerConexionMercadoPago(empresaId),
     leerConexionWhatsApp(empresaId),
     leerConexionInstagram(empresaId),
     leerConexionMessenger(empresaId),
+    leerConexionMercadoLibre(empresaId),
   ]);
   return {
     empresa,
@@ -29,6 +31,7 @@ export async function empresaParaMotor(empresaId: string) {
       calendar: google.credencialCalendar,
     },
     mercadoPago: { credencial: mercadoPago.credencial, cuenta: mercadoPago.cuenta },
+    mercadoLibre: { credencial: mercadoLibre.credencial, cuenta: mercadoLibre.cuenta },
     whatsapp: { credencial: whatsapp.credencial, numeroId: whatsapp.numeroId },
     instagram: { credencial: instagram.credencial },
     messenger: { credencial: messenger.credencial },
@@ -63,6 +66,10 @@ export async function sincronizarTodo(): Promise<ResultadoSincronizacion[]> {
     const auto = obtenerAutomatizacion(fila.tipo);
     if (auto?.requiereMercadoPago && !mercadoPagoUsable(await leerConexionMercadoPago(fila.empresa_id))) {
       resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de Mercado Pago" });
+      continue;
+    }
+    if (auto?.requiereMercadoLibre && !mercadoLibreUsable(await leerConexionMercadoLibre(fila.empresa_id))) {
+      resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de Mercado Libre" });
       continue;
     }
     if (auto?.requiereWhatsApp && !whatsappUsable(await leerConexionWhatsApp(fila.empresa_id))) {

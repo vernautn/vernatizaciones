@@ -13,6 +13,7 @@ import {
   Plug,
   Receipt,
   Sheet,
+  ShoppingBag,
   TriangleAlert,
   Unplug,
   Wallet,
@@ -102,6 +103,7 @@ function TextoVencida({ nombre, email, desde }: { nombre: string; email: string 
 
 const usaGoogle = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereGoogle);
 const usaMercadoPago = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoPago);
+const usaMercadoLibre = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoLibre);
 const usaInstagram = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereInstagram);
 
 export function Conexiones() {
@@ -143,6 +145,7 @@ export function Conexiones() {
       <Suspense fallback={null}>
         <ResultadoGoogle />
         <ResultadoMercadoPago />
+        <ResultadoMercadoLibre />
         <ResultadoInstagram />
         <ResultadoMessenger />
         <AvisoPara estado={estado} />
@@ -219,6 +222,8 @@ export function Conexiones() {
       </Tarjeta>
 
       <CuentaMercadoPago estado={estado} />
+
+      <CuentaMercadoLibre estado={estado} />
 
       <CuentaWhatsApp estado={estado} />
 
@@ -515,6 +520,146 @@ function ResultadoInstagram() {
     case "no-disponible":
       return (
         <Mensaje tono="alerta" titulo="La conexión con Instagram todavía no está disponible">
+          Falta terminar de configurarla en el servidor.
+        </Mensaje>
+      );
+    default:
+      return null;
+  }
+}
+
+/** La cuenta de vendedor de Mercado Libre (preguntas y ventas). */
+function CuentaMercadoLibre({ estado }: { estado: EstadoApp }) {
+  const notificar = useNotificar();
+  const [conectando, setConectando] = useConectando();
+  const [confirmando, setConfirmando] = useState(false);
+  const [desconectando, setDesconectando] = useState(false);
+  const { mercadoLibre } = estado;
+
+  async function conectar() {
+    setConectando(true);
+    if (!estado.modoDemo) {
+      irAConectar("/api/mercadolibre/conectar");
+      return;
+    }
+    const r = await acciones.conectarMercadoLibre();
+    setConectando(false);
+    if (r.ok) notificar("Listo, tu cuenta de Mercado Libre quedó conectada.");
+    else notificar(r.error, "error");
+  }
+
+  async function desconectar() {
+    setDesconectando(true);
+    const r = await acciones.desconectarMercadoLibre();
+    setDesconectando(false);
+    setConfirmando(false);
+    if (r.ok) notificar("Desconectamos tu cuenta de Mercado Libre.");
+    else notificar(r.error, "error");
+  }
+
+  return (
+    <Tarjeta className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-marca">
+          <ShoppingBag className="size-6" strokeWidth={1.75} />
+        </span>
+        <div className="flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold">Mercado Libre</h2>
+            <InsigniaConexion conectada={mercadoLibre.conectada} vencida={Boolean(mercadoLibre.vencidaEl)} />
+          </div>
+          <p className="text-texto-2">
+            {mercadoLibre.conectada && mercadoLibre.vencidaEl ? (
+              <TextoVencida nombre="Mercado Libre" email={mercadoLibre.cuenta} desde={mercadoLibre.vencidaEl} />
+            ) : mercadoLibre.conectada && mercadoLibre.cuenta ? (
+              <>
+                Conectada como <strong className="font-semibold text-texto">{mercadoLibre.cuenta}</strong>
+                {mercadoLibre.conectadaEl && <> desde el {fechaLarga(mercadoLibre.conectadaEl)}</>}.
+              </>
+            ) : mercadoLibre.conectada ? (
+              "Tu cuenta de Mercado Libre está conectada."
+            ) : (
+              "Tu cuenta de vendedor. La necesitan las respuestas a preguntas y las ventas de Mercado Libre."
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
+          {mercadoLibre.conectada && mercadoLibre.vencidaEl && (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Volver a conectar"}
+            </Boton>
+          )}
+          {mercadoLibre.conectada ? (
+            <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
+              Desconectar
+            </Boton>
+          ) : (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Conectar Mercado Libre"}
+            </Boton>
+          )}
+        </div>
+      </div>
+
+      <UsoDeLaCuenta estado={estado} cuenta="mercadoLibre" conectada={mercadoLibre.conectada} />
+
+      <div className="border-t border-borde pt-5">
+        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+        <p className="mt-3 flex gap-3 text-sm text-texto-2">
+          <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
+          <span>
+            Leer las preguntas de tus publicaciones y responderlas (solo si activás las respuestas con IA), y ver
+            tus ventas para pasarlas a tu planilla. No publicamos, no cambiamos precios ni stock y no tocamos tu
+            plata.
+          </span>
+        </p>
+      </div>
+
+      <DialogoDesconectar
+        cuenta="Mercado Libre"
+        abierto={confirmando}
+        cargando={desconectando}
+        dependientes={estado.activas.filter((a) => a.estado === "activa" && usaMercadoLibre(a))}
+        onConfirmar={desconectar}
+        onCancelar={() => setConfirmando(false)}
+      />
+    </Tarjeta>
+  );
+}
+
+/** Cómo salió la vuelta de la pantalla de autorización de Mercado Libre (?mercadolibre=…). */
+function ResultadoMercadoLibre() {
+  const params = useSearchParams();
+  switch (params.get("mercadolibre")) {
+    case "conectada":
+      if (params.get("para")) return null;
+      return (
+        <Mensaje tono="exito" titulo="Listo, tu cuenta de Mercado Libre quedó conectada" role="status">
+          Ya la pueden usar tus automatizaciones.
+        </Mensaje>
+      );
+    case "cancelado":
+      return (
+        <Mensaje tono="alerta" titulo="No se conectó tu cuenta de Mercado Libre">
+          No diste el permiso en la pantalla de Mercado Libre. Cuando quieras, volvé a intentarlo.
+        </Mensaje>
+      );
+    case "en-uso":
+      return (
+        <Mensaje tono="error" titulo="Esa cuenta ya está conectada en otra empresa">
+          Una cuenta de Mercado Libre solo puede estar conectada en una empresa de vernatizaciones. Desconectala allá
+          primero.
+        </Mensaje>
+      );
+    case "error":
+      return (
+        <Mensaje tono="error" titulo="No pudimos conectar tu cuenta de Mercado Libre">
+          Probá de nuevo en un rato. Si sigue pasando, avisanos.
+        </Mensaje>
+      );
+    case "no-disponible":
+      return (
+        <Mensaje tono="alerta" titulo="La conexión con Mercado Libre todavía no está disponible">
           Falta terminar de configurarla en el servidor.
         </Mensaje>
       );

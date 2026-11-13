@@ -7,7 +7,7 @@ import { Mensaje } from "@/components/ui/mensaje";
 import type { EstadoApp } from "@/lib/datos";
 
 /*
-  Cuando Google o Mercado Pago dejan de darnos permiso (lo detecta el endpoint
+  Cuando Google, Mercado Pago o Mercado Libre dejan de darnos permiso (lo detecta el endpoint
   de ejecuciones con el error de n8n), las automatizaciones que las usan fallan
   hasta que la empresa vuelva a conectar la cuenta. El aviso va arriba de todas
   las pantallas; en Conexiones lo dice la tarjeta de cada cuenta.
@@ -16,6 +16,7 @@ import type { EstadoApp } from "@/lib/datos";
 const cuentas = [
   { clave: "google", nombre: "Google", ruta: "/api/google/conectar" },
   { clave: "mercadoPago", nombre: "Mercado Pago", ruta: "/api/mercadopago/conectar" },
+  { clave: "mercadoLibre", nombre: "Mercado Libre", ruta: "/api/mercadolibre/conectar" },
 ] as const;
 
 export function AvisoCuentasVencidas({ estado }: { estado: EstadoApp }) {

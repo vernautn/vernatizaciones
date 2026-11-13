@@ -1,5 +1,6 @@
 import {
   DollarSign,
+  ShoppingBag,
   MessagesSquare,
   BadgeDollarSign,
   BellRing,
@@ -104,6 +105,8 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "equipo": UsersRound,
   "indicadores": ChartColumn,
   "dolar": DollarSign,
+  "pregunta": MessageCircleQuestion,
+  "ventas-ml": ShoppingBag,
 };
 
 export function IconoAutomatizacion({
@@ -138,4 +141,5 @@ export const iconoHerramienta: Record<Herramienta, LucideIcon> = {
   instagram: Camera,
   messenger: MessagesSquare,
   mercadopago: Wallet,
+  mercadolibre: ShoppingBag,
 };

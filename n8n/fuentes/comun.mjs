@@ -18,6 +18,7 @@ export const cred = {
   calendar: { googleCalendarOAuth2Api: { id: "%%google.credencialCalendar%%", name: "Google Calendar" } },
   ia: { httpHeaderAuth: { id: "%%motor.credencialIA%%", name: "IA" } },
   mercadoPago: { oAuth2Api: { id: "%%mercadopago.credencial%%", name: "Mercado Pago" } },
+  mercadoLibre: { oAuth2Api: { id: "%%mercadolibre.credencial%%", name: "Mercado Libre" } },
   whatsapp: { httpHeaderAuth: { id: "%%whatsapp.credencial%%", name: "WhatsApp" } },
   instagram: { httpQueryAuth: { id: "%%instagram.credencial%%", name: "Instagram" } },
   messenger: { httpQueryAuth: { id: "%%messenger.credencial%%", name: "Facebook" } },

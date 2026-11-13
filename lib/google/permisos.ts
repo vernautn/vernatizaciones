@@ -39,6 +39,7 @@ const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
   "respuestas-ia-mensajes": [ALCANCES.editarPlanillas],
   "respuestas-ia-instagram": [ALCANCES.editarPlanillas],
   "respuestas-ia-messenger": [ALCANCES.editarPlanillas],
+  "ventas-mercadolibre": [ALCANCES.editarPlanillas],
   "consultas-sin-compra": [ALCANCES.editarPlanillas],
   // Agrega y actualiza clientes en la lista.
   "lista-clientes": [ALCANCES.editarPlanillas],

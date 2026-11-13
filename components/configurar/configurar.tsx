@@ -73,6 +73,8 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
     .filter((h) =>
       h === "mercadopago"
         ? !estado.mercadoPago.conectada
+        : h === "mercadolibre"
+          ? !estado.mercadoLibre.conectada
         : h === "whatsapp"
           ? !estado.whatsapp.conectada
           : h === "instagram"

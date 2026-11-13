@@ -294,6 +294,15 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Escribir los precios": "No pudimos escribir los precios nuevos en tu planilla. Revisá que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en la próxima vuelta.",
     "Mandarte el aviso": `Actualizamos tus precios, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
   },
+  "preguntas-mercadolibre": {
+    "Buscar las preguntas": "No pudimos ver las preguntas de tu cuenta de Mercado Libre. Lo volvemos a intentar en 10 minutos; si sigue pasando, volvé a conectar tu cuenta en Conexiones.",
+    "Mandarte las preguntas": `Había preguntas de Mercado Libre para responder, pero no pudimos mandarte el mail. Respondelas desde Mercado Libre. ${VOLVER_A_CONECTAR}`,
+  },
+  "ventas-mercadolibre": {
+    "Buscar las ventas": "No pudimos ver las ventas de tu cuenta de Mercado Libre. Lo volvemos a intentar en 15 minutos; si sigue pasando, volvé a conectar tu cuenta en Conexiones.",
+    "Leer las planillas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Las ventas se cargan en la próxima vuelta.",
+    "Cargar en la planilla": "No pudimos cargar las ventas de Mercado Libre en tu planilla. Revisá que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 15 minutos (no se pierde ninguna).",
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },
@@ -309,24 +318,27 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
 };
 
 /*
-  Cuando Google o Mercado Pago dejan de renovar el permiso (lo revocaron,
+  Cuando Google, Mercado Pago o Mercado Libre dejan de renovar el permiso (lo revocaron,
   cambió la contraseña o venció), n8n 2.x falla con «The credential "<nombre>"
   needs to be reconnected». El nombre lo pone lib/n8n/credenciales.ts y dice de
   qué cuenta es.
 */
 const CREDENCIAL_VENCIDA = /The credential "([^"]+)" needs to be reconnected/;
 
-export type CuentaQueVence = "google" | "mercadopago";
+export type CuentaQueVence = "google" | "mercadopago" | "mercadolibre";
 
 /** La cuenta que hay que volver a conectar, si el error es ese. */
 export function cuentaVencida(error: string): CuentaQueVence | null {
   const nombre = error.match(CREDENCIAL_VENCIDA)?.[1] ?? "";
   if (/^(Google Sheets|Gmail|Google Drive|Google Calendar) · /.test(nombre)) return "google";
   if (nombre.startsWith("Mercado Pago · ")) return "mercadopago";
+  if (nombre.startsWith("Mercado Libre · ")) return "mercadolibre";
   return null;
 }
 
 export const DETALLE_CUENTA_VENCIDA: Record<CuentaQueVence, string> = {
+  mercadolibre:
+    "Tu cuenta de Mercado Libre se desconectó: Mercado Libre dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
   google:
     "Tu cuenta de Google se desconectó: Google dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
   mercadopago:

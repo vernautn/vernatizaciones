@@ -58,6 +58,8 @@ export const capacidades = {
     "equipo",
     "indicadores",
     "precios-dolar",
+    "preguntas-mercadolibre",
+    "ventas-mercadolibre",
   ] as readonly SlugAutomatizacion[],
   /** La conexión con Google es real (OAuth) y no simulada (etapa 3). */
   googleReal: true,

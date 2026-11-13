@@ -75,12 +75,14 @@ export async function informeDeSalud(automatizacionId: string, ahora = Date.now(
   const conexion = (p: string) => conexiones.data!.find((c) => c.proveedor === p);
   const google = conexion("google");
   const mercadoPago = conexion("mercadopago");
+  const mercadoLibre = conexion("mercadolibre");
   const cuentas = {
     google: {
       ok: Boolean(google?.conectada && google.n8n_credencial_sheets && google.n8n_credencial_gmail),
       vencida: Boolean(google?.vencida_el),
     },
     mercadoPago: { ok: Boolean(mercadoPago?.conectada && mercadoPago.n8n_credencial), vencida: Boolean(mercadoPago?.vencida_el) },
+    mercadoLibre: { ok: Boolean(mercadoLibre?.conectada && mercadoLibre.n8n_credencial), vencida: Boolean(mercadoLibre?.vencida_el) },
     whatsapp: { ok: Boolean(conexion("whatsapp")?.conectada && conexion("whatsapp")?.n8n_credencial), vencida: false },
     instagram: { ok: Boolean(conexion("instagram")?.conectada && conexion("instagram")?.n8n_credencial), vencida: false },
     messenger: { ok: Boolean(conexion("messenger")?.conectada && conexion("messenger")?.n8n_credencial), vencida: false },
@@ -110,6 +112,7 @@ export async function informeDeSalud(automatizacionId: string, ahora = Date.now(
     const falta =
       (auto.requiereGoogle && (!cuentas.google.ok || cuentas.google.vencida) && "Google") ||
       (auto.requiereMercadoPago && (!cuentas.mercadoPago.ok || cuentas.mercadoPago.vencida) && "Mercado Pago") ||
+      (auto.requiereMercadoLibre && (!cuentas.mercadoLibre.ok || cuentas.mercadoLibre.vencida) && "Mercado Libre") ||
       (auto.requiereWhatsApp && !cuentas.whatsapp.ok && "WhatsApp") ||
       (auto.requiereInstagram && !cuentas.instagram.ok && "Instagram") ||
       (auto.requiereMessenger && !cuentas.messenger.ok && "Facebook") ||

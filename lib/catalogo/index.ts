@@ -49,6 +49,7 @@ export const nombreHerramienta: Record<Herramienta, string> = {
   instagram: "Instagram",
   messenger: "Facebook Messenger",
   mercadopago: "Mercado Pago",
+  mercadolibre: "Mercado Libre",
 };
 
 export const rubros: { id: Rubro; nombre: string; descripcion: string }[] = [

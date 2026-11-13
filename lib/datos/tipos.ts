@@ -68,7 +68,9 @@ export type SlugAutomatizacion =
   | "tareas-equipo"
   | "equipo"
   | "indicadores"
-  | "precios-dolar";
+  | "precios-dolar"
+  | "preguntas-mercadolibre"
+  | "ventas-mercadolibre";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden
@@ -195,6 +197,9 @@ export interface ConexionGoogle {
   vencidaEl: string | null;
 }
 
+/** La cuenta de vendedor de Mercado Libre: «cuenta» es el apodo. */
+export type ConexionMercadoLibre = ConexionMercadoPago;
+
 export interface ConexionMercadoPago {
   conectada: boolean;
   /** Mail o nombre de usuario de la cuenta de Mercado Pago. */
@@ -249,6 +254,7 @@ export interface EstadoApp {
   indicadores: IndicadoresGuardados | null;
   google: ConexionGoogle;
   mercadoPago: ConexionMercadoPago;
+  mercadoLibre: ConexionMercadoLibre;
   whatsapp: ConexionWhatsApp;
   instagram: ConexionInstagram;
   messenger: ConexionMessenger;
@@ -290,6 +296,9 @@ export interface Acciones {
   /** Solo en la demo: la conexión real pasa por /api/mercadopago/conectar. */
   conectarMercadoPago(): Promise<Resultado>;
   desconectarMercadoPago(): Promise<Resultado>;
+  /** Solo en la demo: la conexión real pasa por /api/mercadolibre/conectar. */
+  conectarMercadoLibre(): Promise<Resultado>;
+  desconectarMercadoLibre(): Promise<Resultado>;
   conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado>;
   desconectarWhatsApp(): Promise<Resultado>;
   /** Solo en la demo: la conexión real pasa por /api/instagram/conectar. */

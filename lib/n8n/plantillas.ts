@@ -56,6 +56,8 @@ import tareasEquipo from "@/n8n/templates/tareas-equipo.json";
 import equipo from "@/n8n/templates/equipo.json";
 import indicadores from "@/n8n/templates/indicadores.json";
 import preciosDolar from "@/n8n/templates/precios-dolar.json";
+import preguntasMercadoLibre from "@/n8n/templates/preguntas-mercadolibre.json";
+import ventasMercadoLibre from "@/n8n/templates/ventas-mercadolibre.json";
 import type { WorkflowN8n } from "./cliente";
 
 /*
@@ -123,6 +125,8 @@ const plantillas: Record<string, WorkflowN8n> = {
   "equipo.json": equipo,
   "indicadores.json": indicadores,
   "precios-dolar.json": preciosDolar,
+  "preguntas-mercadolibre.json": preguntasMercadoLibre,
+  "ventas-mercadolibre.json": ventasMercadoLibre,
 };
 
 // Todas con «Response Format: JSON» en los nodos HTTP (ver lib/n8n/respuesta-json.ts).

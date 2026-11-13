@@ -31,7 +31,8 @@ export type Herramienta =
   | "whatsapp"
   | "instagram"
   | "messenger"
-  | "mercadopago";
+  | "mercadopago"
+  | "mercadolibre";
 
 /** Nombre del ícono (se resuelve en components/catalogo/iconos.tsx). */
 export type NombreIcono =
@@ -82,7 +83,9 @@ export type NombreIcono =
   | "tareas-equipo"
   | "equipo"
   | "indicadores"
-  | "dolar";
+  | "dolar"
+  | "pregunta"
+  | "ventas-ml";
 
 export type TipoCampo =
   | "texto"
@@ -156,6 +159,8 @@ export interface AutomatizacionCatalogo extends BaseCatalogo {
   requiereGoogle: boolean;
   /** Necesita la cuenta de Mercado Pago de la empresa conectada. */
   requiereMercadoPago?: boolean;
+  /** Necesita la cuenta de vendedor de Mercado Libre de la empresa conectada. */
+  requiereMercadoLibre?: boolean;
   /** Necesita el WhatsApp de la empresa conectado. */
   requiereWhatsApp?: boolean;
   /** Necesita la cuenta de Instagram de la empresa conectada. */

@@ -1,5 +1,15 @@
 # Cambios
 
+## Mercado Libre — 2026-11-13 — PC escritorio
+
+Pedido del usuario: conexión con **Mercado Libre** y dos automatizaciones nuevas (53 en el catálogo).
+
+- **Conectar Mercado Libre** en Conexiones (OAuth de la cuenta de vendedor, con renovación automática del permiso, aviso si se desconecta y «Desconectar» que pausa lo que la usa).
+- **Respuestas con IA a preguntas de Mercado Libre**: cada 10 minutos lee las preguntas sin responder, la IA piensa la respuesta con los datos de la publicación y del negocio, y según lo que elija la empresa la manda sugerida por mail (de entrada) o responde sola cuando está segura. Nunca pasa datos de contacto ni links.
+- **Ventas de Mercado Libre a tu planilla**: cada 15 minutos carga las ventas pagadas en la planilla de ventas (con sus títulos) y avisa las publicaciones que quedaron con pocas unidades.
+- Migración en los dos proyectos (proveedor y tipos nuevos; no borra datos).
+- **Probadas sin cuenta real**: pruebas automáticas del código (8) y en la empresa B con una conexión de prueba: se activan, llaman a la API de Mercado Libre y, con el token rechazado, el Historial lo explica. Falta crear la aplicación en Mercado Libre Developers y probarlas con una cuenta real (`docs/produccion.md`).
+
 ## Precios al día con el dólar — 2026-11-13 — PC escritorio
 
 Pedido del usuario: automatización nueva **«Precios al día con el dólar»** (51 en el catálogo). Todos los días mira la cotización elegida (oficial, blue, MEP, CCL, mayorista o tarjeta) y actualiza los precios en pesos de la planilla según el precio en dólares de cada producto, con margen y redondeo. Solo cambia los precios cuando el dólar se movió más que el umbral elegido; si la cotización salta de golpe, no toca nada y avisa. Planilla modelo `precios-dolar.csv`. **Probada de punta a punta** en la empresa B con una planilla real (primera vuelta: 3 precios; segunda: sin cambios) y en pausa.

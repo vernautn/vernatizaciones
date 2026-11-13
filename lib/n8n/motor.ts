@@ -142,6 +142,8 @@ export interface DatosWorkflow {
   google: { sheets: string | null; gmail: string | null; drive: string | null; calendar: string | null };
   /** Credencial de Mercado Pago de la empresa en n8n e id de su cuenta (null si no conectó). */
   mercadoPago: { credencial: string | null; cuenta: string | null };
+  /** Credencial de Mercado Libre de la empresa en n8n e id de su cuenta de vendedor (null si no conectó). */
+  mercadoLibre: { credencial: string | null; cuenta: string | null };
   /** Credencial de WhatsApp de la empresa en n8n e identificador de su número. */
   whatsapp: { credencial: string | null; numeroId: string | null };
   /** Credencial de Instagram de la empresa en n8n. */
@@ -163,6 +165,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
   if (datos.google.drive) credenciales["google.credencialDrive"] = datos.google.drive;
   if (datos.google.calendar) credenciales["google.credencialCalendar"] = datos.google.calendar;
   if (datos.mercadoPago.credencial) credenciales["mercadopago.credencial"] = datos.mercadoPago.credencial;
+  if (datos.mercadoLibre.credencial) credenciales["mercadolibre.credencial"] = datos.mercadoLibre.credencial;
   if (datos.whatsapp.credencial) credenciales["whatsapp.credencial"] = datos.whatsapp.credencial;
   if (datos.whatsapp.numeroId) credenciales["whatsapp.numeroId"] = datos.whatsapp.numeroId;
   if (datos.instagram.credencial) credenciales["instagram.credencial"] = datos.instagram.credencial;
@@ -182,6 +185,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     "automatizacion.desde": Math.floor(Date.parse(datos.creadaEl) / 1000),
     "empresa.nombre": datos.empresa,
     "mercadopago.cuenta": datos.mercadoPago.cuenta ?? "",
+    "mercadolibre.cuenta": datos.mercadoLibre.cuenta ?? "",
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
   await asegurarMantenimiento();

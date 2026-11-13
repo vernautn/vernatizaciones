@@ -15,6 +15,7 @@ import type {
   ConexionGoogle,
   ConexionInstagram,
   ConexionMessenger,
+  ConexionMercadoLibre,
   ConexionMercadoPago,
   ConexionWhatsApp,
   Ejecucion,
@@ -36,6 +37,7 @@ interface DatosCuenta {
   google: ConexionGoogle;
   /** Las cuentas guardadas antes de la etapa 5 no lo tienen. */
   mercadoPago?: ConexionMercadoPago;
+  mercadoLibre?: ConexionMercadoLibre;
   whatsapp?: ConexionWhatsApp;
   instagram?: ConexionInstagram;
   messenger?: ConexionMessenger;
@@ -56,6 +58,7 @@ const googleDesconectado: ConexionGoogle = {
   vencidaEl: null,
 };
 
+const mercadoLibreDesconectado: ConexionMercadoLibre = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
 const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectada: false,
   cuenta: null,
@@ -84,6 +87,7 @@ const estadoServidor: EstadoApp = {
   indicadores: null,
   google: googleDesconectado,
   mercadoPago: mercadoPagoDesconectado,
+  mercadoLibre: mercadoLibreDesconectado,
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
   messenger: messengerDesconectado,
@@ -139,6 +143,7 @@ function calcularSnapshot(): EstadoApp {
       permisos: cuenta.google.permisos ?? (cuenta.google.conectada ? todosLosPermisos : []),
     },
     mercadoPago: cuenta.mercadoPago ?? mercadoPagoDesconectado,
+    mercadoLibre: cuenta.mercadoLibre ?? mercadoLibreDesconectado,
     whatsapp: cuenta.whatsapp ?? whatsappDesconectado,
     instagram: cuenta.instagram ?? instagramDesconectado,
     messenger: cuenta.messenger ?? messengerDesconectado,
@@ -284,6 +289,9 @@ export const acciones: Acciones = {
       if (auto.requiereMercadoPago && !c.mercadoPago?.conectada) {
         return "Primero conectá tu cuenta de Mercado Pago.";
       }
+      if (auto.requiereMercadoLibre && !c.mercadoLibre?.conectada) {
+        return "Primero conectá tu cuenta de Mercado Libre.";
+      }
       if (auto.requiereWhatsApp && !c.whatsapp?.conectada) {
         return "Primero conectá tu WhatsApp.";
       }
@@ -379,6 +387,9 @@ export const acciones: Acciones = {
         if (auto?.requiereMercadoPago && !c.mercadoPago?.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Mercado Pago.";
         }
+        if (auto?.requiereMercadoLibre && !c.mercadoLibre?.conectada) {
+          return "Para reanudarla, primero conectá tu cuenta de Mercado Libre.";
+        }
         if (auto?.requiereWhatsApp && !c.whatsapp?.conectada) {
           return "Para reanudarla, primero conectá tu WhatsApp.";
         }
@@ -462,6 +473,32 @@ export const acciones: Acciones = {
       conCuenta((c) => ({
         ...c,
         mercadoPago: { conectada: true, cuenta: c.usuario.email, conectadaEl: ahora(), vencidaEl: null },
+      })),
+    );
+  },
+
+  async conectarMercadoLibre() {
+    await esperar(1200);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        mercadoLibre: { conectada: true, cuenta: "TUNEGOCIO", conectadaEl: ahora(), vencidaEl: null },
+      })),
+    );
+  },
+
+  async desconectarMercadoLibre() {
+    await esperar(600);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        mercadoLibre: mercadoLibreDesconectado,
+        // Sin la cuenta no pueden funcionar: quedan pausadas.
+        activas: c.activas.map((a) =>
+          obtenerAutomatizacion(a.tipo)?.requiereMercadoLibre && a.estado === "activa"
+            ? { ...a, estado: "pausada", actualizadaEl: ahora() }
+            : a,
+        ),
       })),
     );
   },

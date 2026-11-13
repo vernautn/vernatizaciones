@@ -264,7 +264,7 @@ async function guardar(automatizacion: Automatizacion, datos: DatosRegistro): Pr
       await anotarActividad(
         { empresaId: automatizacion.empresa_id },
         "vencio",
-        `${vencida === "google" ? "Google" : "Mercado Pago"} dejó de darnos permiso: hay que volver a conectar la cuenta.`,
+        `${{ google: "Google", mercadopago: "Mercado Pago", mercadolibre: "Mercado Libre" }[vencida]} dejó de darnos permiso: hay que volver a conectar la cuenta.`,
       );
     }
   }
