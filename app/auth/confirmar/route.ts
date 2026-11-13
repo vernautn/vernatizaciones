@@ -1,13 +1,15 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServidor } from "@/lib/supabase/servidor";
+import { origenPublico } from "@/lib/origen";
 
 /**
  * Destino del link del mail de confirmación de Supabase.
  * Cambia el código (o el token) por una sesión y entra a la app.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = origenPublico(request);
   const codigo = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const tipo = searchParams.get("type") as EmailOtpType | null;

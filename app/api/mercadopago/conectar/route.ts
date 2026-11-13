@@ -10,13 +10,15 @@ import {
   urlVueltaMP,
 } from "@/lib/mercadopago/oauth";
 import { motorConfigurado } from "@/lib/n8n/motor";
+import { origenPublico } from "@/lib/origen";
 
 /**
  * «Conectar Mercado Pago»: lleva a la pantalla de autorización de Mercado
  * Pago. ?para=<automatización> vuelve después a su configuración.
  */
 export async function GET(request: NextRequest) {
-  const { origin, searchParams } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = origenPublico(request);
   const para = obtenerAutomatizacion(searchParams.get("para") ?? "")?.slug ?? "";
 
   if (!(await contexto())) return NextResponse.redirect(new URL("/ingresar", origin));

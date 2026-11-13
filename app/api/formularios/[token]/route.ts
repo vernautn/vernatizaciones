@@ -3,6 +3,7 @@ import { z } from "zod";
 import { guardarEventoPendiente } from "@/lib/n8n/mantenimiento";
 import { ejecutarAhora, usaMotor } from "@/lib/n8n/motor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { origenPublico } from "@/lib/origen";
 
 /*
   Recibe los contactos del formulario de la web de cada empresa («Seguimiento
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/formula
 
   function responder(estado: Estado, codigo: number) {
     if (esJson) return Response.json({ ok: estado === "ok", estado }, { status: codigo, headers: CORS });
-    const url = new URL("/formulario-enviado", request.nextUrl.origin);
+    const url = new URL("/formulario-enviado", origenPublico(request));
     if (estado !== "ok") url.searchParams.set("estado", estado);
     const volver = request.headers.get("referer");
     if (volver && /^https?:\/\//.test(volver)) url.searchParams.set("volver", volver);

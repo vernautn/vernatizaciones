@@ -10,6 +10,7 @@ import {
   urlVuelta,
 } from "@/lib/google/oauth";
 import { PERMISOS_BASE, permisosFaltantes, permisosPara, separarPermisos } from "@/lib/google/permisos";
+import { origenPublico } from "@/lib/origen";
 
 /**
  * Vuelta de la pantalla de permisos de Google (URI de redireccionamiento del
@@ -17,7 +18,8 @@ import { PERMISOS_BASE, permisosFaltantes, permisosPara, separarPermisos } from 
  * y guarda la cuenta como credenciales de la empresa en n8n.
  */
 export async function GET(request: NextRequest) {
-  const { origin, searchParams } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = origenPublico(request);
   const [estado = "", paraCookie = ""] = (request.cookies.get(COOKIE_ESTADO)?.value ?? "").split(".");
   const para = obtenerAutomatizacion(paraCookie)?.slug ?? "";
 

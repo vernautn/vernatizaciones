@@ -10,13 +10,15 @@ import {
   urlVueltaIG,
 } from "@/lib/instagram/oauth";
 import { motorConfigurado } from "@/lib/n8n/motor";
+import { origenPublico } from "@/lib/origen";
 
 /**
  * «Conectar Instagram»: lleva a la pantalla de permisos de Instagram.
  * ?para=<automatización> vuelve después a su configuración.
  */
 export async function GET(request: NextRequest) {
-  const { origin, searchParams } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = origenPublico(request);
   const para = obtenerAutomatizacion(searchParams.get("para") ?? "")?.slug ?? "";
 
   if (!(await contexto())) return NextResponse.redirect(new URL("/ingresar", origin));

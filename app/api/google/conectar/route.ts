@@ -11,6 +11,7 @@ import {
 } from "@/lib/google/oauth";
 import { permisosPara } from "@/lib/google/permisos";
 import { motorConfigurado } from "@/lib/n8n/motor";
+import { origenPublico } from "@/lib/origen";
 
 /**
  * «Conectar cuenta de Google» y «Dar permisos»: lleva a la pantalla de
@@ -18,7 +19,8 @@ import { motorConfigurado } from "@/lib/n8n/motor";
  * que necesita esa automatización y, al volver, sigue con su activación.
  */
 export async function GET(request: NextRequest) {
-  const { origin, searchParams } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = origenPublico(request);
   const para = obtenerAutomatizacion(searchParams.get("para") ?? "")?.slug ?? "";
 
   if (!(await contexto())) return NextResponse.redirect(new URL("/ingresar", origin));
