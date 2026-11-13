@@ -67,7 +67,8 @@ export type SlugAutomatizacion =
   | "vencimientos-documentos"
   | "tareas-equipo"
   | "equipo"
-  | "indicadores";
+  | "indicadores"
+  | "precios-dolar";
 
 /**
  * Las de «Próximamente»: se muestran en el catálogo, pero todavía no se pueden

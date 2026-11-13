@@ -288,6 +288,12 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
       "No pudimos abrir tu planilla de ventas, la de gastos o la de costos. Revisá que los links estén bien y que la cuenta de Google conectada pueda verlas.",
     "Avisarte": "No pudimos mandarte el aviso de tus indicadores. Lo volvemos a intentar mañana.",
   },
+  "precios-dolar": {
+    "Pedir la cotización": "No pudimos ver la cotización del dólar (la fuente no respondió). Lo volvemos a intentar en la próxima vuelta: tus precios quedan como estaban.",
+    "Leer las planillas": "No pudimos abrir tu planilla de precios. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla.",
+    "Escribir los precios": "No pudimos escribir los precios nuevos en tu planilla. Revisá que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en la próxima vuelta.",
+    "Mandarte el aviso": `Actualizamos tus precios, pero no pudimos mandarte el aviso por mail. ${VOLVER_A_CONECTAR}`,
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

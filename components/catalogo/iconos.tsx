@@ -1,4 +1,5 @@
 import {
+  DollarSign,
   MessagesSquare,
   BadgeDollarSign,
   BellRing,
@@ -102,6 +103,7 @@ const iconos: Record<NombreIcono, LucideIcon> = {
   "tareas-equipo": ListTodo,
   "equipo": UsersRound,
   "indicadores": ChartColumn,
+  "dolar": DollarSign,
 };
 
 export function IconoAutomatizacion({

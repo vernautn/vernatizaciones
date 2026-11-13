@@ -1,5 +1,9 @@
 # Cambios
 
+## Precios al día con el dólar — 2026-11-13 — PC escritorio
+
+Pedido del usuario: automatización nueva **«Precios al día con el dólar»** (51 en el catálogo). Todos los días mira la cotización elegida (oficial, blue, MEP, CCL, mayorista o tarjeta) y actualiza los precios en pesos de la planilla según el precio en dólares de cada producto, con margen y redondeo. Solo cambia los precios cuando el dólar se movió más que el umbral elegido; si la cotización salta de golpe, no toca nada y avisa. Planilla modelo `precios-dolar.csv`. **Probada de punta a punta** en la empresa B con una planilla real (primera vuelta: 3 precios; segunda: sin cambios) y en pausa.
+
 ## Messenger — 2026-11-13 — PC escritorio
 
 Pedido del usuario: **«Respuestas automáticas con IA por Facebook»** (Messenger), tercer canal de las respuestas con IA. El catálogo pasa de 49 a 50 automatizaciones.

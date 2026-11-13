@@ -81,7 +81,8 @@ export type NombreIcono =
   | "documentos"
   | "tareas-equipo"
   | "equipo"
-  | "indicadores";
+  | "indicadores"
+  | "dolar";
 
 export type TipoCampo =
   | "texto"
