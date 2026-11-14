@@ -258,11 +258,34 @@ export interface EstadoApp {
   whatsapp: ConexionWhatsApp;
   instagram: ConexionInstagram;
   messenger: ConexionMessenger;
+  /** Los pedidos de automatizaciones de la empresa, del más nuevo al más viejo. */
+  pedidosAutomatizacion: PedidoAutomatizacion[];
   /** Automatizaciones de "Próximamente" en las que la empresa pidió aviso. */
   avisos: SlugProximamente[];
 }
 
 export type Resultado = { ok: true } | { ok: false; error: string };
+
+/** Lo que una empresa pidió que agreguemos al catálogo (y cómo va). */
+export interface PedidoAutomatizacion {
+  id: string;
+  texto: string;
+  origen: "manual" | "asistente";
+  estado: "recibido" | "en_estudio" | "planificada" | "hecha" | "descartada";
+  /** Lo que le contestó el equipo de vernatizaciones. */
+  respuesta: string | null;
+  /** La automatización del catálogo que lo resuelve, si ya está. */
+  automatizacion: string | null;
+  creadoEl: string;
+}
+
+/** Lo que propone el asistente «Contanos qué querés automatizar». */
+export interface RecomendacionAsistente {
+  entendido: string;
+  cubre: "si" | "parcial" | "no";
+  falta: string;
+  sugerencias: { slug: string; motivo: string }[];
+}
 
 /** Cómo terminó «Probar ahora». */
 export type ResultadoPrueba =
@@ -308,6 +331,10 @@ export interface Acciones {
   conectarMessenger(): Promise<Resultado>;
   desconectarMessenger(): Promise<Resultado>;
   avisarme(slug: SlugProximamente): Promise<Resultado>;
+  /** El asistente: qué automatizaciones del catálogo sirven para lo que escribió (no guarda nada). */
+  recomendarAutomatizaciones(texto: string): Promise<Resultado & { recomendacion?: RecomendacionAsistente }>;
+  /** Manda un pedido de automatización al equipo. */
+  pedirAutomatizacion(texto: string, origen: "manual" | "asistente"): Promise<Resultado>;
   /** Busca un pago de Mercado Pago para devolverlo (no cambia nada). */
   verPagoParaDevolver(numero: string): Promise<Resultado & { pago?: PagoDevolvible }>;
   /** Deja pedida una devolución: todavía no se hace, falta que alguien la apruebe. */

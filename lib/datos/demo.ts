@@ -6,7 +6,7 @@
 */
 
 import { useSyncExternalStore } from "react";
-import { conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
+import { automatizaciones, coincideBusqueda, conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
 import { ALCANCES } from "@/lib/google/permisos";
 import type {
   Acciones,
@@ -23,6 +23,7 @@ import type {
   EstadoApp,
   SlugProximamente,
   Usuario,
+  PedidoAutomatizacion,
 } from "./tipos";
 
 const CLAVE = "vernatizaciones-demo-v1";
@@ -42,6 +43,7 @@ interface DatosCuenta {
   instagram?: ConexionInstagram;
   messenger?: ConexionMessenger;
   avisos: SlugProximamente[];
+  pedidosAutomatizacion?: PedidoAutomatizacion[];
 }
 
 interface Persistido {
@@ -91,6 +93,7 @@ const estadoServidor: EstadoApp = {
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
   messenger: messengerDesconectado,
+  pedidosAutomatizacion: [],
   avisos: [],
 };
 
@@ -147,6 +150,7 @@ function calcularSnapshot(): EstadoApp {
     whatsapp: cuenta.whatsapp ?? whatsappDesconectado,
     instagram: cuenta.instagram ?? instagramDesconectado,
     messenger: cuenta.messenger ?? messengerDesconectado,
+    pedidosAutomatizacion: cuenta.pedidosAutomatizacion ?? [],
     avisos: cuenta.avisos,
   };
 }
@@ -595,6 +599,37 @@ export const acciones: Acciones = {
         ),
       })),
     );
+  },
+
+  // En la demo no hay IA: se busca en el catálogo por las palabras del pedido.
+  async recomendarAutomatizaciones(texto) {
+    await esperar(800);
+    const palabras = texto
+      .toLowerCase()
+      .split(/[^a-záéíóúñü0-9]+/)
+      .filter((p) => p.length > 4);
+    const puntaje = (a: (typeof automatizaciones)[number]) => palabras.filter((p) => coincideBusqueda(a, p)).length;
+    const sugerencias = [...automatizaciones]
+      .map((a) => ({ a, n: puntaje(a) }))
+      .filter((x) => x.n > 0)
+      .sort((x, y) => y.n - x.n)
+      .slice(0, 3)
+      .map(({ a }) => ({ slug: a.slug, motivo: a.beneficio }));
+    return {
+      ok: true,
+      recomendacion: {
+        entendido: texto.trim().slice(0, 200),
+        cubre: sugerencias.length ? "parcial" : "no",
+        falta: sugerencias.length ? "" : "En la demo buscamos por palabras: con tu cuenta, el asistente usa IA.",
+        sugerencias,
+      },
+    };
+  },
+
+  async pedirAutomatizacion(texto, origen) {
+    await esperar(400);
+    const pedido: PedidoAutomatizacion = { id: id(), texto: texto.trim(), origen, estado: "recibido", respuesta: null, automatizacion: null, creadoEl: ahora() };
+    return resultado(conCuenta((c) => ({ ...c, pedidosAutomatizacion: [pedido, ...(c.pedidosAutomatizacion ?? [])] })));
   },
 
   async avisarme(slug) {

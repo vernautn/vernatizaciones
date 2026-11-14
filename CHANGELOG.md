@@ -1,5 +1,14 @@
 # Cambios
 
+## Asistente y pedidos de automatizaciones — 2026-11-14 — PC escritorio
+
+Pedido del usuario, inspirado en el armador de Zapier pero adaptado a vernatizaciones (sin editor libre: todo lo que se activa sigue siendo del catálogo probado).
+
+- **«Contanos qué querés automatizar»**, arriba del catálogo: la empresa escribe con sus palabras y la IA le propone hasta 3 automatizaciones del catálogo, con el porqué y un botón para configurarlas. No puede inventar automatizaciones (solo elige de la lista).
+- Si el catálogo no alcanza, lo dice y ofrece **«Pedir esta automatización»**.
+- **«¿Qué automatización te gustaría que agreguemos?»**, al final del catálogo: pedidos escritos a mano y la lista «Tus pedidos», con el estado y la respuesta del equipo. Cada empresa ve solo los suyos; el equipo los ve todos y los contesta desde Supabase.
+- Tabla nueva `pedidos_automatizacion` en los dos proyectos (con RLS y límites). Probado con la IA real y con la prueba de RLS.
+
 ## Mercado Libre — 2026-11-13 — PC escritorio
 
 Pedido del usuario: conexión con **Mercado Libre** y dos automatizaciones nuevas (53 en el catálogo).

@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { separarPermisos } from "@/lib/google/permisos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import * as asistente from "./acciones-asistente";
 import * as devoluciones from "./acciones-devoluciones";
 import * as servidor from "./acciones-servidor";
 import { capacidades } from "./capacidades";
@@ -33,6 +34,7 @@ import type {
   Rubro,
   SlugAutomatizacion,
   SlugProximamente,
+  PedidoAutomatizacion,
 } from "./tipos";
 import type { Indicadores, IndicadoresGuardados } from "@/lib/indicadores/tipos";
 
@@ -81,6 +83,7 @@ const estadoVacio: EstadoApp = {
   whatsapp: whatsappDesconectado,
   instagram: instagramDesconectado,
   messenger: messengerDesconectado,
+  pedidosAutomatizacion: [],
   avisos: [],
 };
 
@@ -151,7 +154,7 @@ async function recargar() {
     herramientas: filaEmpresa.herramientas as HerramientaEmpresa[],
   };
 
-  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores] = await Promise.all([
+  const [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores, pedidosAuto] = await Promise.all([
     supabase
       .from("automatizaciones_activas")
       .select("*")
@@ -196,8 +199,13 @@ async function recargar() {
       .limit(1500),
     // Los números del negocio: el último cálculo.
     supabase.from("indicadores").select("automatizacion_id, datos, creado_el").order("fecha", { ascending: false }).limit(1),
+    supabase
+      .from("pedidos_automatizacion")
+      .select("id, texto, origen, estado, respuesta, automatizacion, creado_el")
+      .order("creado_el", { ascending: false })
+      .limit(50),
   ]);
-  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores]) {
+  for (const r of [activas, ejecuciones, conexiones, avisos, actividad, pendientes, copias, pedidos, mensajes, indicadores, pedidosAuto]) {
     if (r.error) console.error("carga", r.error);
   }
   if (mia !== version) return;
@@ -344,6 +352,15 @@ async function recargar() {
           conectadaEl: messenger.conectada_el,
         }
       : messengerDesconectado,
+    pedidosAutomatizacion: (pedidosAuto.data ?? []).map((p) => ({
+      id: p.id,
+      texto: p.texto,
+      origen: p.origen as PedidoAutomatizacion["origen"],
+      estado: p.estado as PedidoAutomatizacion["estado"],
+      respuesta: p.respuesta,
+      automatizacion: p.automatizacion,
+      creadoEl: p.creado_el,
+    })),
     avisos: (avisos.data ?? []).map((a) => a.slug as SlugProximamente),
   });
 }
@@ -498,6 +515,15 @@ export const acciones: Acciones = {
       return { ok: false, error: ERROR_RED };
     }
   },
+  async recomendarAutomatizaciones(texto) {
+    try {
+      return await asistente.recomendarAutomatizaciones(texto);
+    } catch (e) {
+      console.error(e);
+      return { ok: false, error: ERROR_RED };
+    }
+  },
+  pedirAutomatizacion: (texto, origen) => yRecargar(() => asistente.pedirAutomatizacion(texto, origen)),
   pedirDevolucion: (datos) => yRecargar(() => devoluciones.pedirDevolucion(datos)),
   aprobarDevolucion: (id) => yRecargar(() => devoluciones.aprobarDevolucion(id)),
   rechazarDevolucion: (id) => yRecargar(() => devoluciones.rechazarDevolucion(id)),

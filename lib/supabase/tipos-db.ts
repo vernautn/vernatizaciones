@@ -424,6 +424,53 @@ export type Database = {
           },
         ];
       };
+      pedidos_automatizacion: {
+        Row: {
+          actualizado_el: string;
+          automatizacion: string | null;
+          creado_el: string;
+          empresa_id: string;
+          estado: string;
+          id: string;
+          origen: string;
+          respuesta: string | null;
+          texto: string;
+          usuario_id: string | null;
+        };
+        Insert: {
+          actualizado_el?: string;
+          automatizacion?: string | null;
+          creado_el?: string;
+          empresa_id: string;
+          estado?: string;
+          id?: string;
+          origen?: string;
+          respuesta?: string | null;
+          texto: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          actualizado_el?: string;
+          automatizacion?: string | null;
+          creado_el?: string;
+          empresa_id?: string;
+          estado?: string;
+          id?: string;
+          origen?: string;
+          respuesta?: string | null;
+          texto?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_automatizacion_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mantenimiento: {
         Row: { actualizado_el: string; clave: string; valor: string };
         Insert: { actualizado_el?: string; clave: string; valor: string };

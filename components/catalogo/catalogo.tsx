@@ -20,7 +20,9 @@ import {
 } from "@/lib/catalogo";
 import { acciones, activaDe, cuentasFaltantes, useEstado, type SlugProximamente } from "@/lib/datos";
 import { cn } from "@/lib/cn";
+import { Asistente } from "./asistente";
 import { PanelProbar } from "./panel-probar";
+import { PedidosAutomatizaciones } from "./pedidos";
 import { TarjetaAutomatizacion, TarjetaProximamente } from "./tarjeta-automatizacion";
 
 export function Catalogo() {
@@ -80,6 +82,8 @@ export function Catalogo() {
       <Suspense fallback={null}>
         <MensajeBienvenida />
       </Suspense>
+
+      <Asistente onElegir={irAActivar} />
 
       <div className="space-y-4">
         <div className="relative max-w-xl">
@@ -185,6 +189,8 @@ export function Catalogo() {
           </div>
         </Seccion>
       )}
+
+      <PedidosAutomatizaciones />
 
       <PanelProbar
         key={apertura}

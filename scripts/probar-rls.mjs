@@ -41,7 +41,7 @@ const anonimo = createClient(URL, CLAVE, opciones);
 
 chequear("A y B tienen empresas distintas", a.empresaId !== b.empresaId);
 
-for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas", "devoluciones", "indicadores"]) {
+for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuciones", "conexiones", "avisos", "actividad", "eventos_pendientes", "copias_planillas", "devoluciones", "indicadores", "pedidos_automatizacion"]) {
   const columna = tabla === "empresas" ? "id" : tabla === "perfiles" ? "empresa_id" : "empresa_id";
   const { data, error } = await b.cliente.from(tabla).select("*");
   const ajenas = (data ?? []).filter((fila) => fila[columna] !== b.empresaId);
@@ -50,6 +50,13 @@ for (const tabla of ["empresas", "perfiles", "automatizaciones_activas", "ejecuc
   const { data: delAnonimo } = await anonimo.from(tabla).select("*");
   chequear(`Sin sesión no se lee nada de ${tabla}`, (delAnonimo ?? []).length === 0);
 }
+
+const { data: pedidosVistosPorA } = await a.cliente.from("pedidos_automatizacion").select("empresa_id");
+chequear("A no ve los pedidos de automatizaciones de B", (pedidosVistosPorA ?? []).every((p) => p.empresa_id === a.empresaId));
+const { error: errorPedido } = await b.cliente
+  .from("pedidos_automatizacion")
+  .insert({ empresa_id: b.empresaId, texto: "Pedido salteando al servidor" });
+chequear("B no puede crear pedidos salteando al servidor (límites)", Boolean(errorPedido));
 
 const { data: empresaDeA } = await b.cliente.from("empresas").select("*").eq("id", a.empresaId);
 chequear("B no puede leer la empresa de A aunque pida su id", (empresaDeA ?? []).length === 0);
