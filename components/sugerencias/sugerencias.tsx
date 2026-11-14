@@ -7,7 +7,7 @@ import { Boton } from "@/components/ui/boton";
 import { AreaTexto } from "@/components/ui/campo";
 import { Insignia } from "@/components/ui/insignia";
 import { useNotificar } from "@/components/ui/notificaciones";
-import { Seccion, Tarjeta } from "@/components/ui/tarjeta";
+import { EncabezadoPagina, Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { acciones, useEstado, type PedidoAutomatizacion } from "@/lib/datos";
 import { fechaLarga } from "@/lib/formato";
@@ -44,11 +44,11 @@ export function PedidosAutomatizaciones() {
 
   const pedidos = estado.pedidosAutomatizacion;
   return (
-    <Seccion
-      id="pedidos"
-      titulo="¿Qué automatización te gustaría que agreguemos?"
-      descripcion="Contanos qué tarea te gustaría dejar de hacer a mano. Leemos todos los pedidos y con ellos elegimos las próximas automatizaciones."
-    >
+    <div className="space-y-8">
+      <EncabezadoPagina
+        titulo="¿Qué automatización te gustaría que agreguemos?"
+        descripcion="Contanos qué tarea te gustaría dejar de hacer a mano. Leemos todos los pedidos y con ellos elegimos las próximas automatizaciones."
+      />
       <Tarjeta>
         <form onSubmit={enviar} className="space-y-3">
           <label htmlFor={idTexto} className="block text-sm font-semibold">
@@ -65,7 +65,7 @@ export function PedidosAutomatizaciones() {
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p id={`${idTexto}-ayuda`} className="text-sm text-texto-2">
-              Solo lo ve tu empresa y el equipo de vernatizaciones.
+              Solo lo ven tu empresa y el equipo de vernatizaciones. Si querés ver si ya existe, probá antes el asistente de <Link href="/automatizaciones" className="font-semibold text-marca underline-offset-4 hover:underline">Automatizaciones</Link>.
             </p>
             <Boton type="submit" cargando={enviando} disabled={texto.trim().length < 10} icono={<Send aria-hidden className="size-4" />}>
               {enviando ? "Mandando…" : "Mandar pedido"}
@@ -76,7 +76,7 @@ export function PedidosAutomatizaciones() {
 
       {pedidos.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-base font-semibold">Tus pedidos</h3>
+          <h2 className="text-xl font-semibold">Lo que nos pediste</h2>
           <ul className="space-y-3">
             {pedidos.map((p) => {
               const e = ESTADOS[p.estado] ?? ESTADOS.recibido;
@@ -108,6 +108,6 @@ export function PedidosAutomatizaciones() {
           </ul>
         </div>
       )}
-    </Seccion>
+    </div>
   );
 }

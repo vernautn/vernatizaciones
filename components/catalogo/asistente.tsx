@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Send, Sparkles } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { AreaTexto } from "@/components/ui/campo";
@@ -51,7 +52,7 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
     setPidiendo(false);
     if (r.ok) {
       setPedido(true);
-      notificar("Listo, recibimos tu pedido. Lo ves más abajo, en «Tus pedidos».");
+      notificar("Listo, recibimos tu pedido. Lo ves en «Pedí una automatización».");
     } else notificar(r.error, "error");
   }
 
@@ -78,6 +79,11 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id={`${idTexto}-ayuda`} className="text-sm text-texto-2">
             Te proponemos las automatizaciones que te sirven. La IA se puede equivocar: revisá lo que hace cada una.
+            ¿Querés algo que no está?{" "}
+            <Link href="/sugerencias" className="font-semibold text-marca underline-offset-4 hover:underline">
+              Pedinos una automatización
+            </Link>
+            .
           </p>
           <Boton type="submit" cargando={buscando} disabled={texto.trim().length < 10} icono={<Sparkles aria-hidden className="size-4" />}>
             {buscando ? "Buscando…" : "Buscar con IA"}
@@ -135,9 +141,17 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
                 )
               }
             >
-              {pedido
-                ? "Recibimos tu pedido: lo vas a ver abajo, en «Tus pedidos», con lo que te contestemos."
-                : `${rec.r.falta ? `${rec.r.falta.replace(/\.$/, "")}. ` : ""}Si nos lo pedís, lo tenemos en cuenta para las próximas automatizaciones.`}
+              {pedido ? (
+                <>
+                  Recibimos tu pedido. Lo ves, con lo que te contestemos, en{" "}
+                  <Link href="/sugerencias" className="font-semibold text-marca underline-offset-4 hover:underline">
+                    Pedí una automatización
+                  </Link>
+                  .
+                </>
+              ) : (
+                `${rec.r.falta ? `${rec.r.falta.replace(/\.$/, "")}. ` : ""}Si nos lo pedís, lo tenemos en cuenta para las próximas automatizaciones.`
+              )}
             </Mensaje>
           )}
         </div>
