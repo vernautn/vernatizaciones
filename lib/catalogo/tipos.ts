@@ -31,6 +31,7 @@ export type Herramienta =
   | "whatsapp"
   | "instagram"
   | "messenger"
+  | "facebook"
   | "mercadopago"
   | "mercadolibre";
 
@@ -85,7 +86,8 @@ export type NombreIcono =
   | "indicadores"
   | "dolar"
   | "pregunta"
-  | "ventas-ml";
+  | "ventas-ml"
+  | "publicar";
 
 export type TipoCampo =
   | "texto"

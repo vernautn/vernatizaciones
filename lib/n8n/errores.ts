@@ -303,6 +303,14 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
     "Leer las planillas": "No pudimos abrir tu planilla de ventas. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Las ventas se cargan en la próxima vuelta.",
     "Cargar en la planilla": "No pudimos cargar las ventas de Mercado Libre en tu planilla. Revisá que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 15 minutos (no se pierde ninguna).",
   },
+  "publicar-instagram": {
+    "Leer las planillas": "No pudimos abrir tu planilla de publicaciones. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 15 minutos.",
+    "Avisarte": `No pudimos mandarte el aviso de tus publicaciones en Instagram. ${VOLVER_A_CONECTAR}`,
+  },
+  "publicar-facebook": {
+    "Leer las planillas": "No pudimos abrir tu planilla de publicaciones. Revisá que el link esté bien y que la cuenta de Google conectada pueda editarla. Lo volvemos a intentar en 15 minutos.",
+    "Avisarte": `No pudimos mandarte el aviso de tus publicaciones en Facebook. ${VOLVER_A_CONECTAR}`,
+  },
   "aviso-problemas": {
     "Avisarte": `Encontramos cosas para revisar en tus automatizaciones, pero no pudimos mandarte el aviso. ${VOLVER_A_CONECTAR}`,
   },

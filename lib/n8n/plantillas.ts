@@ -56,6 +56,8 @@ import tareasEquipo from "@/n8n/templates/tareas-equipo.json";
 import equipo from "@/n8n/templates/equipo.json";
 import indicadores from "@/n8n/templates/indicadores.json";
 import preciosDolar from "@/n8n/templates/precios-dolar.json";
+import publicarFacebook from "@/n8n/templates/publicar-facebook.json";
+import publicarInstagram from "@/n8n/templates/publicar-instagram.json";
 import preguntasMercadoLibre from "@/n8n/templates/preguntas-mercadolibre.json";
 import ventasMercadoLibre from "@/n8n/templates/ventas-mercadolibre.json";
 import type { WorkflowN8n } from "./cliente";
@@ -125,6 +127,8 @@ const plantillas: Record<string, WorkflowN8n> = {
   "equipo.json": equipo,
   "indicadores.json": indicadores,
   "precios-dolar.json": preciosDolar,
+  "publicar-instagram.json": publicarInstagram,
+  "publicar-facebook.json": publicarFacebook,
   "preguntas-mercadolibre.json": preguntasMercadoLibre,
   "ventas-mercadolibre.json": ventasMercadoLibre,
 };

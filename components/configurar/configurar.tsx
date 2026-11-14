@@ -79,7 +79,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
           ? !estado.whatsapp.conectada
           : h === "instagram"
             ? !estado.instagram.conectada
-            : h === "messenger"
+            : h === "messenger" || h === "facebook"
               ? !estado.messenger.conectada
               : faltaGoogle && ["gmail", "sheets", "drive"].includes(h),
     )

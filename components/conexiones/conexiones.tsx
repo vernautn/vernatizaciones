@@ -469,8 +469,9 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>
-            Recibir los mensajes directos que te mandan y responderlos con la información de tu negocio.
-            Solo respondemos a quien te escribe: nunca publicamos ni mandamos mensajes por nuestra cuenta.
+            Recibir los mensajes directos que te mandan y responderlos con la información de tu negocio. Solo
+            respondemos a quien te escribe. Y, si activás «Publicaciones programadas en Instagram», publicar las que
+            aprobaste en tu planilla, el día y la hora que dice: nada más.
           </span>
         </p>
       </div>

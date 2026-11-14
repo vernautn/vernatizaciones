@@ -1,0 +1,822 @@
+{
+  "name": "Publicaciones programadas en Facebook",
+  "nodes": [
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000001",
+      "name": "Cada 15 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000002",
+      "name": "Ejecutar ahora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "%%motor.webhookRuta%%",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "%%automatizacion.id%%"
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000003",
+      "name": "Datos de la configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000001",
+              "name": "red",
+              "value": "facebook",
+              "type": "string"
+            },
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000002",
+              "name": "planilla",
+              "value": "%%config.planillaPublicaciones.id%%",
+              "type": "string"
+            },
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000003",
+              "name": "gid",
+              "value": "%%config.planillaPublicaciones.gid%%",
+              "type": "string"
+            },
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000004",
+              "name": "hora",
+              "value": "%%config.hora%%",
+              "type": "string"
+            },
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000005",
+              "name": "emailAviso",
+              "value": "%%config.emailAviso%%",
+              "type": "string"
+            },
+            {
+              "id": "6c1f8a4e-9d3b-4b2c-a5f9-000000000006",
+              "name": "empresa",
+              "value": "%%empresa.nombre%%",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000004",
+      "name": "Planilla a leer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// La planilla de precios, para «Leer las planillas» (una sola).\nconst config = $('Datos de la configuración').first().json;\nreturn [{ json: { id: config.planilla } }];"
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000005",
+      "name": "Leer las planillas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "includeGridData",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "sheets(properties(sheetId,title),data(rowData(values(formattedValue,effectiveValue))))"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000006",
+      "name": "Qué publicar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Ayudas para planillas leídas enteras (n8n/fuentes/ayudas/grilla.js; va después de «planillas») ---\n// Con «Leer las planillas» (comun.mjs) llega cada planilla con todas sus pestañas.\n\n/** Las filas de una pestaña como listas de valores: el número (fechas como número de serie) o el texto. */\nfunction filasDeGrilla(hoja) {\n  return (hoja?.data?.[0]?.rowData ?? []).map((fila) =>\n    (fila.values ?? []).map((v) => {\n      const n = v.effectiveValue?.numberValue;\n      return typeof n === 'number' ? n : String(v.formattedValue ?? '').trim();\n    }),\n  );\n}\n\n/** La pestaña de una planilla leída: la del link (#gid=…), la primera cuyo nombre coincide con un patrón, o la primera. */\nfunction hojaDeGrilla(planilla, gid, patrones) {\n  const hojas = planilla?.sheets ?? [];\n  const propiedades = hojas.map((h) => h.properties ?? {});\n  const elegida = elegirHoja(propiedades, gid, patrones);\n  return elegida ? hojas[propiedades.indexOf(elegida)] : null;\n}\n// --- Fin de las ayudas de grilla ---\n// --- Escribir celda por celda en una planilla (n8n/fuentes/ayudas/celdas.js; va después de «planillas») ---\n/** La letra de una columna (0 → A, 26 → AA). */\nfunction letra(i) {\n  let s = '';\n  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;\n  return s;\n}\n/** Una celda para values:batchUpdate. `hoja` ya va entre comillas (rangoHoja). */\nconst celda = (hoja, fila, columna, valor) => ({ range: `${hoja}!${letra(columna)}${fila}`, values: [[valor]] });\n/** Lo que escribe alguien de afuera (un cliente, la IA, Mercado Pago) nunca queda como fórmula. */\nconst seguro = (t) => (/^[=+\\-@]/.test(String(t ?? '')) ? `'${t}` : String(t ?? ''));\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : (xs[0] ?? ''));\n/** Una huella corta de un texto (FNV-1a): para notar si algo cambió (no es seguridad). */\nfunction huellaTexto(t) {\n  let h = 0x811c9dc5;\n  for (let i = 0; i < t.length; i++) {\n    h ^= t.charCodeAt(i);\n    h = Math.imul(h, 0x01000193) >>> 0;\n  }\n  return h.toString(16).padStart(8, '0');\n}\n\n/**\n * Las columnas de una planilla en la que se escribe: { col, nuevas }. Si falta\n * una obligatoria ([clave, '«Título»']), un error «vz:» que las nombra. Las\n * agregables que faltan ([clave, 'Título']) se ubican al final y van en\n * `nuevas` ({ columna, titulo }), para escribir su título junto con lo\n * primero que se anote.\n */\nfunction ubicarColumnas(encabezados, alias, { obligatorias = [], agregables = [], planilla }) {\n  const col = columnas(encabezados, alias);\n  const faltan = obligatorias.filter(([k]) => col[k] === undefined);\n  if (faltan.length) {\n    throw new Error(\n      `vz: A la planilla de ${planilla} le falta ${enumerar(faltan.map(([, t]) => t))}. Usá la planilla modelo o agregá esas columnas.`,\n    );\n  }\n  let siguiente = encabezados.length;\n  const nuevas = [];\n  for (const [k, titulo] of agregables) {\n    if (col[k] === undefined) {\n      col[k] = siguiente++;\n      nuevas.push({ columna: col[k], titulo });\n    }\n  }\n  return { col, nuevas };\n}\n// --- Fin de las celdas ---\n// Qué publicar ahora en esta red (Instagram o Facebook, según «Datos de la\n// configuración») desde la planilla de publicaciones (la misma de «Contenido\n// para redes con IA»):\n// - publicar: las «Aprobada» de esta red (columna «Red»: Instagram, Facebook,\n//   las dos o vacía) cuya fecha y hora ya llegaron (hasta 2 días atrás: las\n//   más viejas no salen solas), sin «Publicada en …» todavía. Hasta 3 por\n//   vuelta. Sin «Hora», a la hora de la configuración.\n// - revisar: las que salen en las próximas 24 horas con link de imagen, para\n//   avisar con tiempo si el link no abre una imagen.\n// Los links de Drive compartidos se pasan a link de descarga directa.\nconst RED = { instagram: 'Instagram', facebook: 'Facebook' };\nconst APROBADA = ['aprobada', 'aprobado', 'programada', 'lista', 'para publicar'];\nconst MAX_POR_VUELTA = 3;\nconst config = $('Datos de la configuración').first().json;\nconst red = config.red === 'facebook' ? 'facebook' : 'instagram';\nconst nombreRed = RED[red];\n\nconst hoja = hojaDeGrilla($input.first().json, config.gid, [/publica/, /redes/, /contenido/]);\nif (!hoja) throw new Error('vz: La planilla de publicaciones no tiene ninguna pestaña.');\nconst filas = filasDeGrilla(hoja);\nconst { col, nuevas } = ubicarColumnas(\n  filas[0] ?? [],\n  {\n    fecha: ['fecha', 'dia', 'cuando'],\n    hora: ['hora', 'horario'],\n    red: ['red', 'redes', 'donde'],\n    texto: ['texto', 'publicacion', 'copy', 'mensaje'],\n    hashtags: ['hashtags', 'etiquetas'],\n    link: ['link de la imagen', 'link imagen', 'url de la imagen', 'imagen (link)'],\n    estado: ['estado'],\n    publicada: [`publicada en ${red}`],\n  },\n  {\n    planilla: 'publicaciones',\n    obligatorias: [['fecha', '«Fecha»'], ['texto', '«Texto»'], ['estado', '«Estado»']],\n    agregables: [['publicada', `Publicada en ${nombreRed}`]],\n  },\n);\n\n/** «10:30», «10.30», «10 h» o la fracción del día de Sheets → minutos desde las 0. null si no se entiende. */\nfunction minutos(v) {\n  if (typeof v === 'number' && v >= 0 && v < 1) return Math.round(v * 1440);\n  const m = texto(v).match(/^(\\d{1,2})(?:[:.](\\d{2}))?\\s*(h|hs)?$/i);\n  if (!m || Number(m[1]) > 23) return null;\n  return Number(m[1]) * 60 + Number(m[2] ?? 0);\n}\n/** El momento (ms) de una fecha y hora de Argentina (UTC−3). */\nconst momento = (fecha, min) => Date.parse(`${fecha}T00:00:00-03:00`) + min * 60000;\n\n/** Link de descarga directa para los de Drive; los demás, tal cual. '' si no parece un link. */\nfunction linkDirecto(link) {\n  const t = texto(link);\n  if (!/^https?:\\/\\//i.test(t)) return '';\n  const id = t.match(/drive\\.google\\.com\\/(?:file\\/d\\/|open\\?id=|uc\\?(?:[^#]*&)?id=)([\\w-]{20,})/)?.[1];\n  return id ? `https://drive.google.com/uc?export=download&id=${id}` : t;\n}\n\nfunction deEstaRed(valor) {\n  const t = normalizar(valor);\n  if (!t) return true;\n  if (/(ambas|las dos|todas)/.test(t)) return true;\n  return t.includes(red === 'instagram' ? 'instagram' : 'facebook');\n}\n\nconst ahora = Date.now();\nconst horaPorDefecto = minutos(config.hora) ?? 600;\nconst candidatas = [];\nfor (let i = 1; i < filas.length; i++) {\n  const f = filas[i];\n  if (!APROBADA.includes(normalizar(f[col.estado]))) continue;\n  if (col.publicada !== undefined && texto(f[col.publicada])) continue;\n  if (col.red !== undefined && !deEstaRed(f[col.red])) continue;\n  const fecha = fechaISO(f[col.fecha]);\n  const textoPub = String(f[col.texto] ?? '').trim();\n  if (!fecha || !textoPub) continue;\n  const min = col.hora !== undefined ? minutos(f[col.hora]) ?? horaPorDefecto : horaPorDefecto;\n  const cuando = momento(fecha, min);\n  const hashtags = col.hashtags !== undefined ? texto(f[col.hashtags]) : '';\n  const link = col.link !== undefined ? texto(f[col.link]) : '';\n  candidatas.push({\n    fila: i + 1,\n    fecha,\n    hora: `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`,\n    cuando,\n    texto: [textoPub, hashtags].filter(Boolean).join('\\n\\n').slice(0, red === 'instagram' ? 2200 : 60000),\n    resumen: textoPub.replace(/\\s+/g, ' ').slice(0, 60),\n    link,\n    imagen: linkDirecto(link),\n    linkRaro: Boolean(link) && !linkDirecto(link),\n  });\n}\n\nconst publicar = candidatas\n  .filter((c) => c.cuando <= ahora && c.cuando >= ahora - 2 * 86400000)\n  .sort((a, b) => a.cuando - b.cuando)\n  .slice(0, MAX_POR_VUELTA)\n  .map((c) => ({ ...c, clave: clave('pub', red, c.fecha, huellaTexto(c.texto + c.imagen)) }));\nconst revisar = candidatas\n  .filter((c) => c.cuando > ahora && c.cuando <= ahora + 86400000 && c.imagen)\n  .slice(0, 10)\n  .map((c) => ({ ...c, clave: clave('img', red, huellaTexto(c.imagen)) }));\n\nreturn [\n  {\n    json: {\n      red,\n      nombreRed,\n      hoja: rangoHoja(hoja.properties.title),\n      columnaPublicada: col.publicada,\n      tituloNuevo: nuevas.length ? nuevas[0].titulo : '',\n      publicar,\n      revisar,\n      claves: [...publicar, ...revisar].map((c) => c.clave).join(','),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000007",
+      "name": "¿Hay algo para hacer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8d3f1c6-2e9b-4d4a-e7b1-000000000007",
+              "leftValue": "={{ $json.claves !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000008",
+      "name": "Filtrar los ya hechos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.nuevosUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $json.claves }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000009",
+      "name": "Imágenes a revisar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// Las imágenes de las publicaciones de las próximas 24 horas que todavía no se\n// revisaron (o cuyo link cambió): una por item. Si no hay, esta rama termina.\nconst nuevas = new Set(($('Filtrar los ya hechos').first().json.nuevas ?? []).map(String));\nreturn $('Qué publicar')\n  .first()\n  .json.revisar.filter((c) => nuevas.has(c.clave))\n  .map((json) => ({ json }));"
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000010",
+      "name": "Revisar la imagen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -200
+      ],
+      "parameters": {
+        "method": "HEAD",
+        "url": "={{ $json.imagen }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000012",
+      "name": "Para publicar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Lo que sale ahora: una publicación por item. En Instagram no se puede\n// publicar sin imagen (esas no van: las cuenta «Resultado»). Si no hay nada,\n// un solo item «nada» para que la vuelta siga hasta «Resultado».\nconst nuevas = new Set(($('Filtrar los ya hechos').first().json.nuevas ?? []).map(String));\nconst plan = $('Qué publicar').first().json;\nconst salen = plan.publicar.filter((c) => nuevas.has(c.clave) && (plan.red !== 'instagram' || c.imagen));\nreturn salen.length ? salen.map((json) => ({ json })) : [{ json: { nada: true } }];"
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000013",
+      "name": "¿Hay para publicar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8d3f1c6-2e9b-4d4a-e7b1-000000000013",
+              "leftValue": "={{ !$json.nada }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000011",
+      "name": "Publicar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v26.0/me/' + ($json.imagen ? 'photos' : 'feed') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.imagen ? { url: $json.imagen, caption: $json.texto } : { message: $json.texto }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "%%messenger.credencial%%",
+          "name": "Facebook"
+        }
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000014",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// --- Ayudas para leer planillas (n8n/fuentes/ayudas/planillas.js) ---\nconst ZONA = 'America/Argentina/Buenos_Aires';\nconst normalizar = (t) =>\n  String(t ?? '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\nconst texto = (v) => String(v ?? '').trim();\nconst mailValido = (m) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(texto(m));\nconst plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;\n\n/** Un número de una celda: el número de Sheets, o un texto como «$ 12.300,50» o «1234.5». null si no hay. */\nfunction numero(v) {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let t = texto(v).replace(/[^\\d.,-]/g, '');\n  if (!t) return null;\n  const coma = t.lastIndexOf(',');\n  const punto = t.lastIndexOf('.');\n  if (coma > punto) t = t.replace(/\\./g, '').replace(',', '.');\n  else if (coma >= 0) t = t.replace(/,/g, '');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(t)) t = t.replace(/\\./g, '');\n  const n = Number(t);\n  return Number.isFinite(n) ? n : null;\n}\n\n/** «$ 12.300» o «$ 12.300,50». */\nconst pesos = (n) =>\n  '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });\n\n/** AAAA-MM-DD de hoy en Argentina (o de dentro de n días). */\nconst hoyISO = (dias = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(Date.now() + dias * 86400000));\nconst sumarDias = (iso, n) => {\n  const d = new Date(`${iso}T12:00:00Z`);\n  d.setUTCDate(d.getUTCDate() + n);\n  return d.toISOString().slice(0, 10);\n};\nconst diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000);\nconst fechaTexto = (iso) => iso.split('-').reverse().join('/');\n\n/**\n * La fecha de una celda como AAAA-MM-DD: el número de serie de Sheets (días\n * desde el 30/12/1899, con la hora como fracción) o un texto (AAAA-MM-DD, con\n * o sin hora, o DD/MM/AAAA). '' si no se entiende.\n */\nfunction fechaISO(v) {\n  if (typeof v === 'number' && v > 20000 && v < 80000) {\n    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);\n  }\n  const t = texto(v);\n  let m = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = t.match(/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})/);\n  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\n\n/** Las columnas de una planilla según sus títulos (sin mayúsculas ni tildes): { clave: índice }. */\nfunction columnas(encabezados, alias) {\n  const titulos = (encabezados ?? []).map(normalizar);\n  const indices = {};\n  for (const [clave, nombres] of Object.entries(alias)) {\n    const i = titulos.findIndex((t) => nombres.includes(t));\n    if (i >= 0) indices[clave] = i;\n  }\n  return indices;\n}\n\n/** La pestaña a usar: la del link (#gid=…), la primera cuyo nombre coincide con un patrón (en orden) o la primera. */\nfunction elegirHoja(hojas, gid, patrones) {\n  const porGid = gid ? hojas.find((h) => String(h.sheetId) === String(gid)) : null;\n  if (porGid) return porGid;\n  for (const patron of patrones) {\n    const hoja = hojas.find((h) => patron.test(normalizar(h.title)));\n    if (hoja) return hoja;\n  }\n  return hojas[0] ?? null;\n}\n\n/** El nombre de una pestaña para la notación A1 (entre comillas simples, y las de adentro duplicadas). */\nconst rangoHoja = (titulo) => `'${String(titulo).replace(/'/g, \"''\")}'`;\n\n/** Una clave para /api/n8n/nuevos y el Historial: solo letras, números, - y _. */\nconst clave = (...partes) =>\n  partes\n    .map((p) => normalizar(p).replace(/[^a-z0-9]+/g, '_'))\n    .join('-')\n    .slice(0, 100);\n// --- Fin de las ayudas ---\n// --- Escribir celda por celda en una planilla (n8n/fuentes/ayudas/celdas.js; va después de «planillas») ---\n/** La letra de una columna (0 → A, 26 → AA). */\nfunction letra(i) {\n  let s = '';\n  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;\n  return s;\n}\n/** Una celda para values:batchUpdate. `hoja` ya va entre comillas (rangoHoja). */\nconst celda = (hoja, fila, columna, valor) => ({ range: `${hoja}!${letra(columna)}${fila}`, values: [[valor]] });\n/** Lo que escribe alguien de afuera (un cliente, la IA, Mercado Pago) nunca queda como fórmula. */\nconst seguro = (t) => (/^[=+\\-@]/.test(String(t ?? '')) ? `'${t}` : String(t ?? ''));\nconst enumerar = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : (xs[0] ?? ''));\n/** Una huella corta de un texto (FNV-1a): para notar si algo cambió (no es seguridad). */\nfunction huellaTexto(t) {\n  let h = 0x811c9dc5;\n  for (let i = 0; i < t.length; i++) {\n    h ^= t.charCodeAt(i);\n    h = Math.imul(h, 0x01000193) >>> 0;\n  }\n  return h.toString(16).padStart(8, '0');\n}\n\n/**\n * Las columnas de una planilla en la que se escribe: { col, nuevas }. Si falta\n * una obligatoria ([clave, '«Título»']), un error «vz:» que las nombra. Las\n * agregables que faltan ([clave, 'Título']) se ubican al final y van en\n * `nuevas` ({ columna, titulo }), para escribir su título junto con lo\n * primero que se anote.\n */\nfunction ubicarColumnas(encabezados, alias, { obligatorias = [], agregables = [], planilla }) {\n  const col = columnas(encabezados, alias);\n  const faltan = obligatorias.filter(([k]) => col[k] === undefined);\n  if (faltan.length) {\n    throw new Error(\n      `vz: A la planilla de ${planilla} le falta ${enumerar(faltan.map(([, t]) => t))}. Usá la planilla modelo o agregá esas columnas.`,\n    );\n  }\n  let siguiente = encabezados.length;\n  const nuevas = [];\n  for (const [k, titulo] of agregables) {\n    if (col[k] === undefined) {\n      col[k] = siguiente++;\n      nuevas.push({ columna: col[k], titulo });\n    }\n  }\n  return { col, nuevas };\n}\n// --- Fin de las celdas ---\n// Cómo salió la vuelta: qué se publicó (se anota «Publicada en …» en la\n// planilla), qué falló, qué imágenes no abren y lo que va al Historial y al\n// mail. Los items de «Publicar» y de «Revisar la imagen» se emparejan por\n// orden con los que entraron. Todo lo procesado se marca (una sola vez):\n// para reintentar una que falló, se cambia su texto o su imagen.\nconst plan = $('Qué publicar').first().json;\nconst nuevas = new Set(($('Filtrar los ya hechos').first().json.nuevas ?? []).map(String));\nconst red = plan.nombreRed;\n/** La salida de un paso, o [] si no corrió. Los pasos que no existen en esta red (en Facebook no hay\n * «Crear la publicación») hacen fallar a n8n con solo nombrarlos: por eso el try. */\nconst salidaDe = (paso) => {\n  try {\n    return $(paso).isExecuted ? $(paso).all().map((i) => i.json) : [];\n  } catch {\n    return [];\n  }\n};\n\nconst salieron = $('Para publicar').all().map((i) => i.json).filter((p) => !p.nada);\nconst creadas = salidaDe('Crear la publicación');\nconst publicadas = salidaDe('Publicar');\nconst sinImagen = plan.publicar.filter((c) => nuevas.has(c.clave) && plan.red === 'instagram' && !c.imagen);\n\nconst mensajeDe = (r) => {\n  const e = r?.error;\n  if (!e) return '';\n  const meta = e.description || e.message || '';\n  if (/OAuthException|access token|\"code\":190/i.test(meta)) return `la conexión con ${red} dejó de andar: volvé a conectarla en Conexiones`;\n  if (/permission|permiso|\\(#10\\)|\\(#200\\)/i.test(meta)) return `falta el permiso de publicar: volvé a conectar ${red} en Conexiones y aceptá todos los permisos`;\n  if (/image|imagen|media|url/i.test(meta)) return `${red} no pudo abrir la imagen (revisá que el link sea público y de una foto JPG o PNG)`;\n  return `${red} respondió con un error`;\n};\n\nconst ok = [];\nconst fallidas = [];\nsalieron.forEach((p, i) => {\n  const r = publicadas[i];\n  const error = mensajeDe(creadas[i]) || mensajeDe(r) || (r && (r.id || r.post_id) ? '' : `${red} no confirmó la publicación`);\n  if (error) fallidas.push({ ...p, error });\n  else ok.push(p);\n});\nfor (const p of sinImagen) fallidas.push({ ...p, error: p.linkRaro ? 'el link de la imagen no es un link (tiene que empezar con https://)' : 'Instagram no permite publicar sin imagen: poné el link en «Link de la imagen»' });\n\nconst revisadas = salidaDe('Imágenes a revisar');\nconst respuestas = salidaDe('Revisar la imagen');\nconst imagenesMal = revisadas.filter((c, i) => {\n  const r = respuestas[i] ?? {};\n  const tipo = String(r.headers?.['content-type'] ?? '');\n  return r.error || Number(r.statusCode) >= 400 || !tipo.startsWith('image/');\n});\n\nconst ahora = new Intl.DateTimeFormat('en-CA', {\n  timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n})\n  .formatToParts(new Date())\n  .reduce((o, x) => ({ ...o, [x.type]: x.value }), {});\nconst sello = `${ahora.year}-${ahora.month}-${ahora.day} ${ahora.hour}:${ahora.minute}`;\nconst data = ok.map((p) => celda(plan.hoja, p.fila, plan.columnaPublicada, sello));\nif (data.length && plan.tituloNuevo) data.unshift(celda(plan.hoja, 1, plan.columnaPublicada, plan.tituloNuevo));\n\nconst cuando = (p) => `${p.fecha.split('-').reverse().join('/')} ${p.hora}`;\nconst partes = [];\nif (ok.length) partes.push(`Publicamos en ${red} ${ok.length === 1 ? `«${ok[0].resumen}»` : `${ok.length} publicaciones`}`);\nif (fallidas.length) partes.push(`${plural(fallidas.length, 'publicación no salió', 'publicaciones no salieron')}: te avisamos por mail`);\nif (imagenesMal.length) partes.push(`${plural(imagenesMal.length, 'imagen de las próximas publicaciones no abre', 'imágenes de las próximas publicaciones no abren')}: te avisamos por mail`);\n\nconst cuerpoMail = [\n  'Hola,',\n  '',\n  ...(fallidas.length\n    ? [`Estas publicaciones no salieron en ${red}:`, ...fallidas.map((p) => `• ${cuando(p)} · «${p.resumen}»: ${p.error}.`), '', 'Publicalas a mano, o corregí lo que dice y cambiá algo del texto o de la imagen para que la volvamos a intentar.', '']\n    : []),\n  ...(imagenesMal.length\n    ? [`Las imágenes de estas publicaciones no se pueden abrir y ${red} no las va a poder publicar:`, ...imagenesMal.map((p) => `• ${cuando(p)} · «${p.resumen}»: ${p.link}`), '', 'Fijate que el link sea de una foto y esté compartido como «Cualquier persona con el vínculo» (en Drive: Compartir → Acceso general).', '']\n    : []),\n  ...(ok.length ? [`Además publicamos ${ok.length === 1 ? 'una' : ok.length} sin problemas: quedó anotado en la planilla.`, ''] : []),\n  'vernatizaciones',\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      escribir: data.length ? { valueInputOption: 'USER_ENTERED', data } : null,\n      avisar: fallidas.length + imagenesMal.length > 0,\n      hayNovedades: partes.length > 0,\n      asunto: fallidas.length ? `${plural(fallidas.length, 'publicación no salió', 'publicaciones no salieron')} en ${red}` : `Revisá las imágenes de tus próximas publicaciones en ${red}`,\n      texto: cuerpoMail,\n      resultado: fallidas.length ? 'error' : 'ok',\n      detalle: `${partes.join('. ')}.`,\n      claves: [...ok, ...fallidas, ...imagenesMal].map((p) => p.clave).join(','),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000015",
+      "name": "¿Anotar en la planilla?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8d3f1c6-2e9b-4d4a-e7b1-000000000015",
+              "leftValue": "={{ Boolean($json.escribir) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000016",
+      "name": "Anotar en la planilla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Datos de la configuración').first().json.planilla + '/values:batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Resultado').first().json.escribir) }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "%%google.credencialSheets%%",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000017",
+      "name": "¿Te avisamos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8d3f1c6-2e9b-4d4a-e7b1-000000000017",
+              "leftValue": "={{ $('Resultado').first().json.avisar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000018",
+      "name": "Avisarte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3600,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Datos de la configuración').first().json.emailAviso }}",
+        "subject": "={{ $('Resultado').first().json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $('Resultado').first().json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "%%google.credencialGmail%%",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000019",
+      "name": "¿Pasó algo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8d3f1c6-2e9b-4d4a-e7b1-000000000019",
+              "leftValue": "={{ $('Resultado').first().json.hayNovedades }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b9e2a63-7c1d-4e5f-b3a7-000000000020",
+      "name": "Registrar en el historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "%%motor.callbackUrl%%",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vz-secreto",
+              "value": "%%motor.callbackSecreto%%"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "automatizacion_id",
+              "value": "%%automatizacion.id%%"
+            },
+            {
+              "name": "resultado",
+              "value": "={{ $('Resultado').first().json.resultado }}"
+            },
+            {
+              "name": "detalle",
+              "value": "={{ $('Resultado').first().json.detalle }}"
+            },
+            {
+              "name": "n8n_ejecucion_id",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "name": "claves",
+              "value": "={{ $('Resultado').first().json.claves }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Cada 15 minutos": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar ahora": {
+      "main": [
+        [
+          {
+            "node": "Datos de la configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de la configuración": {
+      "main": [
+        [
+          {
+            "node": "Planilla a leer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planilla a leer": {
+      "main": [
+        [
+          {
+            "node": "Leer las planillas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer las planillas": {
+      "main": [
+        [
+          {
+            "node": "Qué publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué publicar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay algo para hacer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay algo para hacer?": {
+      "main": [
+        [
+          {
+            "node": "Filtrar los ya hechos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Filtrar los ya hechos": {
+      "main": [
+        [
+          {
+            "node": "Imágenes a revisar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Para publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Imágenes a revisar": {
+      "main": [
+        [
+          {
+            "node": "Revisar la imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para publicar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay para publicar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay para publicar?": {
+      "main": [
+        [
+          {
+            "node": "Publicar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "¿Anotar en la planilla?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Anotar en la planilla?": {
+      "main": [
+        [
+          {
+            "node": "Anotar en la planilla",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Te avisamos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar en la planilla": {
+      "main": [
+        [
+          {
+            "node": "¿Te avisamos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Te avisamos?": {
+      "main": [
+        [
+          {
+            "node": "Avisarte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Pasó algo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisarte": {
+      "main": [
+        [
+          {
+            "node": "¿Pasó algo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pasó algo?": {
+      "main": [
+        [
+          {
+            "node": "Registrar en el historial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  }
+}

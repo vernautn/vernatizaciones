@@ -35,7 +35,8 @@ export function urlAutorizacion(estado: string) {
     client_id: APP_ID,
     redirect_uri: URL_CALLBACK_INSTAGRAM,
     response_type: "code",
-    scope: PERMISOS_INSTAGRAM.join(","),
+    // También el de publicar (lo usa «Publicaciones programadas en Instagram»); no es obligatorio.
+    scope: [...PERMISOS_INSTAGRAM, "instagram_business_content_publish"].join(","),
     // Que no ofrezca entrar con Facebook: la cuenta que se conecta es la de Instagram.
     enable_fb_login: "false",
     state: estado,

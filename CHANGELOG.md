@@ -1,5 +1,15 @@
 # Cambios
 
+## Publicaciones programadas en Instagram y en Facebook — 2026-11-14 — PC escritorio
+
+Pedido del usuario: que lo aprobado en la planilla de publicaciones salga solo (55 en el catálogo).
+
+- Dos automatizaciones nuevas, **«Publicaciones programadas en Instagram»** y **«… en Facebook»**, con el mismo código. Leen la planilla de «Contenido para redes con IA»: sale lo que está «Aprobada», en su fecha y hora, en la red que dice. Queda anotado «Publicada en …».
+- Imagen por link (cualquier link público; los de Drive compartidos se convierten solos). Un día antes se revisa que el link abra una foto y, si no, avisa por mail con tiempo.
+- «Contenido para redes» ya no recuerda copiar a mano lo que salió solo. La planilla modelo suma «Hora» y «Link de la imagen».
+- Al conectar Instagram y Facebook se pide también el permiso de publicar.
+- **Probadas sin Meta**: pruebas del código (5) y la plantilla real en n8n (revisión de imágenes y pedidos a Instagram y Facebook, que rechazaron el token de prueba). Falta probarlas con la app de Meta y una planilla real.
+
 ## Asistente y pedidos de automatizaciones — 2026-11-14 — PC escritorio
 
 Pedido del usuario, inspirado en el armador de Zapier pero adaptado a vernatizaciones (sin editor libre: todo lo que se activa sigue siendo del catálogo probado).

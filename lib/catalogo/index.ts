@@ -48,6 +48,7 @@ export const nombreHerramienta: Record<Herramienta, string> = {
   whatsapp: "WhatsApp",
   instagram: "Instagram",
   messenger: "Facebook Messenger",
+  facebook: "Facebook",
   mercadopago: "Mercado Pago",
   mercadolibre: "Mercado Libre",
 };

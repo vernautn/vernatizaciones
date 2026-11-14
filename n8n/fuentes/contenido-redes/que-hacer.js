@@ -8,7 +8,8 @@
 //   «Borrador»: las revisás y ponés «Aprobada» en las que vas a publicar.
 // - Todos los días: si hay publicaciones «Aprobada» para hoy, te las
 //   recordamos por mail, listas para copiar (publicarlas solas en Instagram
-//   o Facebook necesita la cuenta de Meta).
+//   o Facebook necesita la cuenta de Meta). Las que ya salieron solas
+//   («Publicada en Instagram/Facebook», de «Publicaciones programadas») no.
 const ESTADOS = {
   borrador: ['borrador', 'idea'],
   aprobada: ['aprobada', 'aprobado', 'programada', 'lista', 'para publicar'],
@@ -23,6 +24,8 @@ const ALIAS = {
   imagen: ['imagen', 'idea de imagen', 'foto', 'que mostrar'],
   estado: ['estado'],
   comentario: ['comentario', 'comentarios', 'notas'],
+  publicadaIg: ['publicada en instagram'],
+  publicadaFb: ['publicada en facebook'],
 };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const config = $('Datos de la configuración').first().json;
@@ -52,6 +55,7 @@ const publicaciones = filas.slice(1).map((f, i) => ({
   red: texto(f[col.red] ?? ''),
   texto: String(f[col.texto] ?? '').trim(),
   hashtags: texto(f[col.hashtags] ?? ''),
+  yaPublicada: Boolean(texto(f[col.publicadaIg] ?? '') || texto(f[col.publicadaFb] ?? '')),
   imagen: texto(f[col.imagen] ?? ''),
   estado: (() => {
     const t = normalizar(f[col.estado] ?? '');
@@ -61,7 +65,7 @@ const publicaciones = filas.slice(1).map((f, i) => ({
 }));
 
 // Para hoy: las aprobadas (una clave por texto: si la cambiás, se recuerda de nuevo).
-const deHoy = publicaciones.filter((p) => p.fecha === hoy && p.estado === 'aprobada' && p.texto);
+const deHoy = publicaciones.filter((p) => p.fecha === hoy && p.estado === 'aprobada' && p.texto && !p.yaPublicada);
 const recordatorio = deHoy.length
   ? {
       clave: clave('publicar', hoy, huellaTexto(deHoy.map((p) => p.texto).join('|'))),

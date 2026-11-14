@@ -73,7 +73,7 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
             ) : messenger.conectada ? (
               "Tu página de Facebook está conectada."
             ) : (
-              "La página de Facebook de tu negocio. La necesita «Respuestas automáticas con IA por Facebook»."
+              "La página de Facebook de tu negocio. La necesitan las respuestas con IA por Messenger y las publicaciones programadas."
             )}
           </p>
         </div>
@@ -98,8 +98,8 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>
             Recibir los mensajes que le mandan a tu página por Messenger y responderlos con la información de tu
-            negocio. Solo respondemos a quien te escribe: nunca publicamos en tu página ni mandamos mensajes por
-            nuestra cuenta.
+            negocio (solo a quien te escribe). Y, si activás «Publicaciones programadas en Facebook», publicar en tu
+            página las que aprobaste en tu planilla, el día y la hora que dice: nada más.
           </span>
         </p>
       </div>

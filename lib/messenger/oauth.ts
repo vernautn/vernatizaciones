@@ -33,7 +33,8 @@ export const messengerConfigurado = Boolean(APP_ID && APP_SECRET);
 /** Lo mínimo para listar las páginas, suscribirlas a los avisos y responder mensajes. */
 export const PERMISOS_MESSENGER = ["pages_show_list", "pages_manage_metadata", "pages_messaging"];
 /** Los que se piden (Meta exige business_management junto con los de páginas en las apps de empresa). */
-const PERMISOS_PEDIDOS = [...PERMISOS_MESSENGER, "pages_read_engagement", "business_management"];
+// pages_manage_posts: para «Publicaciones programadas en Facebook» (no es obligatorio para los mensajes).
+const PERMISOS_PEDIDOS = [...PERMISOS_MESSENGER, "pages_read_engagement", "pages_manage_posts", "business_management"];
 
 /** Cookie con el «state» del pedido (y la automatización desde la que se vino). */
 export const COOKIE_ESTADO_FB = "vz_fb_oauth";
