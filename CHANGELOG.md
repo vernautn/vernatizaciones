@@ -6,7 +6,7 @@ Pedido del usuario, inspirado en el armador de Zapier pero adaptado a vernatizac
 
 - **«Contanos qué querés automatizar»**, arriba del catálogo: la empresa escribe con sus palabras y la IA le propone hasta 3 automatizaciones del catálogo, con el porqué y un botón para configurarlas. No puede inventar automatizaciones (solo elige de la lista).
 - Si el catálogo no alcanza, lo dice y ofrece **«Pedir esta automatización»**.
-- **«Pedí una automatización»**, pantalla propia en el menú (entre Conexiones e Historial; el asistente la enlaza): pedidos escritos a mano y la lista «Lo que nos pediste», con el estado y la respuesta del equipo. Cada empresa ve solo los suyos; el equipo los ve todos y los contesta desde Supabase.
+- **«Pedí una automatización»**, pantalla propia, la última del menú (el asistente la enlaza): pedidos escritos a mano y la lista «Lo que nos pediste», con el estado y la respuesta del equipo. Cada empresa ve solo los suyos; el equipo los ve todos y los contesta desde Supabase.
 - Tabla nueva `pedidos_automatizacion` en los dos proyectos (con RLS y límites). Probado con la IA real y con la prueba de RLS.
 
 ## Mercado Libre — 2026-11-13 — PC escritorio

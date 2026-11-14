@@ -30,8 +30,8 @@ const items: { href: string; nombre: string; Icono: LucideIcon; contador?: Conta
   },
   { href: "/indicadores", nombre: "Indicadores", Icono: ChartColumn },
   { href: "/conexiones", nombre: "Conexiones", Icono: Plug },
-  { href: "/sugerencias", nombre: "Pedí una automatización", Icono: Lightbulb },
   { href: "/historial", nombre: "Historial", Icono: History },
+  { href: "/sugerencias", nombre: "Pedí una automatización", Icono: Lightbulb },
 ];
 
 export function BarraLateral() {
