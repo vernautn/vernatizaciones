@@ -6,6 +6,7 @@
 - **Facturas recibidas a planilla probada de punta a punta** con Gmail, Gemini, Sheets y Drive reales: una factura repetida no se cargó dos veces y una nueva quedó cargada (categoría «Mercadería») con su PDF en Drive.
 - **Pago de Mercado Pago con tareas y Aviso de venta grande probados de punta a punta** con un pago de prueba de $ 500: venta en la planilla, tarea en la planilla de pendientes y aviso por mail.
 - Corregido: «Pago de Mercado Pago → venta registrada» fallaba en «Un item por pago» cuando la empresa configuraba la planilla de pendientes (leía la salida de error de «Elegir la pestaña de pendientes», que está vacía). Ninguna otra plantilla tiene el mismo caso.
+- **Web publicada actualizada** con la corrección y probada en la empresa «Logistica»: «Reporte semanal de ventas con IA» (Gemini en producción, mail enviado) y «Pago de Mercado Pago» con la cuenta real (consulta a Mercado Pago correcta, sin pagos nuevos). Las dos quedaron en pausa.
 
 ## Publicaciones programadas en Instagram y en Facebook — 2026-11-14 — PC escritorio
 
