@@ -1,5 +1,12 @@
 # Cambios
 
+## Pruebas pendientes antes de la etapa 7 — 2026-11-15 — PC escritorio
+
+- Google de la empresa B reconectado (con leer mails y Drive para Facturas; Calendar se mantuvo).
+- **Facturas recibidas a planilla probada de punta a punta** con Gmail, Gemini, Sheets y Drive reales: una factura repetida no se cargó dos veces y una nueva quedó cargada (categoría «Mercadería») con su PDF en Drive.
+- **Pago de Mercado Pago con tareas y Aviso de venta grande probados de punta a punta** con un pago de prueba de $ 500: venta en la planilla, tarea en la planilla de pendientes y aviso por mail.
+- Corregido: «Pago de Mercado Pago → venta registrada» fallaba en «Un item por pago» cuando la empresa configuraba la planilla de pendientes (leía la salida de error de «Elegir la pestaña de pendientes», que está vacía). Ninguna otra plantilla tiene el mismo caso.
+
 ## Publicaciones programadas en Instagram y en Facebook — 2026-11-14 — PC escritorio
 
 Pedido del usuario: que lo aprobado en la planilla de publicaciones salga solo (55 en el catálogo).

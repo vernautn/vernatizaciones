@@ -7,11 +7,14 @@ const { hoja } = $('Elegir la pestaña').first().json;
 const encabezados = $('Leer los encabezados').first().json.values?.[0] ?? [];
 
 const configurada = Boolean($('Datos de la configuración').first().json.pendientes);
-const titulos = $('Leer los títulos de pendientes').isExecuted ? $('Leer los títulos de pendientes').first().json : null;
+/** La salida «bien» (0) de un paso, o null si no corrió o salió por error. Hay que pedir la salida 0
+ * a mano: estos pasos también están conectados acá por su salida de error, y sin el número n8n
+ * lee esa (vacía). */
+const salidaBien = (paso) => ($(paso).isExecuted ? ($(paso).first(0)?.json ?? null) : null);
+const titulos = salidaBien('Leer los títulos de pendientes');
+const elegida = salidaBien('Elegir la pestaña de pendientes');
 const pendientes =
-  titulos && !titulos.error
-    ? { hoja: $('Elegir la pestaña de pendientes').first().json.hoja, encabezados: titulos.values?.[0] ?? [] }
-    : null;
+  titulos && !titulos.error && elegida?.hoja ? { hoja: elegida.hoja, encabezados: titulos.values?.[0] ?? [] } : null;
 const pendientesFallo = configurada && !pendientes;
 
 return pagos.map((pago) => ({ json: { pago, hoja, encabezados, pendientes, pendientesFallo } }));
