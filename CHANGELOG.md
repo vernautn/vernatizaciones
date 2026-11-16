@@ -1,5 +1,11 @@
 # Cambios
 
+## App de Meta y Messenger real — 2026-11-16 — PC escritorio
+
+- Creada la app de Meta «vernatizaciones» (modo desarrollo) con su portfolio comercial y una página de Facebook de prueba.
+- **Respuestas con IA por Facebook probadas de punta a punta con Meta real** en la web publicada: el mensaje llegó, Gemini respondió y la respuesta salió por Messenger.
+- Encontrado: la suscripción del webhook quedaba sin campos (se suscribió «messages»), y las apps nuevas de Meta ya no permiten el inicio de sesión con Instagram (hay que adaptar la conexión de Instagram).
+
 ## Privacidad y Términos al día — 2026-11-16 — PC escritorio
 
 - Revisados con el usuario: suman Mercado Libre, Facebook, las publicaciones programadas, el asistente y los pedidos, las bajas de los mails promocionales, DolarApi y ngrok.
