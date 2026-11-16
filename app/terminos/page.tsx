@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function PaginaTerminos() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Términos y condiciones" actualizada="7 de noviembre de 2026">
+    <PaginaLegal titulo="Términos y condiciones" actualizada="16 de noviembre de 2026">
       <p>
         Estos términos rigen el uso de {MARCA}. El servicio lo presta <strong>{TITULAR.nombre}</strong>, con domicilio
         en {TITULAR.lugar} (contacto: {mail}). Al crear tu cuenta, aceptás estos términos y la{" "}
@@ -23,7 +23,8 @@ export default function PaginaTerminos() {
         <p>
           {MARCA} te permite elegir automatizaciones de un catálogo, configurarlas con tus planillas y tus cuentas, y
           activarlas para que trabajen solas: cargar ventas y facturas, mandar avisos y recordatorios, tomar reservas,
-          responder mensajes, entre otras. Cada automatización explica antes de activarla qué hace y qué permisos usa.
+          responder mensajes y preguntas, publicar en tus redes lo que aprobaste, entre otras. Cada automatización explica
+          antes de activarla qué hace y qué permisos usa.
         </p>
       </Apartado>
 
@@ -32,8 +33,8 @@ export default function PaginaTerminos() {
           <li>Tenés que dar datos verdaderos y ser mayor de edad o representar a una empresa.</li>
           <li>Cuidá tu contraseña: lo que se haga con tu cuenta queda a tu cargo.</li>
           <li>
-            Las cuentas que conectás (Google, Mercado Pago, WhatsApp, Instagram) tienen que ser tuyas o de tu empresa.
-            Podés desconectarlas cuando quieras.
+            Las cuentas que conectás (Google, Mercado Pago, Mercado Libre, WhatsApp, Instagram, Facebook) tienen que ser
+            tuyas o de tu empresa. Podés desconectarlas cuando quieras.
           </li>
         </Lista>
       </Apartado>
@@ -49,8 +50,12 @@ export default function PaginaTerminos() {
             esos datos, vos sos el responsable y nosotros los usamos solo para hacer lo que configuraste.
           </li>
           <li>
-            Que cumplas las reglas de los servicios que conectás (Google, Mercado Pago y Meta, incluidas las políticas de
-            WhatsApp Business).
+            Que cumplas las reglas de los servicios que conectás (Google, Mercado Pago, Mercado Libre y Meta, incluidas
+            las políticas de WhatsApp Business).
+          </li>
+          <li>
+            Que lo que publiques en tus redes con las publicaciones programadas sea tuyo o tengas permiso para usarlo
+            (textos e imágenes). Lo que sale publicado es responsabilidad tuya.
           </li>
           <li>Que no uses el servicio para nada ilegal, engañoso o que pueda dañar a otros o al servicio.</li>
         </Lista>
@@ -63,19 +68,25 @@ export default function PaginaTerminos() {
           respuestas. Puede equivocarse: revisá lo importante. Las respuestas automáticas usan solo la información de tu
           negocio que cargás en su configuración y, cuando no saben qué contestar, te pasan la conversación.
         </p>
+        <p>
+          Mientras {MARCA} está en etapa de prueba, usamos el plan gratuito de la inteligencia artificial de Google
+          (Gemini). En ese plan, Google puede usar lo que se le manda para mejorar sus productos. Antes de abrir {MARCA} a
+          clientes vamos a pasar al plan pago. Más detalles en la <Link href="/privacidad">Política de privacidad</Link>.
+        </p>
       </Apartado>
 
       <Apartado titulo="Precio">
         <p>
-          Hoy crear la cuenta y usar el servicio es gratis. Si más adelante hay planes pagos, te avisamos con al menos 30
-          días de anticipación y no te cobramos nada que no hayas aceptado.
+          Crear la cuenta y usar {MARCA} es gratis. Más adelante va a haber también planes pagos, con más funciones o más
+          uso. Cuando los sumemos, te avisamos con al menos 30 días de anticipación: vas a poder seguir con el plan
+          gratis, y no te cobramos nada que no hayas aceptado.
         </p>
       </Apartado>
 
       <Apartado titulo="Disponibilidad y responsabilidad">
         <p>
           Trabajamos para que todo funcione siempre, pero puede haber interrupciones por mantenimiento, fallas o cambios en
-          los servicios que conectás (Google, Mercado Pago, Meta), que no dependen de nosotros. Cuando una automatización
+          los servicios que conectás (Google, Mercado Pago, Mercado Libre, Meta), que no dependen de nosotros. Cuando una automatización
           falla, te lo contamos en el Historial.
         </p>
         <p>

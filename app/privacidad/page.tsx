@@ -16,10 +16,11 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidad() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizada="7 de noviembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizada="16 de noviembre de 2026">
       <p>
         {MARCA} es una plataforma para que las empresas activen automatizaciones sobre sus propias cuentas (Google,
-        Mercado Pago, WhatsApp, Instagram). Esta política explica qué datos usamos, para qué y qué derechos tenés.
+        Mercado Pago, Mercado Libre, WhatsApp, Instagram y Facebook). Esta política explica qué datos usamos, para qué y
+        qué derechos tenés.
       </p>
 
       <Apartado titulo="Quién es el responsable">
@@ -56,9 +57,18 @@ export default function PaginaPrivacidad() {
             procesaron, para no cargarlos dos veces.
           </li>
           <li>
-            <strong>Mensajes de WhatsApp e Instagram:</strong> si activás las respuestas automáticas, guardamos los
-            mensajes de esas conversaciones para que la respuesta tenga en cuenta lo que se venía hablando y para
-            avisarte cuando hace falta una persona.
+            <strong>Mensajes de WhatsApp, Instagram y Facebook:</strong> si activás las respuestas automáticas, guardamos
+            los mensajes de esas conversaciones para que la respuesta tenga en cuenta lo que se venía hablando, para
+            mostrártelos en Mensajes y para avisarte cuando hace falta una persona.
+          </li>
+          <li>
+            <strong>Lo que nos pedís:</strong> lo que escribís en «Contanos qué querés automatizar» se usa para
+            recomendarte automatizaciones y no se guarda. Lo que mandás en «Pedí una automatización» sí se guarda: lo
+            leemos para decidir qué sumar y te contestamos ahí.
+          </li>
+          <li>
+            <strong>Quién no quiere recibir más mails:</strong> los mails promocionales que mandan tus automatizaciones
+            llevan un link para darse de baja. Guardamos quién se dio de baja para no volver a escribirle.
           </li>
           <li>
             <strong>Datos de tus clientes:</strong> lo que tus automatizaciones leen de tus planillas, tus mails o tus
@@ -114,16 +124,29 @@ export default function PaginaPrivacidad() {
           </li>
           <li>
             <strong>Google:</strong> las API de Sheets, Gmail, Drive y Calendar con tu cuenta, y la API de Gemini para las
-            funciones con inteligencia artificial (leer facturas, resumir ventas, proponer respuestas). Se usa en la
-            modalidad paga, en la que Google no usa esos datos para mejorar sus productos.
+            funciones con inteligencia artificial (leer facturas, resumir ventas, proponer respuestas, recomendarte
+            automatizaciones).
           </li>
           <li>
-            <strong>Mercado Pago</strong> y <strong>Meta</strong> (WhatsApp e Instagram), solo si conectás esas cuentas.
+            <strong>Mercado Pago</strong>, <strong>Mercado Libre</strong> y <strong>Meta</strong> (WhatsApp, Instagram y
+            Facebook), solo si conectás esas cuentas.
           </li>
           <li>
-            <strong>El proveedor de los servidores</strong> donde corren la web y el motor de automatizaciones.
+            <strong>DolarApi</strong> (dolarapi.com), solo si activás «Precios al día con el dólar»: le pedimos la
+            cotización del día, sin mandarle datos tuyos.
+          </li>
+          <li>
+            <strong>El proveedor de los servidores</strong> donde corren la web y el motor de automatizaciones, y{" "}
+            <strong>ngrok</strong>, que hoy hace de intermediario de la conexión con la web.
           </li>
         </Lista>
+        <p>
+          <strong>Sobre Gemini, mientras {MARCA} está en etapa de prueba:</strong> hoy usamos el plan gratuito de la API
+          de Gemini. En ese plan, Google puede usar lo que se le manda para mejorar sus productos, y algunas personas de
+          Google pueden revisarlo. Por eso, mientras tanto, te pedimos que no actives las automatizaciones con
+          inteligencia artificial con datos sensibles. Antes de abrir {MARCA} a clientes vamos a pasar al plan pago, en
+          el que Google no usa esos datos para mejorar sus productos, y vamos a actualizar esta política.
+        </p>
         <p>
           Algunos de estos servicios guardan datos fuera de Argentina (en Brasil y en Estados Unidos). Los elegimos porque
           ofrecen medidas de seguridad adecuadas. No compartimos tus datos con nadie más, salvo que la ley nos obligue.

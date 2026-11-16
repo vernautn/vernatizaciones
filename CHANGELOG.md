@@ -1,5 +1,12 @@
 # Cambios
 
+## Privacidad y Términos al día — 2026-11-16 — PC escritorio
+
+- Revisados con el usuario: suman Mercado Libre, Facebook, las publicaciones programadas, el asistente y los pedidos, las bajas de los mails promocionales, DolarApi y ngrok.
+- Gemini: se aclara que, mientras la plataforma está en prueba, se usa el plan gratuito (Google puede usar lo que se le manda) y que se pasa al plan pago antes de abrirla a clientes.
+- Precio: gratis, con planes pagos más adelante (más funciones o más uso), avisados con 30 días y sin perder el plan gratis.
+- Contacto: sigue brunovernautn@gmail.com hasta que haya un mail del dominio.
+
 ## Pruebas pendientes antes de la etapa 7 — 2026-11-15 — PC escritorio
 
 - Google de la empresa B reconectado (con leer mails y Drive para Facturas; Calendar se mantuvo).
