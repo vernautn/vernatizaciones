@@ -4,6 +4,9 @@
 
 - **Respuestas con IA por WhatsApp probadas de punta a punta con Meta real** en la web publicada, con el número de prueba de Meta y el celular del usuario.
 - Corregido: con números de Argentina (549…) Meta rechazaba la respuesta (#131030); ahora se responde sin el 9.
+- WhatsApp con token permanente (usuario del sistema del portfolio).
+- Nuevo: «Cambiar datos» en la tarjeta de WhatsApp, para cambiar el token o el número sin desconectar ni pausar las respuestas. Probado en la publicada.
+- El webhook anota en el registro las respuestas de WhatsApp que Meta no pudo entregar.
 
 ## App de Meta y Messenger real — 2026-11-16 — PC escritorio
 
