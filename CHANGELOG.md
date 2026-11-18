@@ -1,5 +1,10 @@
 # Cambios
 
+## WhatsApp real — 2026-11-18 — PC escritorio
+
+- **Respuestas con IA por WhatsApp probadas de punta a punta con Meta real** en la web publicada, con el número de prueba de Meta y el celular del usuario.
+- Corregido: con números de Argentina (549…) Meta rechazaba la respuesta (#131030); ahora se responde sin el 9.
+
 ## App de Meta y Messenger real — 2026-11-16 — PC escritorio
 
 - Creada la app de Meta «vernatizaciones» (modo desarrollo) con su portfolio comercial y una página de Facebook de prueba.
