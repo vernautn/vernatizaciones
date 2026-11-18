@@ -46,6 +46,10 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
   ];
   fila(100);
 
+  // Los celulares de Argentina llegan como 549…, pero Meta compara la lista de
+  // destinatarios (números de prueba) sin el 9 y rechaza el envío con #131030.
+  // Mandando a 54… (sin el 9) Meta lo entrega igual al mismo WhatsApp
+  // (probado el 2026-11-18: respondió wa_id 549…).
   const responder = whatsapp
     ? nodo("Responder por WhatsApp", "n8n-nodes-base.httpRequest", 4.2, 1920, {
         method: "POST",
@@ -53,7 +57,7 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
         authentication: "genericCredentialType",
         genericAuthType: "httpHeaderAuth",
         ...cuerpoJson(
-          "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: $json.contacto, type: 'text', text: { preview_url: false, body: $json.respuesta } }) }}",
+          "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String($json.contacto).replace(/^549(\\d{10})$/, '54$1'), type: 'text', text: { preview_url: false, body: $json.respuesta } }) }}",
         ),
         options: {},
       }, { ...reintentar, onError: "continueErrorOutput", credentials: cred.whatsapp })

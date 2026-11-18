@@ -271,7 +271,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: $json.contacto, type: 'text', text: { preview_url: false, body: $json.respuesta } }) }}",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String($json.contacto).replace(/^549(\\d{10})$/, '54$1'), type: 'text', text: { preview_url: false, body: $json.respuesta } }) }}",
         "options": {}
       },
       "retryOnFail": true,
