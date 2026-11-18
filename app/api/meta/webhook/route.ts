@@ -28,6 +28,11 @@ interface MensajeWhatsApp {
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
 }
 
+interface EstadoWhatsApp {
+  status?: string;
+  errors?: { code?: number; title?: string; error_data?: { details?: string } }[];
+}
+
 interface AvisoMeta {
   object?: string;
   entry?: {
@@ -39,6 +44,7 @@ interface AvisoMeta {
         metadata?: { phone_number_id?: string };
         contacts?: { wa_id?: string; profile?: { name?: string } }[];
         messages?: MensajeWhatsApp[];
+        statuses?: EstadoWhatsApp[];
       };
     }[];
     // Instagram y Messenger (páginas de Facebook)
@@ -88,7 +94,16 @@ export async function POST(request: Request) {
         const valor = cambio.value;
         const numeroId = valor?.metadata?.phone_number_id;
         if (cambio.field !== "messages" || !numeroId) continue;
-        // Los avisos de «entregado» y «leído» (statuses) no traen mensajes.
+        // Los avisos de «entregado» y «leído» (statuses) no traen mensajes. Los
+        // que dicen que una respuesta no se pudo entregar quedan en el registro
+        // del servidor con su motivo (sin el texto del mensaje).
+        for (const s of valor?.statuses ?? []) {
+          if (s.status === "failed") {
+            console.warn(
+              `WhatsApp no entregó un mensaje (número ${numeroId}): ${(s.errors ?? []).map((e) => `#${e.code} ${e.title ?? ""} ${e.error_data?.details ?? ""}`.trim()).join("; ") || "sin motivo"}`,
+            );
+          }
+        }
         for (const m of valor?.messages ?? []) {
           const nombre = valor?.contacts?.find((c) => c.wa_id === m.from)?.profile?.name ?? "";
           await recibir("whatsapp", numeroId, { id: m.id, de: m.from, texto: textoWhatsApp(m), tipo: m.type, nombre });
