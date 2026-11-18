@@ -7,6 +7,7 @@
 - WhatsApp con token permanente (usuario del sistema del portfolio).
 - Nuevo: «Cambiar datos» en la tarjeta de WhatsApp, para cambiar el token o el número sin desconectar ni pausar las respuestas. Probado en la publicada.
 - El webhook anota en el registro las respuestas de WhatsApp que Meta no pudo entregar.
+- Pendiente del usuario: Meta bloqueó el envío de WhatsApp hasta verificar el negocio del portfolio (#131031). Queda para más adelante.
 
 ## App de Meta y Messenger real — 2026-11-16 — PC escritorio
 
