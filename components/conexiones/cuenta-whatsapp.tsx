@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CircleCheck, MessageCircle, MessagesSquare, Plug, Unplug } from "lucide-react";
+import { CircleCheck, MessageCircle, MessagesSquare, Pencil, Plug, Unplug } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada, describirCampo } from "@/components/ui/campo";
 import { Insignia } from "@/components/ui/insignia";
@@ -30,6 +30,15 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
   const [confirmando, setConfirmando] = useState(false);
   const [desconectando, setDesconectando] = useState(false);
   const { whatsapp } = estado;
+  // Conectado, el formulario sirve para cambiar el token o el número sin desconectar.
+  const editando = whatsapp.conectada;
+
+  function abrirFormulario() {
+    setNumeroId(whatsapp.numeroId ?? "");
+    setToken("");
+    setError(null);
+    setFormulario(true);
+  }
 
   async function conectar(e: React.FormEvent) {
     e.preventDefault();
@@ -44,7 +53,7 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
     setFormulario(false);
     setNumeroId("");
     setToken("");
-    notificar("Listo, tu WhatsApp quedó conectado.");
+    notificar(editando ? "Listo, actualizamos los datos de tu WhatsApp." : "Listo, tu WhatsApp quedó conectado.");
   }
 
   async function desconectar() {
@@ -84,14 +93,21 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
             )}
           </p>
         </div>
-        <div className="sm:shrink-0">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
           {whatsapp.conectada ? (
-            <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
-              Desconectar
-            </Boton>
+            <>
+              {!formulario && (
+                <Boton variante="secundario" onClick={abrirFormulario} icono={<Pencil aria-hidden className="size-4" />}>
+                  Cambiar datos
+                </Boton>
+              )}
+              <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
+                Desconectar
+              </Boton>
+            </>
           ) : (
             !formulario && (
-              <Boton onClick={() => setFormulario(true)} icono={<Plug aria-hidden className="size-4" />}>
+              <Boton onClick={abrirFormulario} icono={<Plug aria-hidden className="size-4" />}>
                 Conectar WhatsApp
               </Boton>
             )
@@ -99,11 +115,20 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
         </div>
       </div>
 
-      {formulario && !whatsapp.conectada && (
+      {formulario && (
         <form onSubmit={conectar} className="space-y-4 rounded-control border border-borde bg-fondo p-4" noValidate>
           <p className="text-sm text-texto-2">
-            En <strong className="font-semibold text-texto">Meta for Developers</strong>, entrá a tu app y andá a{" "}
-            <strong className="font-semibold text-texto">WhatsApp → Configuración de la API</strong>. Copiá de ahí estos dos datos.
+            {editando ? (
+              <>
+                Cambiá el número o pegá un token nuevo (por ejemplo, uno que no vence). El token anterior no lo mostramos:
+                hay que pegarlo de nuevo aunque no cambie. Tus automatizaciones siguen funcionando mientras tanto.
+              </>
+            ) : (
+              <>
+                En <strong className="font-semibold text-texto">Meta for Developers</strong>, entrá a tu app y andá a{" "}
+                <strong className="font-semibold text-texto">WhatsApp → Configuración de la API</strong>. Copiá de ahí estos dos datos.
+              </>
+            )}
           </p>
           <Campo id={`${id}-numero`} etiqueta="Identificador del número de teléfono" ayuda="Son solo números, por ejemplo 123456789012345.">
             <Entrada
@@ -128,13 +153,13 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
             />
           </Campo>
           {error && (
-            <Mensaje tono="error" role="alert" titulo="No se pudo conectar">
+            <Mensaje tono="error" role="alert" titulo={editando ? "No se pudieron guardar los cambios" : "No se pudo conectar"}>
               {error}
             </Mensaje>
           )}
           <div className="flex flex-wrap gap-3">
             <Boton type="submit" cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
-              {conectando ? "Conectando…" : "Conectar"}
+              {conectando ? (editando ? "Guardando…" : "Conectando…") : editando ? "Guardar cambios" : "Conectar"}
             </Boton>
             <Boton variante="fantasma" type="button" onClick={() => setFormulario(false)}>
               Cancelar

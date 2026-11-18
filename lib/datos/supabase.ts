@@ -60,7 +60,7 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectadaEl: null,
   vencidaEl: null,
 };
-const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null };
 const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
 const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
 
@@ -167,7 +167,7 @@ async function recargar() {
     supabase
       .from("conexiones")
       .select(
-        "proveedor, conectada, email, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail, vencida_el",
+        "proveedor, conectada, email, cuenta_id, conectada_el, permisos, n8n_credencial, n8n_credencial_sheets, n8n_credencial_gmail, vencida_el",
       ),
     supabase.from("avisos").select("slug"),
     supabase
@@ -335,6 +335,7 @@ async function recargar() {
       ? {
           conectada: whatsapp.conectada && Boolean(whatsapp.n8n_credencial),
           numero: whatsapp.email,
+          numeroId: whatsapp.cuenta_id,
           conectadaEl: whatsapp.conectada_el,
         }
       : whatsappDesconectado,

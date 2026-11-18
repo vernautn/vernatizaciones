@@ -215,6 +215,8 @@ export interface ConexionWhatsApp {
   conectada: boolean;
   /** El número de WhatsApp conectado, para mostrar. */
   numero: string | null;
+  /** El identificador del número en Meta (no es secreto): precarga «Cambiar datos». */
+  numeroId: string | null;
   conectadaEl: string | null;
 }
 

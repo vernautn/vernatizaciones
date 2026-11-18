@@ -50,20 +50,25 @@ export interface ResultadoSincronizacion {
  * ya está en n8n (o que está activa). Hace falta cada vez que cambia una
  * plantilla: si no, los workflows existentes siguen con la versión vieja.
  */
-export async function sincronizarTodo(): Promise<ResultadoSincronizacion[]> {
-  const { data: filas, error } = await supabaseAdmin()
+export async function sincronizarTodo(
+  filtro: { empresaId?: string; soloLasQue?: (auto: NonNullable<ReturnType<typeof obtenerAutomatizacion>>) => boolean } = {},
+): Promise<ResultadoSincronizacion[]> {
+  let consulta = supabaseAdmin()
     .from("automatizaciones_activas")
     .select("id, empresa_id, tipo, config, estado, n8n_workflow_id, creada_el");
+  if (filtro.empresaId) consulta = consulta.eq("empresa_id", filtro.empresaId);
+  const { data: filas, error } = await consulta;
   if (error) throw error;
 
   const resultados: ResultadoSincronizacion[] = [];
   for (const fila of filas ?? []) {
     const base = { id: fila.id, tipo: fila.tipo };
+    const auto = obtenerAutomatizacion(fila.tipo);
+    if (filtro.soloLasQue && !(auto && filtro.soloLasQue(auto))) continue;
     if (!usaMotor(fila.tipo) || (fila.estado !== "activa" && !fila.n8n_workflow_id)) {
       resultados.push({ ...base, resultado: "salteado", motivo: "no está en n8n" });
       continue;
     }
-    const auto = obtenerAutomatizacion(fila.tipo);
     if (auto?.requiereMercadoPago && !mercadoPagoUsable(await leerConexionMercadoPago(fila.empresa_id))) {
       resultados.push({ ...base, resultado: "salteado", motivo: "falta la conexión de Mercado Pago" });
       continue;

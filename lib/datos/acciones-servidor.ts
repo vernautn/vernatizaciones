@@ -34,7 +34,7 @@ import {
   sincronizarWorkflow,
   usaMotor,
 } from "@/lib/n8n/motor";
-import { empresaParaMotor } from "@/lib/n8n/sincronizar";
+import { empresaParaMotor, sincronizarTodo } from "@/lib/n8n/sincronizar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { datosDelNumero, ErrorWhatsApp } from "@/lib/whatsapp/api";
 import { guardarConexionWhatsApp, leerConexionWhatsApp, whatsappUsable } from "@/lib/whatsapp/conexion";
@@ -647,6 +647,9 @@ export async function conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado>
     return { ok: false, error: "No pudimos comunicarnos con WhatsApp. Probá de nuevo en un rato." };
   }
 
+  // Si ya estaba conectado, esto es «Cambiar datos»: la misma credencial de n8n
+  // se actualiza con el token nuevo (las automatizaciones no se pausan).
+  const previa = await leerConexionWhatsApp(ctx.empresaId);
   try {
     await guardarConexionWhatsApp(ctx, { numeroId, token, numero });
   } catch (e) {
@@ -656,7 +659,21 @@ export async function conectarWhatsApp(datos: DatosWhatsApp): Promise<Resultado>
     console.error("conectarWhatsApp", e);
     return ERROR_MOTOR;
   }
-  await anotarActividad(ctx, "conecto", `Conectó el WhatsApp ${numero}.`);
+  // El número va escrito en cada workflow: si cambió, se rearman los que lo usan.
+  if (previa.conectada && previa.numeroId && previa.numeroId !== numeroId) {
+    const r = await sincronizarTodo({ empresaId: ctx.empresaId, soloLasQue: (a) => Boolean(a.requiereWhatsApp) }).catch((e) => {
+      console.error("conectarWhatsApp (rearmar)", e);
+      return null;
+    });
+    if (!r || r.some((x) => x.resultado === "error")) {
+      return { ok: false, error: "Guardamos el número nuevo, pero no pudimos actualizar tus automatizaciones. Probá guardar de nuevo en un rato." };
+    }
+  }
+  await anotarActividad(
+    ctx,
+    "conecto",
+    previa.conectada ? `Cambió los datos del WhatsApp ${numero}.` : `Conectó el WhatsApp ${numero}.`,
+  );
   return { ok: true };
 }
 
