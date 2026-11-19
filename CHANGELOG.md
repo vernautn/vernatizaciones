@@ -1,5 +1,13 @@
 # Cambios
 
+## Instagram real — 2026-11-18 — PC escritorio
+
+- La conexión de Instagram pasó al inicio de sesión de Facebook (las apps nuevas de Meta no tienen el de Instagram): «Conectar Instagram» entra con Facebook, busca la página con la cuenta de Instagram vinculada (se elige si hay varias) y usa el token de la página, que no vence. Se quitó la renovación semanal del permiso.
+- Respuestas con IA y Publicaciones programadas en Instagram usan ahora la Graph API de Facebook.
+- En Meta: configuración de inicio de sesión «Conectar Instagram», URL de vuelta y webhook de Instagram.
+- **Respuestas con IA por Instagram probadas de punta a punta con Meta real** en la web publicada (@vernatizaciones_).
+- Mientras la app de Meta esté en desarrollo, solo responde a cuentas de Instagram vinculadas a un Facebook con rol en la app. Para clientes: revisión de la app y verificación del negocio.
+
 ## WhatsApp real — 2026-11-18 — PC escritorio
 
 - **Respuestas con IA por WhatsApp probadas de punta a punta con Meta real** en la web publicada, con el número de prueba de Meta y el celular del usuario.
