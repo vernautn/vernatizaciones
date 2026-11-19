@@ -260,7 +260,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://graph.instagram.com/v26.0/me/messages",
+        "url": "https://graph.facebook.com/v26.0/me/messages",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpQueryAuth",
         "sendBody": true,
@@ -751,101 +751,6 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
-    },
-    {
-      "id": "9c3e7b21-4a8f-4d6c-b2e9-000000000025",
-      "name": "Cada lunes",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        400
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 4 * * 1"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "9c3e7b21-4a8f-4d6c-b2e9-000000000026",
-      "name": "Renovar el permiso",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        240,
-        400
-      ],
-      "parameters": {
-        "method": "GET",
-        "url": "https://graph.instagram.com/refresh_access_token",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "grant_type",
-              "value": "ig_refresh_token"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000,
-      "credentials": {
-        "httpQueryAuth": {
-          "id": "%%instagram.credencial%%",
-          "name": "Instagram"
-        }
-      }
-    },
-    {
-      "id": "9c3e7b21-4a8f-4d6c-b2e9-000000000027",
-      "name": "Guardar el permiso nuevo",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        480,
-        400
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "%%motor.instagramTokenUrl%%",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-vz-secreto",
-              "value": "%%motor.callbackSecreto%%"
-            }
-          ]
-        },
-        "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "automatizacion_id",
-              "value": "%%automatizacion.id%%"
-            },
-            {
-              "name": "token",
-              "value": "={{ $json.access_token }}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -1166,28 +1071,6 @@
         [
           {
             "node": "Registrar en el historial",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Cada lunes": {
-      "main": [
-        [
-          {
-            "node": "Renovar el permiso",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Renovar el permiso": {
-      "main": [
-        [
-          {
-            "node": "Guardar el permiso nuevo",
             "type": "main",
             "index": 0
           }

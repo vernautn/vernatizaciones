@@ -120,7 +120,7 @@ Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook
 
 - [ ] Crear la app en Meta for Developers (tipo «Empresa») y sumar los productos WhatsApp e Instagram.
 - [ ] Webhook: `https://tudominio/api/meta/webhook`, con el «token de verificación» de `META_VERIFY_TOKEN`; suscribir `messages`.
-- [ ] Copiar `META_APP_SECRET`, `INSTAGRAM_APP_ID` e `INSTAGRAM_APP_SECRET` al `.env`; URL de redireccionamiento de Instagram: `https://tudominio/api/instagram/callback`.
+- [ ] Copiar `META_APP_ID`, `META_APP_SECRET`, `MESSENGER_CONFIG_ID` e `INSTAGRAM_CONFIG_ID` al `.env`; URL de redireccionamiento de Instagram (inicio de sesión de Facebook): `https://tudominio/api/instagram/callback`.
 - [ ] Probar con un número de WhatsApp y una cuenta profesional de Instagram reales (las dos automatizaciones están programadas y probadas con mensajes simulados; falta el envío real).
 - [ ] Para clientes: verificación del negocio en Meta, revisión de la app (permisos de mensajes) y, en WhatsApp, el «registro insertado» para que cada empresa conecte su número con un botón.
 

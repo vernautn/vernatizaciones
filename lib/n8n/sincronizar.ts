@@ -33,7 +33,7 @@ export async function empresaParaMotor(empresaId: string) {
     mercadoPago: { credencial: mercadoPago.credencial, cuenta: mercadoPago.cuenta },
     mercadoLibre: { credencial: mercadoLibre.credencial, cuenta: mercadoLibre.cuenta },
     whatsapp: { credencial: whatsapp.credencial, numeroId: whatsapp.numeroId },
-    instagram: { credencial: instagram.credencial },
+    instagram: { credencial: instagram.credencial, cuenta: instagram.cuentaId },
     messenger: { credencial: messenger.credencial },
   };
 }

@@ -21,7 +21,7 @@ import { URL_GRAPH, VERSION_GRAPH } from "@/lib/whatsapp/api";
   túnel; el callback rebota a la web como el de Instagram).
 */
 
-const APP_ID = process.env.META_APP_ID ?? "";
+export const APP_ID = process.env.META_APP_ID ?? "";
 const APP_SECRET = process.env.META_APP_SECRET ?? "";
 /** Si la app usa «Inicio de sesión con Facebook para empresas», el id de la configuración (los permisos salen de ahí). */
 const CONFIG_ID = process.env.MESSENGER_CONFIG_ID ?? "";
@@ -42,18 +42,23 @@ export const COOKIE_ESTADO_FB = "vz_fb_oauth";
 export const COOKIE_PAGINAS = "vz_fb_paginas";
 export const RUTA_COOKIE_FB = "/api/messenger";
 
-export function urlAutorizacion(estado: string) {
+/** La pantalla de permisos de Facebook (la usan también la conexión de Instagram). */
+export function urlDialogoFacebook(opciones: { estado: string; vuelta: string; configId: string; permisos: string[] }) {
   const url = new URL(`https://www.facebook.com/${VERSION_GRAPH}/dialog/oauth`);
   const params: Record<string, string> = {
     client_id: APP_ID,
-    redirect_uri: URL_CALLBACK_MESSENGER,
+    redirect_uri: opciones.vuelta,
     response_type: "code",
-    state: estado,
+    state: opciones.estado,
   };
-  if (CONFIG_ID) params.config_id = CONFIG_ID;
-  else params.scope = PERMISOS_PEDIDOS.join(",");
+  if (opciones.configId) params.config_id = opciones.configId;
+  else params.scope = opciones.permisos.join(",");
   url.search = new URLSearchParams(params).toString();
   return url.toString();
+}
+
+export function urlAutorizacion(estado: string) {
+  return urlDialogoFacebook({ estado, vuelta: URL_CALLBACK_MESSENGER, configId: CONFIG_ID, permisos: PERMISOS_PEDIDOS });
 }
 
 /** A dónde volver: a la configuración de la automatización o a Conexiones con el resultado. */
@@ -79,9 +84,11 @@ const get = async (ruta: string, params: Record<string, string>) =>
 export interface PaginaFacebook {
   id: string;
   nombre: string;
+  /** La cuenta profesional de Instagram vinculada a la página (si tiene). */
+  instagram?: { id: string; usuario: string };
 }
 
-interface PaginaConToken extends PaginaFacebook {
+export interface PaginaConToken extends PaginaFacebook {
   token: string;
 }
 
@@ -92,11 +99,11 @@ export interface PermisoUsuario {
 }
 
 /** Del código de la vuelta al permiso largo de la persona, con los permisos que dio. */
-export async function permisoDelUsuario(codigo: string): Promise<PermisoUsuario> {
+export async function permisoDelUsuario(codigo: string, vuelta = URL_CALLBACK_MESSENGER): Promise<PermisoUsuario> {
   const corto = await get("/oauth/access_token", {
     client_id: APP_ID,
     client_secret: APP_SECRET,
-    redirect_uri: URL_CALLBACK_MESSENGER,
+    redirect_uri: vuelta,
     code: codigo,
   });
   const largo = await get("/oauth/access_token", {
@@ -117,16 +124,33 @@ export function faltanPermisos(permisos: string[]) {
   return !PERMISOS_MESSENGER.every((p) => permisos.includes(p));
 }
 
-/** Las páginas donde la persona puede responder mensajes, con su token. */
-async function paginasConToken(tokenUsuario: string): Promise<PaginaConToken[]> {
+/**
+ * Las páginas donde la persona puede responder mensajes, con su token. Con
+ * conInstagram, también la cuenta de Instagram vinculada a cada una (hace
+ * falta el permiso instagram_basic).
+ */
+export async function paginasConToken(tokenUsuario: string, conInstagram = false): Promise<PaginaConToken[]> {
   const paginas: PaginaConToken[] = [];
-  let params: Record<string, string> | null = { fields: "id,name,access_token,tasks", limit: "100", access_token: tokenUsuario };
+  const campos = `id,name,access_token,tasks${conInstagram ? ",instagram_business_account{id,username}" : ""}`;
+  let params: Record<string, string> | null = { fields: campos, limit: "100", access_token: tokenUsuario };
   for (let vuelta = 0; params && vuelta < 5; vuelta++) {
     const r = await get("/me/accounts", params);
-    for (const p of (r.data ?? []) as { id: string; name?: string; access_token?: string; tasks?: string[] }[]) {
+    for (const p of (r.data ?? []) as {
+      id: string;
+      name?: string;
+      access_token?: string;
+      tasks?: string[];
+      instagram_business_account?: { id?: string; username?: string };
+    }[]) {
       // Sin la tarea MESSAGING en la página, Meta no le deja responder.
       if (!p.access_token || (p.tasks && !p.tasks.includes("MESSAGING"))) continue;
-      paginas.push({ id: String(p.id), nombre: String(p.name ?? ""), token: p.access_token });
+      const ig = p.instagram_business_account;
+      paginas.push({
+        id: String(p.id),
+        nombre: String(p.name ?? ""),
+        token: p.access_token,
+        ...(ig?.id ? { instagram: { id: String(ig.id), usuario: String(ig.username ?? "") } } : {}),
+      });
     }
     const siguiente: string | undefined = r.paging?.cursors?.after;
     params = r.paging?.next && siguiente ? { ...params, after: siguiente } : null;
@@ -145,10 +169,11 @@ export interface PaginaConectada extends PaginaFacebook {
 }
 
 /** Suscribe la página elegida a los avisos de mensajes y devuelve su token. */
-export async function conectarPagina(permiso: PermisoUsuario, paginaId: string): Promise<PaginaConectada> {
-  const pagina = (await paginasConToken(permiso.token)).find((p) => p.id === paginaId);
+export async function conectarPagina(permiso: PermisoUsuario, paginaId: string, conInstagram = false): Promise<PaginaConectada> {
+  const pagina = (await paginasConToken(permiso.token, conInstagram)).find((p) => p.id === paginaId);
   if (!pagina) throw new Error("La página no está entre las que administra la cuenta");
-  // Sin esto, Meta no avisa de los mensajes nuevos de esta página.
+  // Sin esto, Meta no avisa de los mensajes nuevos de esta página (ni de su
+  // cuenta de Instagram: los de Instagram llegan si la app está suscripta a la página).
   await json(
     await fetch(
       `${URL_GRAPH}/${encodeURIComponent(pagina.id)}/subscribed_apps?${new URLSearchParams({

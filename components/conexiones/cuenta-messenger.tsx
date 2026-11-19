@@ -128,7 +128,7 @@ export function ResultadoMessenger() {
         </Mensaje>
       );
     case "elegir":
-      return <ElegirPagina />;
+      return <ElegirPagina red="facebook" />;
     case "cancelado":
       return (
         <Mensaje tono="alerta" titulo="No se conectó tu página de Facebook">
@@ -176,10 +176,41 @@ export function ResultadoMessenger() {
 interface Pagina {
   id: string;
   nombre: string;
+  instagram?: { id: string; usuario: string };
 }
 
-/** La persona administra varias páginas: elige cuál responde (las trae /api/messenger/paginas). */
-function ElegirPagina() {
+const TEXTOS_ELEGIR = {
+  facebook: {
+    ruta: "/api/messenger/paginas",
+    vuelta: "/conexiones?messenger=conectada",
+    listo: "Listo, tu página de Facebook quedó conectada.",
+    buscando: "Buscando tus páginas de Facebook…",
+    boton: "Conectar Facebook",
+    titulo: "¿Qué página de Facebook querés conectar?",
+    detalle: "Administrás varias. Elegí la de tu negocio: sus mensajes son los que va a responder la IA.",
+    leyenda: "Páginas de Facebook",
+    conectar: "Conectar esta página",
+  },
+  instagram: {
+    ruta: "/api/instagram/cuentas",
+    vuelta: "/conexiones?instagram=conectada",
+    listo: "Listo, tu cuenta de Instagram quedó conectada.",
+    buscando: "Buscando tus cuentas de Instagram…",
+    boton: "Conectar Instagram",
+    titulo: "¿Qué cuenta de Instagram querés conectar?",
+    detalle: "Tenés varias. Elegí la de tu negocio: sus mensajes son los que va a responder la IA.",
+    leyenda: "Cuentas de Instagram",
+    conectar: "Conectar esta cuenta",
+  },
+};
+
+/**
+ * La persona administra varias páginas (o varias cuentas de Instagram, cada
+ * una en su página): elige cuál responde. Las trae /api/messenger/paginas o
+ * /api/instagram/cuentas.
+ */
+export function ElegirPagina({ red }: { red: keyof typeof TEXTOS_ELEGIR }) {
+  const textos = TEXTOS_ELEGIR[red];
   const notificar = useNotificar();
   const nombreGrupo = useId();
   const [paginas, setPaginas] = useState<Pagina[] | null>(null);
@@ -189,7 +220,7 @@ function ElegirPagina() {
 
   useEffect(() => {
     let vigente = true;
-    fetch("/api/messenger/paginas")
+    fetch(textos.ruta)
       .then((r) => r.json())
       .then((d: { paginas?: Pagina[] }) => {
         if (vigente) setPaginas(d.paginas ?? []);
@@ -200,27 +231,27 @@ function ElegirPagina() {
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [textos.ruta]);
 
   async function conectar() {
     setGuardando(true);
     setError("");
     try {
-      const r = await fetch("/api/messenger/paginas", {
+      const r = await fetch(textos.ruta, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ pagina: elegida }),
       });
       const d: { ok?: boolean; error?: string; para?: string } = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) {
-        setError(d.error ?? "No pudimos conectar la página. Probá de nuevo en un rato.");
+        setError(d.error ?? "No pudimos conectarla. Probá de nuevo en un rato.");
         return;
       }
-      notificar("Listo, tu página de Facebook quedó conectada.");
+      notificar(textos.listo);
       // Navegación completa: así se vuelven a leer las conexiones.
-      window.location.assign(d.para ? `/automatizaciones/${d.para}/configurar` : "/conexiones?messenger=conectada");
+      window.location.assign(d.para ? `/automatizaciones/${d.para}/configurar` : textos.vuelta);
     } catch {
-      setError("No pudimos conectar la página. Revisá tu conexión a internet y probá de nuevo.");
+      setError("No pudimos conectarla. Revisá tu conexión a internet y probá de nuevo.");
     } finally {
       setGuardando(false);
     }
@@ -228,7 +259,7 @@ function ElegirPagina() {
 
   if (paginas === null) {
     return (
-      <Mensaje tono="info" titulo="Buscando tus páginas de Facebook…" role="status">
+      <Mensaje tono="info" titulo={textos.buscando} role="status">
         Un momento.
       </Mensaje>
     );
@@ -236,18 +267,18 @@ function ElegirPagina() {
   if (paginas.length === 0) {
     return (
       <Mensaje tono="alerta" titulo="Pasó demasiado tiempo">
-        Para elegir la página, volvé a tocar «Conectar Facebook».
+        Para elegir, volvé a tocar «{textos.boton}».
       </Mensaje>
     );
   }
   return (
     <Tarjeta className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">¿Qué página de Facebook querés conectar?</h2>
-        <p className="text-sm text-texto-2">Administrás varias. Elegí la de tu negocio: sus mensajes son los que va a responder la IA.</p>
+        <h2 className="text-lg font-semibold">{textos.titulo}</h2>
+        <p className="text-sm text-texto-2">{textos.detalle}</p>
       </div>
       <fieldset className="space-y-2">
-        <legend className="sr-only">Páginas de Facebook</legend>
+        <legend className="sr-only">{textos.leyenda}</legend>
         {paginas.map((p) => (
           <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-control border border-borde px-3 py-2 has-[:checked]:border-marca">
             <input
@@ -258,7 +289,16 @@ function ElegirPagina() {
               onChange={() => setElegida(p.id)}
               className="size-4 accent-[var(--color-marca)]"
             />
-            <span>{p.nombre || `Página ${p.id}`}</span>
+            <span>
+              {p.instagram ? (
+                <>
+                  {p.instagram.usuario ? `@${p.instagram.usuario}` : "Cuenta de Instagram"}
+                  <span className="text-texto-2"> · página {p.nombre || p.id}</span>
+                </>
+              ) : (
+                p.nombre || `Página ${p.id}`
+              )}
+            </span>
           </label>
         ))}
       </fieldset>
@@ -268,7 +308,7 @@ function ElegirPagina() {
         </p>
       )}
       <Boton onClick={conectar} cargando={guardando} disabled={!elegida} icono={<Plug aria-hidden className="size-4" />}>
-        {guardando ? "Conectando…" : "Conectar esta página"}
+        {guardando ? "Conectando…" : textos.conectar}
       </Boton>
     </Tarjeta>
   );

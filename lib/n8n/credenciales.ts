@@ -109,9 +109,10 @@ export async function guardarCredencialWhatsApp(opciones: {
 }
 
 /**
- * El permiso de Instagram de la empresa. Va como parámetro access_token (así
- * lo pide también el pedido para renovarlo) y solo sirve contra la API de
- * Instagram. Con idPrevio se actualiza el token sin cambiar la credencial.
+ * El permiso de Instagram de la empresa: el token de la página de Facebook
+ * vinculada a la cuenta (inicio de sesión de Facebook; no vence). Va como
+ * parámetro access_token y solo sirve contra la Graph API. Con previa se
+ * actualiza el token sin cambiar la credencial.
  */
 export async function guardarCredencialInstagram(opciones: {
   empresa: string;
@@ -127,7 +128,7 @@ export async function guardarCredencialInstagram(opciones: {
         name: "access_token",
         value: opciones.token,
         allowedHttpRequestDomains: "domains",
-        allowedDomains: "graph.instagram.com",
+        allowedDomains: "graph.facebook.com",
       },
     },
     opciones.previa,

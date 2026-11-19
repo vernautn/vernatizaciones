@@ -33,7 +33,7 @@ Copiá `.env.example` a `.env.local` y completá los valores de Supabase (panel 
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | El cliente OAuth de Google Cloud (ver «Conexión con Google» abajo). |
 | `MERCADOPAGO_CLIENT_ID` / `MERCADOPAGO_CLIENT_SECRET` / `MERCADOPAGO_REDIRECT_URI` | La aplicación de Mercado Pago Developers (ver «Conexión con Mercado Pago» abajo). |
 | `META_APP_SECRET` / `META_VERIFY_TOKEN` | La app de Meta for Developers (ver «Conexión con WhatsApp e Instagram» abajo). |
-| `INSTAGRAM_APP_ID` / `INSTAGRAM_APP_SECRET` / `INSTAGRAM_REDIRECT_URI` | La misma app de Meta, producto Instagram. |
+| `INSTAGRAM_CONFIG_ID` / `INSTAGRAM_REDIRECT_URI` | La misma app de Meta: configuración «Conectar Instagram» del inicio de sesión con Facebook para empresas. |
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com) → **Get API key**. Para los pasos con IA. En el nivel gratis, Google puede usar los pedidos para mejorar sus productos: con clientes reales, activá la facturación del proyecto. |
 
 **Nunca subas `.env` ni `.env.local` al repo** (ya están en `.gitignore`). Para pasar las claves a la otra computadora, copialas a mano o sacalas de nuevo del panel.
@@ -96,7 +96,7 @@ Las «Respuestas automáticas con IA» usan una app de [Meta for Developers](htt
 2. **Configuración de la app → Básica → Clave secreta** va en `META_APP_SECRET`. En `META_VERIFY_TOKEN` poné un texto al azar.
 3. **Webhook** (en WhatsApp → Configuración y en Instagram → Configuración de la API): URL `<dirección https>/api/meta/webhook` y el mismo `META_VERIFY_TOKEN`. Suscribí el campo **messages**.
 4. **WhatsApp**: en **Configuración de la API** está el número de prueba de Meta. Agregá tu celular como destinatario (te llega un código por WhatsApp). La empresa conecta el número en **Conexiones → Conectar WhatsApp** pegando el **identificador del número** y el **token**.
-5. **Instagram** (cuenta profesional: de empresa o de creador): en **Configuración de la API con el inicio de sesión de Instagram → Configurar el inicio de sesión para empresas**, el *Instagram App ID* y el *Instagram App Secret* van en `INSTAGRAM_APP_ID` y `INSTAGRAM_APP_SECRET`, y la URL de redireccionamiento (`<dirección https>/api/instagram/callback`) en `INSTAGRAM_REDIRECT_URI`. La empresa conecta con **Conexiones → Conectar Instagram** (un botón, como Google y Mercado Pago). El permiso dura 60 días: el workflow lo renueva solo cada lunes.
+5. **Instagram** (cuenta profesional, de empresa o de creador, **vinculada a una página de Facebook**): se conecta con el inicio de sesión de Facebook de la misma app (las apps nuevas de Meta no tienen el de Instagram). En el caso de uso de Instagram con inicio de sesión de Facebook, sumá los permisos `instagram_basic`, `instagram_manage_messages` e `instagram_content_publish`; en **Inicio de sesión con Facebook para empresas → Configuraciones**, creá «Conectar Instagram» con esos permisos más `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement` y `business_management` (su id va en `INSTAGRAM_CONFIG_ID`) y sumá `<dirección https>/api/instagram/callback` a las URL de redireccionamiento. Suscribí la app al objeto **instagram** con el campo **messages** (`POST /{app-id}/subscriptions`). La empresa conecta con **Conexiones → Conectar Instagram**; se usa el token de la página vinculada, que no vence.
 
 Mientras la app de Meta esté en modo desarrollo, solo funciona con las cuentas que tienen un rol en la app. Para clientes reales hace falta la revisión de la app y la verificación del negocio de Meta.
 

@@ -332,7 +332,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://graph.instagram.com/v26.0/me/media",
+        "url": "https://graph.facebook.com/v26.0/%%instagram.cuenta%%/media",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpQueryAuth",
         "sendBody": true,
@@ -369,7 +369,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://graph.instagram.com/v26.0/me/media_publish",
+        "url": "https://graph.facebook.com/v26.0/%%instagram.cuenta%%/media_publish",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpQueryAuth",
         "sendQuery": true,

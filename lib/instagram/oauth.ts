@@ -1,47 +1,57 @@
 import "server-only";
-import { VERSION_GRAPH } from "@/lib/whatsapp/api";
+import {
+  APP_ID,
+  conectarPagina,
+  messengerConfigurado,
+  paginasConToken,
+  permisoDelUsuario,
+  urlDialogoFacebook,
+  type PaginaFacebook,
+  type PermisoUsuario,
+} from "@/lib/messenger/oauth";
 
 /*
-  «Business Login for Instagram» (API de Instagram con inicio de sesión de
-  Instagram): cada empresa conecta su cuenta profesional de Instagram con un
-  botón. La web hace el ida y vuelta (/api/instagram/conectar y /callback),
-  cambia el permiso corto por uno largo (60 días), suscribe la cuenta a los
-  avisos de mensajes y le entrega el token a n8n. El workflow lo renueva cada
-  semana (ver /api/n8n/instagram/token).
+  Conexión con la cuenta profesional de Instagram de la empresa, por el
+  inicio de sesión de Facebook («API de Instagram con inicio de sesión de
+  Facebook»: las apps nuevas de Meta no tienen el de Instagram). La cuenta
+  tiene que estar vinculada a una página de Facebook que administre quien
+  conecta. Es la misma app de Meta que Messenger (META_APP_ID y
+  META_APP_SECRET), con otra configuración de inicio de sesión
+  (INSTAGRAM_CONFIG_ID) que pide los permisos de Instagram.
 
-  En Meta for Developers → la app → Instagram → Configuración de la API con el
-  inicio de sesión de Instagram, la «URL de redireccionamiento de OAuth» tiene
-  que ser exactamente URL_CALLBACK_INSTAGRAM (https: en desarrollo, un túnel;
-  el callback rebota a la web como el de Mercado Pago).
+  Recorrido (/api/instagram/conectar y /callback): código → permiso largo del
+  usuario → sus páginas con su cuenta de Instagram → token de la página
+  elegida (no vence) → suscripción de la página a los avisos de mensajes
+  (sin eso no llegan los de Instagram) → credencial de n8n. Con varias
+  cuentas, la persona elige en Conexiones (/api/instagram/cuentas, misma
+  cookie cifrada que Messenger).
+
+  En Meta for Developers → la app → Inicio de sesión con Facebook para
+  empresas → Configuración, la «URL de redireccionamiento de OAuth válida»
+  tiene que incluir URL_CALLBACK_INSTAGRAM. Los avisos llegan al mismo
+  webhook (/api/meta/webhook) con object «instagram»: la app tiene que estar
+  suscripta a ese objeto con el campo «messages».
 */
 
-const APP_ID = process.env.INSTAGRAM_APP_ID ?? "";
-const APP_SECRET = process.env.INSTAGRAM_APP_SECRET ?? "";
+const CONFIG_ID = process.env.INSTAGRAM_CONFIG_ID ?? "";
 export const URL_APP = (process.env.NEXT_PUBLIC_URL_APP || "http://localhost:3000").replace(/\/+$/, "");
 
 export const URL_CALLBACK_INSTAGRAM = process.env.INSTAGRAM_REDIRECT_URI || `${URL_APP}/api/instagram/callback`;
-export const instagramConfigurado = Boolean(APP_ID && APP_SECRET);
+export const instagramConfigurado = messengerConfigurado && Boolean(APP_ID);
 
-const URL_GRAPH_IG = `https://graph.instagram.com/${VERSION_GRAPH}`;
-export const PERMISOS_INSTAGRAM = ["instagram_business_basic", "instagram_business_manage_messages"];
+/** Lo mínimo para ver la cuenta, suscribir la página y responder los mensajes. */
+export const PERMISOS_INSTAGRAM = ["instagram_basic", "instagram_manage_messages", "pages_show_list", "pages_manage_metadata"];
+// instagram_content_publish: para «Publicaciones programadas en Instagram» (no es obligatorio para los mensajes).
+const PERMISOS_PEDIDOS = [...PERMISOS_INSTAGRAM, "instagram_content_publish", "pages_read_engagement", "business_management"];
 
 /** Cookie con el «state» del pedido (y la automatización desde la que se vino). */
 export const COOKIE_ESTADO_IG = "vz_ig_oauth";
+/** Cookie con las cuentas para elegir (cifrada, como la de Messenger). */
+export const COOKIE_CUENTAS_IG = "vz_ig_cuentas";
 export const RUTA_COOKIE_ESTADO_IG = "/api/instagram";
 
 export function urlAutorizacion(estado: string) {
-  const url = new URL("https://www.instagram.com/oauth/authorize");
-  url.search = new URLSearchParams({
-    client_id: APP_ID,
-    redirect_uri: URL_CALLBACK_INSTAGRAM,
-    response_type: "code",
-    // También el de publicar (lo usa «Publicaciones programadas en Instagram»); no es obligatorio.
-    scope: [...PERMISOS_INSTAGRAM, "instagram_business_content_publish"].join(","),
-    // Que no ofrezca entrar con Facebook: la cuenta que se conecta es la de Instagram.
-    enable_fb_login: "false",
-    state: estado,
-  }).toString();
-  return url.toString();
+  return urlDialogoFacebook({ estado, vuelta: URL_CALLBACK_INSTAGRAM, configId: CONFIG_ID, permisos: PERMISOS_PEDIDOS });
 }
 
 /** A dónde volver: a la configuración de la automatización o a Conexiones con el resultado. */
@@ -53,71 +63,41 @@ export function urlVueltaIG(resultado: string, para: string) {
   return url;
 }
 
-async function json(respuesta: Response) {
-  const datos = await respuesta.json().catch(() => ({}));
-  if (!respuesta.ok || datos?.error || datos?.error_type) {
-    const mensaje = datos?.error_message ?? datos?.error?.message ?? "";
-    throw new Error(`Instagram respondió ${respuesta.status}: ${mensaje}`);
-  }
-  return datos;
+export function permisoParaInstagram(codigo: string) {
+  return permisoDelUsuario(codigo, URL_CALLBACK_INSTAGRAM);
+}
+
+export function faltanPermisosInstagram(permisos: string[]) {
+  return !PERMISOS_INSTAGRAM.every((p) => permisos.includes(p));
+}
+
+/** Las páginas de la persona que tienen una cuenta profesional de Instagram vinculada. */
+export async function cuentasDelUsuario(tokenUsuario: string): Promise<PaginaFacebook[]> {
+  return (await paginasConToken(tokenUsuario, true))
+    .filter((p) => p.instagram)
+    .map(({ id, nombre, instagram }) => ({ id, nombre, instagram }));
 }
 
 export interface CuentaInstagram {
-  /** Permiso de 60 días. */
+  /** Token de la página vinculada: el que usa n8n para responder y publicar. No vence. */
   token: string;
   /** Id de la cuenta profesional: el que llega en los avisos del webhook. */
   cuentaId: string;
   usuario: string;
+  /** La página de Facebook vinculada. */
+  paginaId: string;
   permisos: string[];
 }
 
-/**
- * Del código de la vuelta a una cuenta lista para usar: permiso corto →
- * permiso largo → datos de la cuenta → suscripción a los avisos de mensajes.
- */
-export async function conectarCuenta(codigo: string): Promise<CuentaInstagram> {
-  const corto = await json(
-    await fetch("https://api.instagram.com/oauth/access_token", {
-      method: "POST",
-      body: new URLSearchParams({
-        client_id: APP_ID,
-        client_secret: APP_SECRET,
-        grant_type: "authorization_code",
-        redirect_uri: URL_CALLBACK_INSTAGRAM,
-        code: codigo,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    }),
-  );
-  // La respuesta viene sola o dentro de «data», según la versión.
-  const datosCorto = Array.isArray(corto.data) ? corto.data[0] : corto;
-  const permisos = String(datosCorto?.permissions ?? "").split(/[\s,]+/).filter(Boolean);
-
-  const largo = await json(
-    await fetch(
-      `https://graph.instagram.com/access_token?${new URLSearchParams({
-        grant_type: "ig_exchange_token",
-        client_secret: APP_SECRET,
-        access_token: datosCorto.access_token,
-      })}`,
-      { signal: AbortSignal.timeout(15_000) },
-    ),
-  );
-  const token: string = largo.access_token;
-
-  const yo = await json(
-    await fetch(`${URL_GRAPH_IG}/me?${new URLSearchParams({ fields: "user_id,username", access_token: token })}`, {
-      signal: AbortSignal.timeout(10_000),
-    }),
-  );
-
-  // Sin esto, Meta no avisa de los mensajes nuevos de esta cuenta.
-  await json(
-    await fetch(
-      `${URL_GRAPH_IG}/me/subscribed_apps?${new URLSearchParams({ subscribed_fields: "messages", access_token: token })}`,
-      { method: "POST", signal: AbortSignal.timeout(10_000) },
-    ),
-  );
-
-  return { token, cuentaId: String(yo.user_id), usuario: String(yo.username ?? ""), permisos };
+/** Suscribe la página de la cuenta elegida a los avisos y devuelve lo que se guarda. */
+export async function conectarCuentaInstagram(permiso: PermisoUsuario, paginaId: string): Promise<CuentaInstagram> {
+  const pagina = await conectarPagina(permiso, paginaId, true);
+  if (!pagina.instagram) throw new Error("La página no tiene una cuenta de Instagram vinculada");
+  return {
+    token: pagina.token,
+    cuentaId: pagina.instagram.id,
+    usuario: pagina.instagram.usuario,
+    paginaId: pagina.id,
+    permisos: pagina.permisos,
+  };
 }

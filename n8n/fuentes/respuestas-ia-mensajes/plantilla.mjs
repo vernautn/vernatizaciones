@@ -1,6 +1,6 @@
 // Arma las plantillas de Respuestas con IA (WhatsApp, Instagram y Messenger): el mismo
 // recorrido y el mismo código (los .js de esta carpeta); cambia cómo se le
-// responde al cliente y, en Instagram, la renovación semanal del permiso.
+// responde al cliente.
 //
 // Recorrido: la web recibe el mensaje (webhook de Meta) y dispara el workflow
 // con el mensaje y lo último de la conversación → (si la empresa configuró una
@@ -71,9 +71,10 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
           ...cuerpoJson("={{ JSON.stringify({ recipient: { id: $json.contacto }, messaging_type: 'RESPONSE', message: { text: $json.respuesta } }) }}"),
           options: {},
         }, { ...reintentar, onError: "continueErrorOutput", credentials: cred.messenger })
+    // Con el token de la página vinculada a la cuenta (inicio de sesión de Facebook): «me» es la página.
     : nodo("Responder por Instagram", "n8n-nodes-base.httpRequest", 4.2, 1920, {
         method: "POST",
-        url: `https://graph.instagram.com/${VERSION_GRAPH}/me/messages`,
+        url: `https://graph.facebook.com/${VERSION_GRAPH}/me/messages`,
         authentication: "genericCredentialType",
         genericAuthType: "httpQueryAuth",
         ...cuerpoJson("={{ JSON.stringify({ recipient: { id: $json.contacto }, message: { text: $json.respuesta } }) }}"),
@@ -153,31 +154,6 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     "Qué anotar": salidas(a("¿Anotar tareas?")),
     "Armar el detalle": salidas(a("Registrar en el historial")),
   });
-
-  if (canal === "instagram") {
-    // El permiso de Instagram dura 60 días: se renueva cada lunes y la web actualiza la credencial.
-    fila(400);
-    nodos.push(
-      nodo("Cada lunes", "n8n-nodes-base.scheduleTrigger", 1.2, 0, {
-        rule: { interval: [{ field: "cronExpression", expression: "0 4 * * 1" }] },
-      }),
-      nodo("Renovar el permiso", "n8n-nodes-base.httpRequest", 4.2, 240, {
-        method: "GET",
-        url: "https://graph.instagram.com/refresh_access_token",
-        authentication: "genericCredentialType",
-        genericAuthType: "httpQueryAuth",
-        ...consulta({ grant_type: "ig_refresh_token" }),
-        options: {},
-      }, { ...reintentar, credentials: cred.instagram }),
-      nodo("Guardar el permiso nuevo", "n8n-nodes-base.httpRequest", 4.2, 480,
-        alWeb("%%motor.instagramTokenUrl%%", {
-          automatizacion_id: "%%automatizacion.id%%",
-          token: "={{ $json.access_token }}",
-        }),
-        reintentar),
-    );
-    enCadena(connections, ["Cada lunes", "Renovar el permiso", "Guardar el permiso nuevo"]);
-  }
 
   escribirPlantilla(destino, nombre, nodos, connections);
 }

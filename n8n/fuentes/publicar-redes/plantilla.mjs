@@ -69,9 +69,10 @@ export function generarPublicarRedes({ carpeta, destino, nombre, prefijos, red }
   const publicar = instagram
     ? [
         // Instagram publica en dos pasos: arma la publicación con la imagen y después la publica.
+        // Con el token de la página vinculada (inicio de sesión de Facebook), sobre el id de la cuenta.
         nodo("Crear la publicación", "n8n-nodes-base.httpRequest", 4.2, 2160, {
           method: "POST",
-          url: `https://graph.instagram.com/${VERSION_GRAPH}/me/media`,
+          url: `https://graph.facebook.com/${VERSION_GRAPH}/%%instagram.cuenta%%/media`,
           authentication: "genericCredentialType",
           genericAuthType: "httpQueryAuth",
           ...cuerpoJson("={{ JSON.stringify({ image_url: $json.imagen, caption: $json.texto }) }}"),
@@ -79,7 +80,7 @@ export function generarPublicarRedes({ carpeta, destino, nombre, prefijos, red }
         }, { ...reintentar, onError: "continueRegularOutput", credentials: cred.instagram }),
         nodo("Publicar", "n8n-nodes-base.httpRequest", 4.2, 2400, {
           method: "POST",
-          url: `https://graph.instagram.com/${VERSION_GRAPH}/me/media_publish`,
+          url: `https://graph.facebook.com/${VERSION_GRAPH}/%%instagram.cuenta%%/media_publish`,
           authentication: "genericCredentialType",
           genericAuthType: "httpQueryAuth",
           ...consulta({ creation_id: "={{ $json.id ?? '' }}" }),

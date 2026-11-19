@@ -64,7 +64,6 @@ function valoresDelMotor(): Valores {
     "motor.callbackUrl": URL_CALLBACK,
     "motor.nuevosUrl": `${URL_API_N8N}/nuevos`,
     "motor.mensajesUrl": `${URL_API_N8N}/mensajes`,
-    "motor.instagramTokenUrl": `${URL_API_N8N}/instagram/token`,
     "motor.contactosUrl": `${URL_API_N8N}/contactos`,
     "motor.mantenimientoUrl": `${URL_API_N8N}/mantenimiento`,
     "motor.saludUrl": `${URL_API_N8N}/salud`,
@@ -146,8 +145,8 @@ export interface DatosWorkflow {
   mercadoLibre: { credencial: string | null; cuenta: string | null };
   /** Credencial de WhatsApp de la empresa en n8n e identificador de su número. */
   whatsapp: { credencial: string | null; numeroId: string | null };
-  /** Credencial de Instagram de la empresa en n8n. */
-  instagram: { credencial: string | null };
+  /** Credencial de Instagram de la empresa en n8n e id de su cuenta profesional. */
+  instagram: { credencial: string | null; cuenta: string | null };
   /** Credencial de la página de Facebook (Messenger) de la empresa en n8n. */
   messenger: { credencial: string | null };
 }
@@ -186,6 +185,7 @@ async function armarWorkflow(datos: DatosWorkflow): Promise<WorkflowN8n> {
     "empresa.nombre": datos.empresa,
     "mercadopago.cuenta": datos.mercadoPago.cuenta ?? "",
     "mercadolibre.cuenta": datos.mercadoLibre.cuenta ?? "",
+    "instagram.cuenta": datos.instagram.cuenta ?? "",
     "motor.webhookRuta": rutaEjecutarAhora(datos.id),
   });
   await asegurarMantenimiento();

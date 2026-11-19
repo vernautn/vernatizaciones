@@ -36,7 +36,7 @@ import {
 } from "@/lib/datos";
 import { faltanParaAutomatizacion } from "@/lib/google/permisos";
 import { irAConectar, useConectando } from "./conectar";
-import { CuentaMessenger, ResultadoMessenger } from "./cuenta-messenger";
+import { CuentaMessenger, ElegirPagina, ResultadoMessenger } from "./cuenta-messenger";
 import { CuentaWhatsApp } from "./cuenta-whatsapp";
 import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
 import { DialogoDesconectar } from "./dialogo-desconectar";
@@ -445,7 +445,7 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
             ) : instagram.conectada ? (
               "Tu cuenta de Instagram está conectada."
             ) : (
-              "La cuenta de Instagram de tu negocio (de empresa o de creador). La necesita «Respuestas automáticas con IA por Instagram»."
+              "La cuenta de Instagram de tu negocio (de empresa o de creador), vinculada a su página de Facebook: se conecta entrando con Facebook. La necesitan las respuestas con IA por Instagram y las publicaciones programadas."
             )}
           </p>
         </div>
@@ -499,23 +499,41 @@ function ResultadoInstagram() {
           Ya la pueden usar tus automatizaciones.
         </Mensaje>
       );
+    case "elegir":
+      return <ElegirPagina red="instagram" />;
     case "cancelado":
       return (
         <Mensaje tono="alerta" titulo="No se conectó tu cuenta de Instagram">
-          No diste el permiso en la pantalla de Instagram. Cuando quieras, volvé a intentarlo.
+          No diste el permiso en la pantalla de Facebook. Cuando quieras, volvé a intentarlo.
         </Mensaje>
       );
     case "permisos":
       return (
         <Mensaje tono="alerta" titulo="Faltaron permisos">
-          Para responder tus mensajes, en la pantalla de Instagram dejá tildados todos los permisos que te
-          pide. Volvé a intentarlo.
+          Para responder tus mensajes, en la pantalla de Facebook dejá tildados todos los permisos y elegí la página
+          y la cuenta de Instagram de tu negocio. Volvé a intentarlo.
+        </Mensaje>
+      );
+    case "sin-cuentas":
+      return (
+        <Mensaje tono="alerta" titulo="No encontramos una cuenta de Instagram para conectar">
+          Ninguna de tus páginas de Facebook tiene vinculada una cuenta de Instagram de empresa o de creador (o no la
+          elegiste en la pantalla de Facebook). Pasá la cuenta de Instagram a profesional y vinculala a la página de tu
+          negocio desde el Centro de cuentas o desde la configuración de la página. Después volvé a intentarlo.
+        </Mensaje>
+      );
+    case "en-uso":
+      return (
+        <Mensaje tono="error" titulo="Esa cuenta ya está conectada en otra empresa">
+          Una cuenta de Instagram solo puede estar conectada en una empresa de vernatizaciones. Desconectala allá
+          primero.
         </Mensaje>
       );
     case "error":
       return (
         <Mensaje tono="error" titulo="No pudimos conectar tu cuenta de Instagram">
-          Revisá que sea una cuenta de empresa o de creador y probá de nuevo en un rato. Si sigue pasando, avisanos.
+          Revisá que sea una cuenta de empresa o de creador vinculada a tu página y probá de nuevo en un rato. Si
+          sigue pasando, avisanos.
         </Mensaje>
       );
     case "no-disponible":
