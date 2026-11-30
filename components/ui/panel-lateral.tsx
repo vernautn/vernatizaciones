@@ -50,7 +50,7 @@ export function PanelLateral({
               {subtitulo && (
                 <p className="text-sm font-medium text-texto-2">{subtitulo}</p>
               )}
-              <h2 id={idTitulo} className="text-xl font-semibold leading-snug">
+              <h2 id={idTitulo} className="text-xl font-bold leading-snug">
                 {titulo}
               </h2>
             </div>

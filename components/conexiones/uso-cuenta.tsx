@@ -18,7 +18,7 @@ export function UsoDeLaCuenta({ estado, cuenta, conectada }: { estado: EstadoApp
   const titulos = (lista: typeof uso.funcionando) => enumerar(lista.map((a) => `«${tituloDe(a.tipo)}»`));
   return (
     <div className="border-t border-borde pt-5">
-      <h3 className="text-sm font-semibold">Quién la usa</h3>
+      <h3 className="text-sm font-bold">Quién la usa</h3>
       <p className="mt-2 text-sm text-texto-2">
         {uso.funcionando.length > 0
           ? `${uso.funcionando.length === 1 ? "La usa" : "La usan"} ${titulos(uso.funcionando)}.`
@@ -28,7 +28,7 @@ export function UsoDeLaCuenta({ estado, cuenta, conectada }: { estado: EstadoApp
       </p>
       {uso.ultimaBien && ahora !== null && (
         <p className="mt-2 flex items-center gap-1.5 text-sm">
-          <CircleCheck aria-hidden className="size-4 shrink-0 text-marca" />
+          <CircleCheck aria-hidden className="size-4 shrink-0 text-exito" />
           <span>
             Anduvo bien por última vez {haceCuanto(uso.ultimaBien.fecha, ahora)}, con «{tituloDe(uso.ultimaBien.tipo)}».
           </span>

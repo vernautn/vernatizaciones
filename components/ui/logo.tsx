@@ -11,17 +11,17 @@ export function Logo({ className }: { className?: string }) {
         className="size-8 shrink-0"
         fill="none"
       >
-        <rect width="32" height="32" rx="9" className="fill-marca" />
+        <rect width="32" height="32" rx="9" className="fill-tinta" />
         <path
-          d="M9 10.5 14.5 22 23 10"
+          d="M9 10.5 14.5 22 22 11.5"
           stroke="white"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="23" cy="10" r="2.2" fill="white" />
+        <circle cx="23.2" cy="9.4" r="3.2" className="fill-sol" />
       </svg>
-      <span className="font-titulo text-lg font-semibold tracking-tight">
+      <span className="font-titulo text-lg font-bold tracking-tight">
         {MARCA}
       </span>
     </span>

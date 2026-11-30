@@ -23,10 +23,12 @@ export function Chip({
   );
 }
 
-type TonoInsignia = "marca" | "neutro" | "error" | "alerta";
+type TonoInsignia = "marca" | "exito" | "claro" | "neutro" | "error" | "alerta";
 
 const tonos: Record<TonoInsignia, string> = {
-  marca: "bg-marca-suave text-marca",
+  marca: "bg-sol-suave text-tinta",
+  exito: "bg-exito-suave text-exito",
+  claro: "bg-tarjeta text-texto",
   neutro: "bg-fondo text-texto-2",
   error: "bg-error-suave text-error",
   alerta: "bg-alerta-suave text-alerta",

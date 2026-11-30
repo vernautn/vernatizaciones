@@ -33,7 +33,7 @@ function Variacion({ valor, contra, subirEsBueno = true }: { valor: number | nul
   const bueno = igual ? null : sube === subirEsBueno;
   return (
     <p className="mt-1 flex items-center gap-1 text-sm text-texto-2">
-      <Icono aria-hidden className={cn("size-4 shrink-0", bueno === null ? "text-texto-2" : bueno ? "text-marca" : "text-error")} />
+      <Icono aria-hidden className={cn("size-4 shrink-0", bueno === null ? "text-texto-2" : bueno ? "text-exito" : "text-error")} />
       <span>
         <span className="font-semibold text-texto">{igual ? "Igual" : `${pct(valor)} ${sube ? "más" : "menos"}`}</span> que {contra}
       </span>
@@ -61,7 +61,7 @@ function Objetivo({ i }: { i: Indicadores }) {
   return (
     <Tarjeta>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-lg font-semibold">Objetivo de {nombreMes(i.mes.clave)}</h2>
+        <h2 className="text-lg font-bold">Objetivo de {nombreMes(i.mes.clave)}</h2>
         <p className="tabular-nums text-texto-2">
           <span className="font-semibold text-texto">{entero(i.mes.ventas)}</span> de {entero(o.monto)}
         </p>
@@ -128,7 +128,7 @@ function Clientes({ i }: { i: Indicadores }) {
       </div>
       {c.top.length > 0 && (
         <Tarjeta>
-          <h3 className="text-lg font-semibold">Los que más te compraron en el último año</h3>
+          <h3 className="text-lg font-bold">Los que más te compraron en el último año</h3>
           {conMargen && <p className={nota}>«Te dejó» es la venta menos el costo de lo que llevó (cuando reconocimos todos sus productos).</p>}
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -269,7 +269,7 @@ export function PanelIndicadores() {
 
       {r && r.gananciaBruta !== null && r.costoVendido !== null && (
         <Tarjeta>
-          <h2 className="text-lg font-semibold">Lo que deja lo que vendés</h2>
+          <h2 className="text-lg font-bold">Lo que deja lo que vendés</h2>
           <p className="mt-2 text-sm text-texto-2">
             En {mes}, lo vendido que pudimos comparar con tus costos dejó{" "}
             <span className="font-semibold text-texto">{entero(r.gananciaBruta)}</span> (costó {entero(r.costoVendido)}).
@@ -282,11 +282,11 @@ export function PanelIndicadores() {
       <Seccion id="indicadores-ventas" titulo="Ventas" descripcion="Pasá el mouse por una columna (o usá las flechas del teclado) para ver el número exacto.">
         <div className="grid gap-4 xl:grid-cols-2">
           <Tarjeta>
-            <h3 className="mb-4 text-lg font-semibold">Por mes, último año</h3>
+            <h3 className="mb-4 text-lg font-bold">Por mes, último año</h3>
             <Columnas titulo="Ventas por mes del último año" datos={porMes} formato={entero} cadaCuantasAngosto={2} notaParcial="mes en curso" />
           </Tarjeta>
           <Tarjeta>
-            <h3 className="mb-4 text-lg font-semibold">Por día, últimos 30 días</h3>
+            <h3 className="mb-4 text-lg font-bold">Por día, últimos 30 días</h3>
             <Columnas titulo="Ventas por día de los últimos 30 días" datos={porDia} formato={entero} cadaCuantas={5} />
           </Tarjeta>
         </div>

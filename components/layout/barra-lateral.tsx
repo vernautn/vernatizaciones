@@ -75,7 +75,7 @@ export function BarraLateral() {
         </div>
       </div>
 
-      <nav aria-label="Principal" className="sin-barra mt-2 overflow-x-auto px-2 pb-2 lg:mt-8 lg:flex-1 lg:px-3">
+      <nav aria-label="Principal" className="sin-barra relative mt-2 overflow-x-auto px-2 pb-2 lg:mt-8 lg:flex-1 lg:px-3">
         <ul className="flex gap-1 lg:flex-col">
           {items.map(({ href, nombre, Icono, contador }) => {
             const actual = pathname === href || pathname.startsWith(`${href}/`);
@@ -88,7 +88,7 @@ export function BarraLateral() {
                   className={cn(
                     "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-control px-3 text-sm font-semibold transition-colors",
                     actual
-                      ? "bg-marca-suave text-marca"
+                      ? "bg-marca-suave text-texto"
                       : "text-texto-2 hover:bg-fondo hover:text-texto",
                   )}
                 >
@@ -98,7 +98,7 @@ export function BarraLateral() {
                     <span
                       className={cn(
                         "ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
-                        actual ? "bg-marca text-white" : cuenta.alerta ? "bg-alerta-suave text-alerta" : "bg-fondo text-texto",
+                        cuenta.alerta ? "bg-sol text-tinta" : actual ? "bg-tarjeta text-texto" : "bg-fondo text-texto",
                       )}
                     >
                       {cuenta.valor}
@@ -113,8 +113,8 @@ export function BarraLateral() {
       </nav>
 
       <div className="hidden border-t border-borde p-4 lg:block">
-        <p className="px-1 text-xs font-medium uppercase tracking-wide text-texto-2">Empresa</p>
-        <p className="mt-1 truncate px-1 font-titulo text-base font-semibold">
+        <p className="px-1 text-xs font-medium text-texto-2">Empresa</p>
+        <p className="mt-1 truncate px-1 font-titulo text-base font-bold">
           {estado.empresa?.nombre}
         </p>
         <p className="truncate px-1 text-sm text-texto-2">{estado.usuario?.email}</p>

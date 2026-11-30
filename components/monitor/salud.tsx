@@ -15,7 +15,7 @@ const iconos = {
 } as const;
 
 const colores: Record<TonoSalud, string> = {
-  marca: "text-marca",
+  marca: "text-exito",
   alerta: "text-alerta",
   error: "text-error",
   neutro: "text-texto-2",
@@ -24,7 +24,7 @@ const colores: Record<TonoSalud, string> = {
 export function InsigniaSalud({ texto }: { texto: TextoSalud }) {
   const Icono = texto.tono === "alerta" && texto.corto === "Se va a reintentar" ? Clock : iconos[texto.tono];
   return (
-    <Insignia tono={texto.tono} icono={<Icono aria-hidden className="size-3.5" />}>
+    <Insignia tono={texto.tono === "marca" ? "exito" : texto.tono} icono={<Icono aria-hidden className="size-3.5" />}>
       {texto.corto}
     </Insignia>
   );

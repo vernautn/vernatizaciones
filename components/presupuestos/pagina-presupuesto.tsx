@@ -74,16 +74,16 @@ export function PaginaPresupuesto({ token, presupuesto }: { token: string; presu
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-16 pt-8 sm:pt-12">
       <header className="mb-8 space-y-1">
-        {p.empresa && <p className="text-sm font-semibold uppercase tracking-wide text-marca">{p.empresa}</p>}
-        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Presupuesto N° {p.numero}</h1>
+        {p.empresa && <p className="text-sm font-semibold text-marca">{p.empresa}</p>}
+        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Presupuesto N° {p.numero}</h1>
         <p className="text-texto-2">
           {nombre ? `Para ${p.cliente}` : "Tu presupuesto"}
           {p.fecha && ` · del ${fechaTexto(p.fecha)}`}
         </p>
       </header>
 
-      <section aria-labelledby={`${id}-detalle`} className="rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
-        <h2 id={`${id}-detalle`} className="mb-4 flex items-center gap-2 text-lg font-semibold">
+      <section aria-labelledby={`${id}-detalle`} className="rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
+        <h2 id={`${id}-detalle`} className="mb-4 flex items-center gap-2 text-lg font-bold">
           <FileText aria-hidden className="size-5 text-marca" strokeWidth={1.75} />
           Detalle
         </h2>
@@ -164,7 +164,7 @@ export function PaginaPresupuesto({ token, presupuesto }: { token: string; presu
           </Mensaje>
         )}
         {estado === "rechazado" && (
-          <div role="status" className="flex items-start gap-3 rounded-tarjeta border border-borde bg-tarjeta p-4">
+          <div role="status" className="flex items-start gap-3 rounded-tarjeta border border-transparent bg-tarjeta p-4">
             <CircleX aria-hidden className="mt-0.5 size-5 shrink-0 text-texto-2" />
             <p>
               {respondioRecien
@@ -185,7 +185,7 @@ export function PaginaPresupuesto({ token, presupuesto }: { token: string; presu
         )}
         {respondioRecien && estado === "aceptado" && (
           <p className="flex items-center gap-1.5 text-sm text-texto-2">
-            <CircleCheck aria-hidden className="size-4 text-marca" />
+            <CircleCheck aria-hidden className="size-4 text-exito" />
             Podés cerrar esta página.
           </p>
         )}

@@ -246,8 +246,8 @@ function ItemActiva({
   const insignia = salud ? (
     <InsigniaSalud texto={salud} />
   ) : activa.estado === "activa" ? (
-      <Insignia tono="marca">
-        <span aria-hidden className="size-2 rounded-full bg-marca" />
+      <Insignia tono="exito">
+        <span aria-hidden className="size-2 rounded-full bg-exito" />
         Funcionando
       </Insignia>
     ) : activa.estado === "pausada" ? (
@@ -264,13 +264,13 @@ function ItemActiva({
   const idFormulario = `formulario-${activa.id}`;
 
   return (
-    <article className="rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
+    <article className="rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex flex-1 gap-4">
           <IconoAutomatizacion nombre={auto.icono} />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold leading-snug">{auto.titulo}</h2>
+              <h2 className="text-lg font-bold leading-snug">{auto.titulo}</h2>
               {insignia}
             </div>
             <p className="text-sm text-texto-2">
@@ -282,7 +282,7 @@ function ItemActiva({
                 <>
                   <span className="font-medium">{haceCuanto(ultima.fecha)}</span>
                   {ultima.resultado === "ok" ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-marca">
+                    <span className="inline-flex items-center gap-1 font-semibold text-exito">
                       <CircleCheck aria-hidden className="size-4" /> OK
                     </span>
                   ) : (

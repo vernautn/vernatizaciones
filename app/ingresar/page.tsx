@@ -17,13 +17,13 @@ export default function PaginaIngresar() {
       <section className="flex flex-col justify-between gap-8 lg:w-1/2 lg:max-w-xl lg:py-6">
         <Logo />
         <div className="hidden lg:block">
-          <h1 className="text-5xl font-semibold leading-[1.05]">
+          <h1 className="text-5xl font-bold leading-[1.05]">
             Las tareas repetitivas de tu empresa, en piloto automático.
           </h1>
           <ul className="mt-8 space-y-4">
             {puntos.map((p) => (
               <li key={p} className="flex gap-3 text-lg text-texto-2">
-                <CircleCheck aria-hidden className="mt-1 size-5 shrink-0 text-marca" />
+                <CircleCheck aria-hidden className="mt-1 size-5 shrink-0 text-exito" />
                 {p}
               </li>
             ))}

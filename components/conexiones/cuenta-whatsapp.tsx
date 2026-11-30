@@ -73,9 +73,9 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
         </span>
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold">WhatsApp</h2>
+            <h2 className="text-xl font-bold">WhatsApp</h2>
             {whatsapp.conectada ? (
-              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+              <Insignia tono="exito" icono={<CircleCheck aria-hidden className="size-3.5" />}>
                 Conectado
               </Insignia>
             ) : (
@@ -170,7 +170,7 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
 
       <UsoDeLaCuenta estado={estado} cuenta="whatsapp" conectada={whatsapp.conectada} />
       <div className="border-t border-borde pt-5">
-        <h3 className="text-sm font-semibold">Para qué lo usamos</h3>
+        <h3 className="text-sm font-bold">Para qué lo usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>

@@ -58,13 +58,13 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
             key={n.id}
             className={cn(
               "animate-aparecer pointer-events-auto flex w-full items-start gap-3 rounded-tarjeta border bg-tarjeta p-4 text-sm shadow-lg shadow-black/5",
-              n.tono === "error" ? "border-error-borde" : "border-marca-borde",
+              n.tono === "error" ? "border-error-borde" : "border-exito-borde",
             )}
           >
             {n.tono === "error" ? (
               <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-error" />
             ) : (
-              <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-marca" />
+              <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-exito" />
             )}
             <p className="flex-1 pt-0.5">{n.texto}</p>
             <button

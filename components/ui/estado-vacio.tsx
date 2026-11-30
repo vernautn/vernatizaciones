@@ -16,7 +16,7 @@ export function EstadoVacio({
       <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-marca-suave text-marca">
         {icono}
       </div>
-      <h2 className="text-lg font-semibold">{titulo}</h2>
+      <h2 className="text-lg font-bold">{titulo}</h2>
       {children && (
         <p className="mt-1 max-w-md text-sm text-texto-2">{children}</p>
       )}

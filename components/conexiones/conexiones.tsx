@@ -78,7 +78,7 @@ function InsigniaConexion({ conectada, vencida }: { conectada: boolean; vencida:
     );
   }
   return conectada ? (
-    <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+    <Insignia tono="exito" icono={<CircleCheck aria-hidden className="size-3.5" />}>
       Conectada
     </Insignia>
   ) : (
@@ -158,7 +158,7 @@ export function Conexiones() {
           </span>
           <div className="flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold">Cuenta de Google</h2>
+              <h2 className="text-xl font-bold">Cuenta de Google</h2>
               <InsigniaConexion conectada={google.conectada} vencida={Boolean(google.vencidaEl)} />
             </div>
             <p className="text-texto-2">
@@ -199,7 +199,7 @@ export function Conexiones() {
         <UsoDeLaCuenta estado={estado} cuenta="google" conectada={google.conectada} />
 
         <div className="border-t border-borde pt-5">
-          <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+          <h3 className="text-sm font-bold">Para qué la usamos</h3>
           <ul className="mt-3 grid gap-4 md:grid-cols-2">
             {permisos.map(({ Icono, nombre, uso }) => (
               <li key={nombre} className="flex gap-3">
@@ -280,7 +280,7 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
         </span>
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold">Mercado Pago</h2>
+            <h2 className="text-xl font-bold">Mercado Pago</h2>
             <InsigniaConexion conectada={mercadoPago.conectada} vencida={Boolean(mercadoPago.vencidaEl)} />
           </div>
           <p className="text-texto-2">
@@ -319,7 +319,7 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
       <UsoDeLaCuenta estado={estado} cuenta="mercadoPago" conectada={mercadoPago.conectada} />
 
       <div className="border-t border-borde pt-5">
-        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+        <h3 className="text-sm font-bold">Para qué la usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <Receipt aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>
@@ -427,9 +427,9 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
         </span>
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold">Instagram</h2>
+            <h2 className="text-xl font-bold">Instagram</h2>
             {instagram.conectada ? (
-              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+              <Insignia tono="exito" icono={<CircleCheck aria-hidden className="size-3.5" />}>
                 Conectada
               </Insignia>
             ) : (
@@ -465,7 +465,7 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
       <UsoDeLaCuenta estado={estado} cuenta="instagram" conectada={instagram.conectada} />
 
       <div className="border-t border-borde pt-5">
-        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+        <h3 className="text-sm font-bold">Para qué la usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>
@@ -584,7 +584,7 @@ function CuentaMercadoLibre({ estado }: { estado: EstadoApp }) {
         </span>
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold">Mercado Libre</h2>
+            <h2 className="text-xl font-bold">Mercado Libre</h2>
             <InsigniaConexion conectada={mercadoLibre.conectada} vencida={Boolean(mercadoLibre.vencidaEl)} />
           </div>
           <p className="text-texto-2">
@@ -623,7 +623,7 @@ function CuentaMercadoLibre({ estado }: { estado: EstadoApp }) {
       <UsoDeLaCuenta estado={estado} cuenta="mercadoLibre" conectada={mercadoLibre.conectada} />
 
       <div className="border-t border-borde pt-5">
-        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
+        <h3 className="text-sm font-bold">Para qué la usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>

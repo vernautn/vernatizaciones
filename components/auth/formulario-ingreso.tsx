@@ -87,7 +87,7 @@ export function FormularioIngreso() {
 
   return (
     <Tarjeta className="w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold lg:sr-only">
+      <h1 className="text-2xl font-bold lg:sr-only">
         Las tareas repetitivas de tu empresa, en piloto automático.
       </h1>
       <div
@@ -118,7 +118,7 @@ export function FormularioIngreso() {
         ))}
       </div>
 
-      <h2 className="mt-6 text-xl font-semibold">
+      <h2 className="mt-6 text-xl font-bold">
         {modo === "ingresar" ? "Qué bueno verte de nuevo" : "Creá tu cuenta gratis"}
       </h2>
       <p className="mt-1 text-sm text-texto-2">

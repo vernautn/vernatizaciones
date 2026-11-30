@@ -55,13 +55,13 @@ export function PaginaTurno({ token, turno, reservar }: { token: string; turno: 
   if (listo) {
     return (
       <Marco empresa={turno.empresa}>
-        <div role="status" className="space-y-4 rounded-tarjeta border border-marca-borde bg-tarjeta p-6 text-center sm:p-8">
+        <div role="status" className="space-y-4 rounded-tarjeta border border-exito-borde bg-tarjeta p-6 text-center sm:p-8">
           {listo.estado === "cancelado" ? (
             <CalendarX2 aria-hidden className="mx-auto size-12 text-texto-2" strokeWidth={1.75} />
           ) : (
-            <CircleCheck aria-hidden className="mx-auto size-12 text-marca" strokeWidth={1.75} />
+            <CircleCheck aria-hidden className="mx-auto size-12 text-exito" strokeWidth={1.75} />
           )}
-          <h2 className="text-2xl font-semibold">
+          <h2 className="text-2xl font-bold">
             {listo.estado === "confirmado"
               ? "¡Gracias! Confirmaste tu turno"
               : listo.estado === "cancelado"
@@ -116,7 +116,7 @@ export function PaginaTurno({ token, turno, reservar }: { token: string; turno: 
   return (
     <Marco empresa={turno.empresa}>
       <div className="space-y-6">
-        <div className="space-y-2 rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
+        <div className="space-y-2 rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
           <p className="flex items-start gap-2 text-lg">
             <CalendarCheck aria-hidden className="mt-1 size-5 shrink-0 text-marca" />
             <span>
@@ -219,8 +219,8 @@ function Cambiar({
 
   const dia = dias?.find((d) => d.fecha === fecha);
   return (
-    <div className="space-y-6 rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Elegí el día y el horario nuevos</h2>
+    <div className="space-y-6 rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
+      <h2 className="text-lg font-bold">Elegí el día y el horario nuevos</h2>
       {error ? (
         <Mensaje tono="error" titulo="No pudimos cargar los horarios">
           Probá de nuevo en un rato.
@@ -279,8 +279,8 @@ function Marco({ empresa, children }: { empresa: string; children: React.ReactNo
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-16 pt-8 sm:pt-12">
       <header className="mb-8 space-y-1">
-        {empresa && <p className="text-sm font-semibold uppercase tracking-wide text-marca">{empresa}</p>}
-        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Tu turno</h1>
+        {empresa && <p className="text-sm font-semibold text-marca">{empresa}</p>}
+        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Tu turno</h1>
       </header>
       {children}
     </main>

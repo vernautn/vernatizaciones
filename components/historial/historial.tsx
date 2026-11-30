@@ -72,7 +72,7 @@ function ListaActividad() {
     );
   }
   return (
-    <ul className="divide-y divide-borde rounded-tarjeta border border-borde bg-tarjeta">
+    <ul className="divide-y divide-borde rounded-tarjeta border border-transparent bg-tarjeta">
       {estado.actividad.map((a) => (
         <li key={a.id} className="flex gap-3 p-4 text-sm">
           {a.quien ? (
@@ -94,7 +94,7 @@ function ListaActividad() {
 
 function Resultado({ resultado }: { resultado: ResultadoEjecucion }) {
   return resultado === "ok" ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-marca-suave px-2.5 py-1 text-xs font-bold text-marca">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-exito-suave px-2.5 py-1 text-xs font-bold text-exito">
       <CircleCheck aria-hidden className="size-3.5" /> OK
     </span>
   ) : (
@@ -175,7 +175,7 @@ function ListaHistorial() {
           {/* Celular: tarjetas */}
           <ul className="space-y-3 md:hidden">
             {lista.map((e) => (
-              <li key={e.id} className="rounded-tarjeta border border-borde bg-tarjeta p-4">
+              <li key={e.id} className="rounded-tarjeta border border-transparent bg-tarjeta p-4">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{tituloDe(e.tipo)}</p>
                   <Resultado resultado={e.resultado} />
@@ -187,10 +187,10 @@ function ListaHistorial() {
           </ul>
 
           {/* Escritorio: tabla */}
-          <div className="hidden overflow-hidden rounded-tarjeta border border-borde bg-tarjeta md:block">
+          <div className="hidden overflow-hidden rounded-tarjeta border border-transparent bg-tarjeta md:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Ejecuciones de tus automatizaciones</caption>
-              <thead className="border-b border-borde bg-fondo/60 text-xs uppercase tracking-wide text-texto-2">
+              <thead className="border-b border-borde bg-fondo/60 text-xs text-texto-2">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-bold">Fecha</th>
                   <th scope="col" className="px-5 py-3 font-bold">Automatización</th>

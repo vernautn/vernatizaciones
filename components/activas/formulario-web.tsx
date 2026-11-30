@@ -47,7 +47,7 @@ export function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: stri
     <Boton
       variante="secundario"
       onClick={copiar}
-      icono={copiado ? <Check aria-hidden className="size-4 text-marca" /> : <Copy aria-hidden className="size-4" />}
+      icono={copiado ? <Check aria-hidden className="size-4 text-exito" /> : <Copy aria-hidden className="size-4" />}
     >
       <span aria-live="polite">{copiado ? "Copiado" : etiqueta}</span>
     </Boton>

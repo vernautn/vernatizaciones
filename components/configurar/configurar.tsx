@@ -90,7 +90,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
   if (existente && !editando && !guardando) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <h1 className="text-3xl font-bold">{auto.titulo}</h1>
         <Mensaje
           tono="exito"
           titulo="Esta automatización ya está activa"
@@ -112,7 +112,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
           Volver a automatizaciones
         </BotonLink>
-        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <h1 className="text-3xl font-bold">{auto.titulo}</h1>
         <Mensaje
           tono="alerta"
           titulo={`Antes de activarla, conectá ${cuentasEnTexto(faltanCuentas)}`}
@@ -135,7 +135,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
           Volver a automatizaciones
         </BotonLink>
-        <h1 className="text-3xl font-semibold">{auto.titulo}</h1>
+        <h1 className="text-3xl font-bold">{auto.titulo}</h1>
         <Mensaje tono="alerta" titulo="Antes de activarla, dale a Google estos permisos" acciones={<BotonDarPermisos slug={slug} />}>
           Para esta automatización, Google te va a pedir permiso para {listaPermisos(faltanPermisos)}. Es
           un solo paso y volvés acá.
@@ -187,7 +187,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
           <p className="text-sm font-semibold text-texto-2">
             {editando ? "Editar configuración" : "Configurar y activar"} · {nombreArea[auto.area]}
           </p>
-          <h1 className="text-3xl font-semibold leading-tight">{auto.titulo}</h1>
+          <h1 className="text-3xl font-bold leading-tight">{auto.titulo}</h1>
         </div>
       </header>
 
@@ -195,7 +195,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         <Tarjeta>
           <form ref={formRef} onSubmit={enviar} noValidate className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold">
+              <h2 className="text-lg font-bold">
                 {editando ? "Tu configuración" : "Completá estos datos y listo"}
               </h2>
               <p className="mt-1 text-sm text-texto-2">
@@ -264,7 +264,7 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
 
         <aside className="space-y-4 lg:sticky lg:top-6">
           <Tarjeta className="space-y-4 p-5">
-            <h2 className="text-base font-semibold">Qué va a hacer</h2>
+            <h2 className="text-base font-bold">Qué va a hacer</h2>
             <CuandoEntonces cuando={auto.cuando} entonces={auto.entonces} />
             <ChipsHerramientas herramientas={auto.herramientas} />
           </Tarjeta>
@@ -285,12 +285,12 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
         <Tarjeta>
           {slug === "reserva-turnos" ? (
             <>
-              <h2 className="mb-4 text-lg font-semibold">Tu página de reservas</h2>
+              <h2 className="mb-4 text-lg font-bold">Tu página de reservas</h2>
               <LinkReservas token={existente.tokenFormulario} />
             </>
           ) : (
             <>
-              <h2 className="mb-4 text-lg font-semibold">Formulario para tu web</h2>
+              <h2 className="mb-4 text-lg font-bold">Formulario para tu web</h2>
               <FormularioWeb token={existente.tokenFormulario} pendiente={!capacidades.formularioWeb} />
             </>
           )}

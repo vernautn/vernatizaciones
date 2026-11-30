@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Send, Sparkles } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
-import { AreaTexto } from "@/components/ui/campo";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -61,34 +60,39 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
     .filter((s): s is typeof s & { auto: AutomatizacionCatalogo } => Boolean(s.auto));
 
   return (
-    <Tarjeta className="space-y-4 border-marca/30">
+    <div className="space-y-4">
       <form onSubmit={buscar} className="space-y-3">
-        <label htmlFor={idTexto} className="flex items-center gap-2 text-lg font-semibold">
-          <Sparkles aria-hidden className="size-5 text-marca" />
-          Contanos qué querés automatizar
-        </label>
-        <AreaTexto
-          id={idTexto}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          rows={3}
-          maxLength={1000}
-          placeholder="Por ejemplo: cuando me pagan por Mercado Pago, que se anote en la planilla y le llegue un mail al cliente."
-          aria-describedby={`${idTexto}-ayuda`}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p id={`${idTexto}-ayuda`} className="text-sm text-texto-2">
-            Te proponemos las automatizaciones que te sirven. La IA se puede equivocar: revisá lo que hace cada una.
-            ¿Querés algo que no está?{" "}
-            <Link href="/sugerencias" className="font-semibold text-marca underline-offset-4 hover:underline">
-              Pedinos una automatización
-            </Link>
-            .
-          </p>
-          <Boton type="submit" cargando={buscando} disabled={texto.trim().length < 10} icono={<Sparkles aria-hidden className="size-4" />}>
+        <div className="flex flex-col gap-2 rounded-[22px] bg-tarjeta p-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca sm:flex-row">
+          <label htmlFor={idTexto} className="sr-only">
+            Contanos qué querés automatizar
+          </label>
+          <input
+            id={idTexto}
+            type="text"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={1000}
+            placeholder="Anotar los pagos que me entran…"
+            aria-describedby={`${idTexto}-ayuda`}
+            className="min-h-13 min-w-0 flex-1 rounded-2xl bg-transparent px-4 text-base placeholder:text-texto-2 sm:text-lg focus-visible:outline-none"
+          />
+          <Boton
+            type="submit"
+            cargando={buscando}
+            disabled={texto.trim().length < 10}
+            icono={<Sparkles aria-hidden className="size-4" />}
+            className="min-h-13 px-6"
+          >
             {buscando ? "Buscando…" : "Buscar con IA"}
           </Boton>
         </div>
+        <p id={`${idTexto}-ayuda`} className="px-1 text-[0.9375rem] text-texto-2">
+          Te proponemos las que te sirven. La IA se puede equivocar: revisá lo que hace cada una. ¿Querés algo que no está?{" "}
+          <Link href="/sugerencias" className="font-semibold text-marca underline underline-offset-4">
+            Pedinos una automatización
+          </Link>
+          .
+        </p>
       </form>
 
       {error && (
@@ -98,7 +102,7 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
       )}
 
       {rec && (
-        <div className="space-y-4 border-t border-borde pt-4" aria-live="polite">
+        <Tarjeta className="space-y-4" aria-live="polite">
           {rec.r.entendido && (
             <p className="text-sm text-texto-2">
               Entendimos: <span className="text-texto">{rec.r.entendido}</span>
@@ -154,8 +158,8 @@ export function Asistente({ onElegir }: { onElegir: (auto: AutomatizacionCatalog
               )}
             </Mensaje>
           )}
-        </div>
+        </Tarjeta>
       )}
-    </Tarjeta>
+    </div>
   );
 }

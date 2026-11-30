@@ -55,7 +55,7 @@ export function SelectorDias({
             )}
           >
             <span className="text-xs font-medium capitalize">{nombre.slice(0, 3)}</span>
-            <span className="font-titulo text-xl font-semibold leading-tight">{numero}</span>
+            <span className="font-titulo text-xl font-bold leading-tight">{numero}</span>
             <span className="text-xs">{mes}</span>
           </button>
         );

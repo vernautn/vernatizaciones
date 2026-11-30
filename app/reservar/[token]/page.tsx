@@ -27,7 +27,7 @@ async function Contenido({ params }: { params: Promise<{ token: string }> }) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <CalendarX2 aria-hidden className="size-12 text-alerta" strokeWidth={1.75} />
-        <h1 className="text-2xl font-semibold">Esta página de reservas no está disponible</h1>
+        <h1 className="text-2xl font-bold">Esta página de reservas no está disponible</h1>
         <p className="text-texto-2">Probá pedir el turno por otro medio. Disculpá las molestias.</p>
       </main>
     );

@@ -1,5 +1,14 @@
 # Cambios
 
+## Diseño nuevo — 2026-11-30 — PC escritorio
+
+- Rediseño de toda la web a partir de una maqueta aprobada (referencias: Zapier y Naaloo): letra Figtree, celeste y azul marino, botones amarillos, tarjetas sin borde y logo e ícono nuevos.
+- Página de inicio nueva: el sol detrás de la planilla, secciones con desplegables, áreas destacadas y el catálogo completo plegado.
+- Panel: Inicio con el saludo y lo que se hizo hoy, las conversaciones que esperan y lo que está funcionando; Automatizaciones con el buscador con IA en un renglón, la recomendada primero y tarjetas más cortas.
+- El verde queda solo para lo que funciona o salió bien.
+- Arreglado: en el celular, el panel se corría unos píxeles de costado.
+- Anotado: publicaciones programadas en Instagram probadas con Meta real (18/11); la de Facebook espera reconectar la página.
+
 ## Instagram real — 2026-11-18 — PC escritorio
 
 - La conexión de Instagram pasó al inicio de sesión de Facebook (las apps nuevas de Meta no tienen el de Instagram): «Conectar Instagram» entra con Facebook, busca la página con la cuenta de Instagram vinculada (se elige si hay varias) y usa el token de la página, que no vence. Se quitó la renovación semanal del permiso.
