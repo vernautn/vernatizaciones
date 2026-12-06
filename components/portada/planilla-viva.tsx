@@ -56,18 +56,18 @@ export function PlanillaViva({ className }: { className?: string }) {
         className,
       )}
     >
-      {/* Un círculo de luz detrás de la planilla (opción D, elegida por el usuario). */}
+      {/* La luz que se enciende cuando se prende la automatización (globals.css). */}
       <span
         aria-hidden
-        className="absolute left-1/2 top-[4.5rem] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/45"
+        className="luz-enciende absolute left-1/2 top-[4.5rem] aspect-square w-[clamp(16rem,34vw,26rem)] rounded-full bg-white/45"
       />
       <span
         aria-hidden
         className="absolute left-1/2 top-6 z-20 flex -translate-x-1/2 items-center gap-5 whitespace-nowrap rounded-2xl bg-tarjeta px-5 py-3.5 text-[15px] font-semibold shadow-[0_14px_34px_-14px_rgb(15_42_31/0.4)] sm:text-lg lg:top-10"
       >
         Cargar mis ventas solas
-        <span className="relative h-[30px] w-[52px] shrink-0 rounded-full bg-exito">
-          <span className="absolute right-[3px] top-[3px] size-6 rounded-full bg-white" />
+        <span className="interruptor-fondo relative h-[30px] w-[52px] shrink-0 rounded-full bg-exito">
+          <span className="interruptor-perilla absolute right-[3px] top-[3px] size-6 rounded-full bg-white" />
         </span>
       </span>
 
