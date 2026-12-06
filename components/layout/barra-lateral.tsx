@@ -98,7 +98,7 @@ export function BarraLateral() {
                     <span
                       className={cn(
                         "ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
-                        cuenta.alerta ? "bg-sol text-tinta" : actual ? "bg-tarjeta text-texto" : "bg-fondo text-texto",
+                        cuenta.alerta ? "bg-alerta-suave text-alerta" : actual ? "bg-tarjeta text-texto" : "bg-fondo text-texto",
                       )}
                     >
                       {cuenta.valor}

@@ -1,5 +1,11 @@
 # Cambios
 
+## Paleta verde — 2026-12-06 — PC escritorio
+
+- Los colores pasan a una paleta verde (elegida entre cinco): botones verdes, fondo verde muy claro y degradés verdes. Sin el sol amarillo ni el tono crema.
+- Detrás de la planilla de la portada, del saludo del panel y del cierre, un círculo de luz blanco suave.
+- Logo e ícono en verde.
+
 ## Diseño nuevo — 2026-11-30 — PC escritorio
 
 - Rediseño de toda la web a partir de una maqueta aprobada (referencias: Zapier y Naaloo): letra Figtree, celeste y azul marino, botones amarillos, tarjetas sin borde y logo e ícono nuevos.

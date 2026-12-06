@@ -2,35 +2,31 @@
 
 /*
   Tokens de diseño. Todo el color y la tipografía salen de acá.
-  - sol: los botones principales (siempre con texto oscuro encima).
-  - marca: azul, para links, selección, íconos y gráficos. --color-marca-medio
-    es el mismo tono más claro para un dato parcial (el mes en curso): contrasta
-    3:1 con la tarjeta y se distingue del principal; si cambia la marca, revisarlo.
-  - exito: verde, solo para lo que funciona o salió bien.
-  - tinta: el azul marino de los textos y de los bloques oscuros.
+  - marca: verde (el de las planillas), para los botones principales, links,
+    selección, íconos y gráficos. --color-marca-medio es el mismo tono más claro
+    para un dato parcial (el mes en curso): contrasta 3:1 con la tarjeta y se
+    distingue del principal; si cambia la marca, revisarlo.
+  - exito: lo que funciona o salió bien (el mismo verde, para que signifique lo mismo).
+  - tinta: el verde casi negro de los textos y de los bloques oscuros.
 */
 @theme {
-  --color-marca: #1558c0;
+  --color-marca: #0e7a50;
   --color-marca-oscuro: color-mix(in oklab, var(--color-marca) 82%, black);
-  --color-marca-suave: #dcedfd;
-  --color-marca-borde: #a9cdf3;
-  --color-marca-medio: #5b8fd9;
+  --color-marca-suave: #dcefe4;
+  --color-marca-borde: #a9d9bf;
+  --color-marca-medio: #4f9e79;
 
-  --color-sol: #ffc53d;
-  --color-sol-oscuro: #ffb30f;
-  --color-sol-suave: #fff0c7;
+  --color-tinta: #0f2a1f;
 
-  --color-tinta: #0d223f;
+  --color-exito: #0e7a50;
+  --color-exito-suave: #dcefe4;
+  --color-exito-borde: #a9d9bf;
 
-  --color-exito: #0f6b4a;
-  --color-exito-suave: #e3f4ec;
-  --color-exito-borde: #a8d8c2;
-
-  --color-fondo: #f2f7fc;
+  --color-fondo: #f1f7f3;
   --color-tarjeta: #ffffff;
-  --color-borde: #d9e3ee;
-  --color-texto: #0d223f;
-  --color-texto-2: #46566d;
+  --color-borde: #d6e6dc;
+  --color-texto: #0f2a1f;
+  --color-texto-2: #44584d;
 
   --color-error: #b42318;
   --color-error-suave: #fdf0ee;
@@ -113,7 +109,7 @@ dialog.dialogo {
 }
 
 dialog::backdrop {
-  background: rgb(13 34 63 / 0.45);
+  background: rgb(15 42 31 / 0.45);
 }
 
 @keyframes entrar-derecha {
@@ -142,50 +138,36 @@ dialog::backdrop {
   animation: aparecer 200ms ease-out both;
 }
 
-/* El cielo de la portada y de los bloques destacados del panel. */
+/* El fondo verde de la portada y de los bloques destacados del panel. */
 .cielo {
   background:
-    radial-gradient(60% 70% at 12% 8%, #6fb3f0 0%, rgb(111 179 240 / 0) 70%),
-    radial-gradient(70% 60% at 92% 18%, #8cc4f6 0%, rgb(140 196 246 / 0) 72%),
-    linear-gradient(180deg, #a9d3f8 0%, #d6eafc 46%, #fff3d6 78%, #ffe3a3 100%);
+    radial-gradient(60% 70% at 12% 8%, #6cc398 0%, rgb(108 195 152 / 0) 70%),
+    radial-gradient(70% 60% at 92% 18%, #8fd1b0 0%, rgb(143 209 176 / 0) 72%),
+    linear-gradient(180deg, #9fd6b9 0%, #c9e8d7 50%, #e7f4ec 100%);
 }
 
 .cielo-suave {
   background:
-    radial-gradient(60% 90% at 6% 0%, #7cbaf2 0%, rgb(124 186 242 / 0) 72%),
-    linear-gradient(180deg, #b3d8f9 0%, #dcedfd 55%, #fff0c7 100%);
+    radial-gradient(60% 90% at 6% 0%, #7ccaa3 0%, rgb(124 202 163 / 0) 72%),
+    linear-gradient(180deg, #b6e0ca 0%, #dcefe4 60%, #eef7f1 100%);
 }
 
 /*
-  La portada, una sola vez al cargar: el sol asoma y la venta nueva se marca en
-  la planilla. Los dos arrancan visibles; con movimiento reducido quedan en su
-  estado final (el reinicio de arriba les saca la duración).
+  La portada, una sola vez al cargar: la venta nueva se marca en la planilla.
+  Arranca visible; con movimiento reducido queda en su estado final (el
+  reinicio de arriba le saca la duración).
 */
-@keyframes sol-asoma {
-  from {
-    transform: translate(-50%, 64px);
-  }
-  to {
-    transform: translate(-50%, 0);
-  }
-}
-
 @keyframes fila-resalta {
   from {
     background: var(--color-tarjeta);
   }
   to {
-    background: var(--color-sol-suave);
+    background: var(--color-marca-suave);
   }
 }
 
-.sol-asoma {
-  transform: translate(-50%, 0);
-  animation: sol-asoma 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 .fila-nueva {
-  background: var(--color-sol-suave);
+  background: var(--color-marca-suave);
   animation: fila-resalta 600ms ease-out 900ms both;
 }
 

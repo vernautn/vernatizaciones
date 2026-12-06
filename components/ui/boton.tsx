@@ -9,7 +9,7 @@ const base =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const variantes: Record<Variante, string> = {
-  primario: "bg-sol text-tinta hover:bg-sol-oscuro",
+  primario: "bg-marca text-white hover:bg-marca-oscuro",
   secundario:
     "border border-texto bg-tarjeta text-texto hover:bg-marca-suave",
   // Sobre el cielo y otros fondos de color.

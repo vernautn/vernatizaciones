@@ -19,7 +19,7 @@ export function Logo({ className }: { className?: string }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="23.2" cy="9.4" r="3.2" className="fill-sol" />
+        <circle cx="23.2" cy="9.4" r="3.2" className="fill-marca-borde" />
       </svg>
       <span className="font-titulo text-lg font-bold tracking-tight">
         {MARCA}

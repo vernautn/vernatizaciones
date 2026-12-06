@@ -34,7 +34,7 @@ const DESTACADAS: { area: Area; slugs: string[]; grande?: boolean; clase: string
     area: "finanzas",
     slugs: ["pago-mercadopago-venta", "recordatorio-cobros", "conciliacion-mercadopago", "aviso-venta-grande", "devoluciones-mercadopago"],
     grande: true,
-    clase: "bg-sol-suave",
+    clase: "bg-tinta text-white",
   },
   { area: "atencion", slugs: ["reserva-turnos", "recordatorio-turnos", "reclamos"], clase: "bg-fondo" },
   { area: "stock", slugs: ["alerta-stock-bajo", "pedidos", "ordenes-compra"], clase: "bg-fondo" },
@@ -129,7 +129,7 @@ const PASOS = [
 export function Portada() {
   return (
     <div className="min-h-dvh overflow-x-clip bg-tarjeta">
-      <div className="bg-[linear-gradient(180deg,#dcedfd_0,#f2f8fe_22rem,#fff_42rem)]">
+      <div className="bg-[linear-gradient(180deg,#dcefe4_0,#f1f7f3_22rem,#fff_42rem)]">
         <header className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-4">
           <Link href="/" aria-label="Página de inicio" className="rounded-control">
             <Logo />
@@ -224,7 +224,7 @@ export function Portada() {
                     <p className="max-w-[84%] self-end rounded-[18px] rounded-br bg-marca-suave px-4 py-3">
                       Quiero hablar con alguien por una compra grande
                     </p>
-                    <p className="max-w-[90%] self-start rounded-[18px] bg-sol px-4 py-3 font-semibold">
+                    <p className="max-w-[90%] self-start rounded-[18px] bg-marca px-4 py-3 font-semibold text-white">
                       Le pasamos la conversación a una persona del equipo
                     </p>
                   </div>
@@ -251,7 +251,7 @@ export function Portada() {
                     <h3 className={cn("font-bold", grande ? "text-2xl" : "text-xl")}>{nombreArea[area]}</h3>
                     <ul className="mt-5 flex flex-wrap gap-2">
                       {lista.map((a) => (
-                        <li key={a.slug} className="rounded-xl bg-tarjeta px-3.5 py-2 text-[15px] font-medium leading-snug">
+                        <li key={a.slug} className="rounded-xl bg-tarjeta px-3.5 py-2 text-[15px] font-medium leading-snug text-texto">
                           {a.titulo}
                         </li>
                       ))}
@@ -295,7 +295,7 @@ export function Portada() {
 
           <section
             aria-labelledby="final-titulo"
-            className="relative overflow-hidden bg-tinta px-5 pb-48 pt-20 text-center text-white lg:pb-60 lg:pt-28"
+            className="relative overflow-hidden bg-tinta px-5 pb-44 pt-20 text-center text-white lg:pb-52 lg:pt-28"
           >
             <h2 id="final-titulo" className="mx-auto max-w-[54rem] text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">
               Empezá por la que más tiempo te saca
@@ -305,7 +305,7 @@ export function Portada() {
             </BotonLink>
             <span
               aria-hidden
-              className="absolute left-1/2 top-[calc(100%-8rem)] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-sol"
+              className="absolute left-1/2 top-[calc(100%-7rem)] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/10"
             />
           </section>
         </main>

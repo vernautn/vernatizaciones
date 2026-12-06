@@ -26,7 +26,7 @@ export function Chip({
 type TonoInsignia = "marca" | "exito" | "claro" | "neutro" | "error" | "alerta";
 
 const tonos: Record<TonoInsignia, string> = {
-  marca: "bg-sol-suave text-tinta",
+  marca: "bg-marca-suave text-marca-oscuro",
   exito: "bg-exito-suave text-exito",
   claro: "bg-tarjeta text-texto",
   neutro: "bg-fondo text-texto-2",

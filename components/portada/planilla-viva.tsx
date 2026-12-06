@@ -2,9 +2,8 @@ import { Check, CreditCard, Mail, Table2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /*
-  Lo primero que se ve en la página de inicio: se prende una automatización y,
-  con el sol asomando atrás, una venta de Mercado Pago se carga sola en la
-  planilla de una panadería. Es una ilustración (datos inventados), no una
+  Lo primero que se ve en la página de inicio: se prende una automatización y
+  una venta de Mercado Pago se carga sola en la planilla de una panadería. Es una ilustración (datos inventados), no una
   captura: por eso va como imagen con su descripción.
 */
 
@@ -38,7 +37,7 @@ function Etiqueta({ children, className }: { children: React.ReactNode; classNam
   return (
     <span
       className={cn(
-        "absolute z-20 hidden min-h-10 items-center gap-2 rounded-xl bg-tarjeta px-3.5 text-[15px] font-medium shadow-[0_10px_26px_-12px_rgb(13_34_63/0.4)] lg:inline-flex",
+        "absolute z-20 hidden min-h-10 items-center gap-2 rounded-xl bg-tarjeta px-3.5 text-[15px] font-medium shadow-[0_10px_26px_-12px_rgb(15_42_31/0.4)] lg:inline-flex",
         className,
       )}
     >
@@ -53,17 +52,18 @@ export function PlanillaViva({ className }: { className?: string }) {
       role="img"
       aria-label="Ejemplo con datos inventados: se activa la automatización que carga las ventas y una compra de Ana López por $ 18.200, pagada con Mercado Pago, se agrega sola al final de la planilla."
       className={cn(
-        "cielo relative flex min-h-[27rem] items-end justify-center overflow-hidden rounded-[28px] px-4 pt-[9.5rem] sm:px-12 lg:min-h-[37rem] lg:px-28 lg:pt-[10.5rem]",
+        "cielo relative flex min-h-[25rem] items-end justify-center overflow-hidden rounded-[28px] px-4 pt-[9rem] sm:px-12 lg:min-h-[34rem] lg:px-28 lg:pt-[10rem]",
         className,
       )}
     >
+      {/* Un círculo de luz detrás de la planilla (opción D, elegida por el usuario). */}
       <span
         aria-hidden
-        className="sol-asoma absolute left-1/2 top-[5.5rem] aspect-square w-[clamp(14.5rem,30vw,22.5rem)] rounded-full bg-sol"
+        className="absolute left-1/2 top-[4.5rem] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/45"
       />
       <span
         aria-hidden
-        className="absolute left-1/2 top-6 z-20 flex -translate-x-1/2 items-center gap-5 whitespace-nowrap rounded-2xl bg-tarjeta px-5 py-3.5 text-[15px] font-semibold shadow-[0_14px_34px_-14px_rgb(13_34_63/0.4)] sm:text-lg lg:top-10"
+        className="absolute left-1/2 top-6 z-20 flex -translate-x-1/2 items-center gap-5 whitespace-nowrap rounded-2xl bg-tarjeta px-5 py-3.5 text-[15px] font-semibold shadow-[0_14px_34px_-14px_rgb(15_42_31/0.4)] sm:text-lg lg:top-10"
       >
         Cargar mis ventas solas
         <span className="relative h-[30px] w-[52px] shrink-0 rounded-full bg-exito">
@@ -73,7 +73,7 @@ export function PlanillaViva({ className }: { className?: string }) {
 
       <div
         aria-hidden
-        className="relative z-10 w-full max-w-[54rem] overflow-hidden rounded-t-[18px] bg-tarjeta text-left text-[15px] shadow-[0_-4px_60px_-16px_rgb(13_34_63/0.35)]"
+        className="relative z-10 w-full max-w-[54rem] overflow-hidden rounded-t-[18px] bg-tarjeta text-left text-[15px] shadow-[0_-4px_60px_-16px_rgb(15_42_31/0.35)]"
       >
         <div className="flex items-center gap-3 px-4 py-3.5 font-semibold">
           <Table2 className="size-5 text-exito" strokeWidth={2} />

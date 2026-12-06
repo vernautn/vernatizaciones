@@ -47,7 +47,7 @@ export function Inicio() {
   return (
     <div className="space-y-5">
       <section className="cielo-suave relative min-h-56 overflow-hidden rounded-[26px] p-7 sm:p-11">
-        <span aria-hidden className="absolute -bottom-28 right-[6%] size-64 rounded-full bg-sol max-sm:-bottom-40 max-sm:right-[-3rem]" />
+        <span aria-hidden className="absolute -bottom-32 right-[4%] size-72 rounded-full bg-white/45 max-sm:-bottom-44 max-sm:-right-16" />
         <div className="relative max-w-md">
           <h1 className="text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight">{`Hola, ${estado.empresa?.nombre}`}</h1>
           <p className="mt-3 text-lg">{fraseDeHoy(hoy, activas)}</p>
