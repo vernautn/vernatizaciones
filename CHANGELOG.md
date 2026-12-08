@@ -1,5 +1,9 @@
 # Cambios
 
+## Clave interna nueva — 2026-12-08 — PC escritorio
+
+- Se cambió la clave interna entre la web publicada y n8n (la anterior había quedado a la vista) y se rearmaron los workflows de producción. Los links enviados antes por mail (turnos, presupuestos, pagos a proveedores) ya no funcionan.
+
 ## Seguridad: Next 16.4.6 — 2026-12-08 — PC escritorio
 
 - Next.js y eslint-config-next pasan de 16.4.2 a 16.4.6, que corrige fallas de seguridad moderadas (caché de Cache Components, imágenes SVG y webs alojadas por cuenta propia). `npm audit` queda sin vulnerabilidades.
