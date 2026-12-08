@@ -1,5 +1,9 @@
 # Cambios
 
+## Seguridad: Next 16.4.6 — 2026-12-08 — PC escritorio
+
+- Next.js y eslint-config-next pasan de 16.4.2 a 16.4.6, que corrige fallas de seguridad moderadas (caché de Cache Components, imágenes SVG y webs alojadas por cuenta propia). `npm audit` queda sin vulnerabilidades.
+
 ## Paleta verde — 2026-12-06 — PC escritorio
 
 - Los colores pasan a una paleta verde (elegida entre cinco): botones verdes, fondo verde muy claro y degradés verdes. Sin el sol amarillo ni el tono crema.
