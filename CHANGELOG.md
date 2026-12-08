@@ -1,5 +1,9 @@
 # Cambios
 
+## Seguridad: Next 16.4.6 — 2026-12-08 — PC escritorio
+
+- Next.js y eslint-config-next pasan de 16.4.2 a 16.4.6, que corrige fallas de seguridad moderadas (caché de Cache Components, imágenes SVG y webs alojadas por cuenta propia). `npm audit` queda sin vulnerabilidades.
+
 ## Diseño nuevo guardado aparte — 2026-12-08 — PC escritorio
 
 - El diseño nuevo (paleta verde, Figtree, la luz que se enciende) queda en la rama `diseno-nuevo` hasta que se decida publicarlo. `main` vuelve al diseño anterior, así la web publicada no cambia si se actualiza por otro motivo.
