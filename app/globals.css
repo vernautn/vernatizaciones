@@ -2,31 +2,24 @@
 
 /*
   Tokens de diseño. Todo el color y la tipografía salen de acá.
-  - marca: verde (el de las planillas), para los botones principales, links,
-    selección, íconos y gráficos. --color-marca-medio es el mismo tono más claro
-    para un dato parcial (el mes en curso): contrasta 3:1 con la tarjeta y se
-    distingue del principal; si cambia la marca, revisarlo.
-  - exito: lo que funciona o salió bien (el mismo verde, para que signifique lo mismo).
-  - tinta: el verde casi negro de los textos y de los bloques oscuros.
+  Para cambiar el color principal, cambiá solo --color-marca: los tonos
+  suave y oscuro se calculan a partir de él. La excepción es --color-marca-medio
+  (para los gráficos: el mismo tono más claro, para un dato parcial como el mes
+  en curso): está elegido para distinguirse del principal también con
+  daltonismo y contrastar 3:1 con la tarjeta; si cambia la marca, revisarlo.
 */
 @theme {
-  --color-marca: #0e7a50;
+  --color-marca: #0e6e58;
   --color-marca-oscuro: color-mix(in oklab, var(--color-marca) 82%, black);
-  --color-marca-suave: #dcefe4;
-  --color-marca-borde: #a9d9bf;
-  --color-marca-medio: #4f9e79;
+  --color-marca-suave: color-mix(in oklab, var(--color-marca) 9%, white);
+  --color-marca-borde: color-mix(in oklab, var(--color-marca) 28%, white);
+  --color-marca-medio: #57998a;
 
-  --color-tinta: #0f2a1f;
-
-  --color-exito: #0e7a50;
-  --color-exito-suave: #dcefe4;
-  --color-exito-borde: #a9d9bf;
-
-  --color-fondo: #f1f7f3;
+  --color-fondo: #f5f6f3;
   --color-tarjeta: #ffffff;
-  --color-borde: #d6e6dc;
-  --color-texto: #0f2a1f;
-  --color-texto-2: #44584d;
+  --color-borde: #e2e4e0;
+  --color-texto: #15181d;
+  --color-texto-2: #5a616b;
 
   --color-error: #b42318;
   --color-error-suave: #fdf0ee;
@@ -35,11 +28,11 @@
   --color-alerta-suave: #fdf5e3;
   --color-alerta-borde: #efd9a6;
 
-  --radius-tarjeta: 20px;
-  --radius-control: 12px;
+  --radius-tarjeta: 16px;
+  --radius-control: 10px;
 
-  --font-titulo: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -57,8 +50,7 @@
   h2,
   h3 {
     font-family: var(--font-titulo);
-    letter-spacing: -0.025em;
-    text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 
   :focus-visible {
@@ -75,7 +67,6 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
-      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
@@ -110,7 +101,7 @@ dialog.dialogo {
 }
 
 dialog::backdrop {
-  background: rgb(15 42 31 / 0.45);
+  background: rgb(21 24 29 / 0.4);
 }
 
 @keyframes entrar-derecha {
@@ -139,80 +130,40 @@ dialog::backdrop {
   animation: aparecer 200ms ease-out both;
 }
 
-/* El fondo verde de la portada y de los bloques destacados del panel. */
-.cielo {
-  background:
-    radial-gradient(60% 70% at 12% 8%, #6cc398 0%, rgb(108 195 152 / 0) 70%),
-    radial-gradient(70% 60% at 92% 18%, #8fd1b0 0%, rgb(143 209 176 / 0) 72%),
-    linear-gradient(180deg, #9fd6b9 0%, #c9e8d7 50%, #e7f4ec 100%);
-}
-
-.cielo-suave {
-  background:
-    radial-gradient(60% 90% at 6% 0%, #7ccaa3 0%, rgb(124 202 163 / 0) 72%),
-    linear-gradient(180deg, #b6e0ca 0%, #dcefe4 60%, #eef7f1 100%);
-}
-
 /*
-  La portada, una sola vez al cargar: «la luz que se enciende». El interruptor
-  se prende, el círculo de luz de atrás se enciende y la venta nueva aparece
-  marcada en la planilla. Sin animación (movimiento reducido, o si el
-  navegador no la corre) se ve el estado final: todo prendido.
+  La planilla de la página de inicio: una venta nueva entra sola, una vez, al
+  cargar. Con movimiento reducido queda directamente en su estado final.
 */
-@keyframes interruptor-fondo {
-  from {
-    background: #b8c9bf;
-  }
-  to {
-    background: var(--color-exito);
-  }
-}
-
-@keyframes interruptor-perilla {
-  from {
-    transform: translateX(-22px);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes luz-enciende {
+@keyframes fila-entra {
   from {
     opacity: 0;
-    transform: translateX(-50%) scale(0.82);
+    transform: translateY(-6px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes fila-resalta {
   from {
-    background: var(--color-tarjeta);
+    background: var(--color-marca-borde);
   }
   to {
     background: var(--color-marca-suave);
   }
 }
 
-.interruptor-fondo {
-  animation: interruptor-fondo 300ms ease-out 600ms both;
-}
-
-.interruptor-perilla {
-  animation: interruptor-perilla 300ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
-}
-
-.luz-enciende {
-  transform: translateX(-50%);
-  animation: luz-enciende 1400ms cubic-bezier(0.16, 1, 0.3, 1) 850ms both;
-}
-
 .fila-nueva {
-  background: var(--color-marca-suave);
-  animation: fila-resalta 600ms ease-out 1500ms both;
+  animation: fila-entra 500ms ease-out 900ms both;
+}
+
+.fila-nueva > * {
+  animation: fila-resalta 2400ms ease-out 900ms both;
+}
+
+.nota-fila-nueva {
+  animation: aparecer 300ms ease-out 1700ms both;
 }
 
 /* Filas que se deslizan de costado en celular (menú, filtros): sin barra visible */

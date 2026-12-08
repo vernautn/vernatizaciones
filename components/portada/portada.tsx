@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Minus, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { iconoHerramienta } from "@/components/catalogo/iconos";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
-import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Area, type Herramienta } from "@/lib/catalogo";
-import { cn } from "@/lib/cn";
+import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Herramienta } from "@/lib/catalogo";
 import { PlanillaViva } from "./planilla-viva";
 
 /*
@@ -22,305 +22,253 @@ const porArea = ordenAreas.map((area) => ({
 
 const HERRAMIENTAS: Herramienta[] = ["sheets", "gmail", "drive", "calendar", "mercadopago", "mercadolibre", "whatsapp", "instagram", "messenger"];
 
-/** Las áreas destacadas: qué automatizaciones muestra cada una y su color. */
-const DESTACADAS: { area: Area; slugs: string[]; grande?: boolean; clase: string }[] = [
+const PASOS = [
   {
-    area: "ventas",
-    slugs: ["presupuestos", "seguimiento-clientes", "recompra", "links-pago", "referidos"],
-    grande: true,
-    clase: "bg-marca-suave",
+    titulo: "Elegí qué automatizar",
+    texto: `Hay ${cantidad} automatizaciones listas, para ventas, cobros, facturas, turnos, stock y atención. Cada una te cuenta qué hace y qué necesita.`,
   },
   {
-    area: "finanzas",
-    slugs: ["pago-mercadopago-venta", "recordatorio-cobros", "conciliacion-mercadopago", "aviso-venta-grande", "devoluciones-mercadopago"],
-    grande: true,
-    clase: "bg-tinta text-white",
+    titulo: "Conectá tu cuenta y probala",
+    texto:
+      "Conectás tu cuenta de Google (y la de Mercado Pago, si cobrás por ahí) una sola vez. Antes de activarla, la ves funcionar con datos de ejemplo.",
   },
-  { area: "atencion", slugs: ["reserva-turnos", "recordatorio-turnos", "reclamos"], clase: "bg-fondo" },
-  { area: "stock", slugs: ["alerta-stock-bajo", "pedidos", "ordenes-compra"], clase: "bg-fondo" },
-  { area: "marketing", slugs: ["campanias", "contenido-redes", "programa-puntos"], clase: "bg-fondo" },
+  {
+    titulo: "Activala y seguí con lo tuyo",
+    texto:
+      "Trabaja sola, a la hora que elegiste. En el Historial ves cada cosa que hizo y, si algo falla, te decimos qué revisar.",
+  },
 ];
 
-const ARMADO = [
+const CONTROL = [
   {
-    titulo: "Conectás tu cuenta una vez",
-    texto: "Google, Mercado Pago o la que haga falta. Sirve para todas, y cada automatización pide solo los permisos que usa.",
-  },
-  {
-    titulo: "La ves con datos de ejemplo",
-    texto: "Antes de activarla, sin tocar tus cuentas ni tus planillas.",
+    titulo: "Permisos justos",
+    texto: "Cada automatización pide solo los permisos que usa, y te dice para qué los necesita.",
   },
   {
     titulo: "La pausás cuando quieras",
-    texto: "Con un botón. Tu configuración queda guardada para cuando la reanudes.",
+    texto: "Con un botón deja de trabajar. Tu configuración queda guardada para cuando la reanudes.",
   },
   {
     titulo: "Te enterás de todo",
-    texto: "Cada cosa que hace queda en el Historial y, si algo falla, te decimos qué revisar.",
-  },
-];
-
-const ATENCION = [
-  {
-    titulo: "Si no sabe, no inventa",
-    texto: "Te manda la conversación por mail para que sigas vos.",
-  },
-  {
-    titulo: "Todo en una bandeja",
-    texto: "Los mensajes de WhatsApp, Instagram y Facebook, con los que esperan a una persona marcados.",
-  },
-  {
-    titulo: "Los reclamos quedan anotados",
-    texto: "Si activás «Reclamos de clientes», pasan a tu planilla con número y estado.",
+    texto: "Cada vez que hace algo queda en el Historial. Si tu cuenta de Google se desconecta, te avisamos para volver a conectarla.",
   },
 ];
 
 const PREGUNTAS = [
   {
-    titulo: "¿Necesito saber programar?",
-    texto:
+    pregunta: "¿Necesito saber programar?",
+    respuesta:
       "No. Configurar una automatización es pegar el link de tu planilla, elegir un horario y escribir a qué mails querés que avise.",
   },
   {
-    titulo: "¿Tengo que cambiar mis planillas?",
-    texto:
+    pregunta: "¿Tengo que cambiar mis planillas?",
+    respuesta:
       "No hace falta. Cada automatización te muestra qué columnas lee y las busca por su título, así que el orden no importa. Si arrancás de cero, te damos una planilla modelo para descargar.",
   },
   {
-    titulo: "¿Puedo probarla antes de activarla?",
-    texto:
+    pregunta: "¿Puedo probarla antes de activarla?",
+    respuesta:
       "Sí. Desde el catálogo la ves funcionar con datos de ejemplo, sin tocar tus cuentas. Y una vez activa, con «Probar ahora» la ejecutás en el momento con tu configuración.",
   },
   {
-    titulo: "¿Qué pasa si algo falla?",
-    texto:
+    pregunta: "¿Qué pasa si algo falla?",
+    respuesta:
       "Te lo contamos en el Historial con palabras simples y qué revisar, por ejemplo «En la pestaña Ventas falta la columna Monto». Las que revisan cada pocos minutos lo vuelven a intentar solas.",
   },
   {
-    titulo: "¿Dónde quedan mis datos?",
-    texto:
+    pregunta: "¿Dónde quedan mis datos?",
+    respuesta:
       "Lo que cargan las automatizaciones queda en tus planillas de Google, donde ya trabajás. Nosotros guardamos solo lo que hace falta para que funcionen, como el Historial. Los permisos que nos das se guardan cifrados, y podés desconectar tu cuenta cuando quieras desde Conexiones.",
   },
 ];
 
-function Desplegables({ items, className }: { items: { titulo: string; texto: string }[]; className?: string }) {
-  return (
-    <div className={cn("divide-y divide-borde border-y border-borde", className)}>
-      {items.map((p, i) => (
-        <details key={p.titulo} className="group" open={i === 0}>
-          <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 rounded-control py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-            {p.titulo}
-            <Plus aria-hidden className="size-5 shrink-0 group-open:hidden" />
-            <Minus aria-hidden className="hidden size-5 shrink-0 group-open:block" />
-          </summary>
-          <p className="max-w-[65ch] pb-5 pr-8 text-texto-2">{p.texto}</p>
-        </details>
-      ))}
-    </div>
-  );
-}
-
-const PASOS = [
-  ["Cuando", "Entra un pago por Mercado Pago"],
-  ["Entonces", "Se anota la venta en tu planilla"],
-  ["Y después", "Tu cliente recibe el comprobante"],
-];
-
 export function Portada() {
   return (
-    <div className="min-h-dvh overflow-x-clip bg-tarjeta">
-      <div className="bg-[linear-gradient(180deg,#dcefe4_0,#f1f7f3_22rem,#fff_42rem)]">
-        <header className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-4">
-          <Link href="/" aria-label="Página de inicio" className="rounded-control">
-            <Logo />
+    <div className="min-h-dvh">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+        <Link href="/" aria-label="Página de inicio" className="rounded-control">
+          <Logo />
+        </Link>
+        <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-2">
+          <a href="#automatizaciones" className="hidden rounded-control px-3 py-2 text-sm font-semibold text-texto-2 hover:text-texto md:inline-block">
+            Automatizaciones
+          </a>
+          <a href="#como-funciona" className="hidden rounded-control px-3 py-2 text-sm font-semibold text-texto-2 hover:text-texto md:inline-block">
+            Cómo funciona
+          </a>
+          <Link href="/ingresar" className="rounded-control px-3 py-2 text-sm font-semibold text-texto hover:text-marca">
+            Ingresar
           </Link>
-          <nav aria-label="Principal" className="flex items-center gap-1 text-[15px] font-medium lg:gap-3">
-            <a href="#automatizaciones" className="hidden rounded-control px-3 py-2.5 hover:text-marca md:inline-block">
-              Automatizaciones
-            </a>
-            <a href="#como-funciona" className="hidden rounded-control px-3 py-2.5 hover:text-marca md:inline-block">
-              Cómo funciona
-            </a>
-            <a href="#preguntas" className="hidden rounded-control px-3 py-2.5 hover:text-marca lg:inline-block">
-              Preguntas
-            </a>
-            <Link href="/ingresar" className="rounded-control px-3 py-2.5 hover:text-marca">
-              Ingresar
-            </Link>
-            <span className="hidden sm:block">
-              <BotonLink href={CREAR}>Crear cuenta</BotonLink>
-            </span>
-          </nav>
-        </header>
+          <span className="hidden sm:block">
+            <BotonLink href={CREAR}>Crear cuenta</BotonLink>
+          </span>
+        </nav>
+      </header>
 
-        <main>
-          <section className="mx-auto max-w-[1200px] px-5 pt-10 text-center sm:pt-16 lg:pt-20">
-            <h1 className="mx-auto max-w-[52rem] text-[clamp(2.375rem,4.8vw,3.75rem)] font-bold leading-[1.2]">
-              Tus planillas se completan solas
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pb-28 lg:pt-16">
+          <div className="max-w-xl">
+            <h1 className="text-[clamp(2.75rem,7vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-balance">
+              Tus planillas se completan solas.
             </h1>
-            <p className="mx-auto mt-6 max-w-[40rem] text-lg text-texto-2">
-              Las ventas de Mercado Pago, las facturas que llegan por mail y los turnos de tus clientes se cargan solos.
-              Vos elegís qué automatizar, lo probás y lo activás.
+            <p className="mt-6 text-lg leading-relaxed text-texto-2 sm:text-xl">
+              Las ventas que entran por Mercado Pago, las facturas que te llegan por mail y los turnos que reservan tus
+              clientes se cargan solos en tus planillas de Google. Vos elegís qué automatizar, lo probás y lo activás.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <BotonLink href={CREAR} className="min-h-[52px] px-6 text-[17px]">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <BotonLink href={CREAR} className="min-h-12 px-6 text-base">
                 Crear mi cuenta
               </BotonLink>
-              <BotonLink href="#automatizaciones" variante="secundario" className="min-h-[52px] px-6 text-[17px]">
+              <BotonLink href="#automatizaciones" variante="secundario" className="min-h-12 px-6 text-base">
                 Ver las {cantidad} automatizaciones
               </BotonLink>
             </div>
-            <p className="mt-4 text-texto-2">Crear la cuenta es gratis y no hace falta saber programar.</p>
-            <PlanillaViva className="mt-10 lg:mt-14" />
-          </section>
+            <p className="mt-4 text-sm text-texto-2">Crear la cuenta es gratis y no hace falta saber programar.</p>
+          </div>
+          <PlanillaViva />
+        </section>
 
-          <section aria-labelledby="herramientas-titulo" className="mx-auto max-w-[1200px] px-5 pb-16 pt-14 text-center lg:pb-24">
-            <h2 id="herramientas-titulo" className="text-base font-normal tracking-normal text-texto-2">
-              Funciona con las cuentas que ya usás
+        <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="border-y border-borde bg-tarjeta">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <h2 id="como-funciona-titulo" className="text-3xl font-semibold sm:text-4xl">
+              Cómo funciona
             </h2>
-            <ul className="mt-5 flex flex-wrap justify-center gap-x-7 gap-y-3 text-[17px] font-semibold">
-              {HERRAMIENTAS.map((h) => (
-                <li key={h}>{nombreHerramienta[h]}</li>
+            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+              {PASOS.map((paso, i) => (
+                <li key={paso.titulo} className="space-y-3">
+                  <span
+                    aria-hidden
+                    className="flex size-10 items-center justify-center rounded-full border-2 border-marca font-titulo text-lg font-semibold text-marca"
+                  >
+                    {i + 1}
+                  </span>
+                  <h3 className="text-xl font-semibold">{paso.titulo}</h3>
+                  <p className="max-w-sm leading-relaxed text-texto-2">{paso.texto}</p>
+                </li>
               ))}
-            </ul>
-          </section>
+            </ol>
+          </div>
+        </section>
 
-          <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="scroll-mt-4 bg-fondo py-16 lg:py-28">
-            <div className="mx-auto max-w-[1200px] px-5">
-              <h2 id="como-funciona-titulo" className="text-center text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight">
-                Elegís una, la probás y sigue sola
-              </h2>
-
-              <div className="mt-12 grid items-center gap-10 lg:mt-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-16">
-                <div>
-                  <h3 className="text-[26px] font-bold leading-snug">Se arma sin programar</h3>
-                  <p className="mt-3 text-texto-2">Pegás el link de tu planilla, elegís un horario y decís a qué mail avisarte.</p>
-                  <Desplegables items={ARMADO} className="mt-5" />
-                </div>
-                <div className="cielo flex justify-center rounded-3xl px-6 py-10 sm:p-16">
-                  <ol className="flex w-full max-w-[25rem] flex-col gap-6">
-                    {PASOS.map(([cuando, que], i) => (
-                      <li key={que} className="relative rounded-2xl bg-tarjeta px-5 py-4">
-                        <p className="text-[15px] text-texto-2">{cuando}</p>
-                        <p className="text-lg font-semibold">{que}</p>
-                        {i < PASOS.length - 1 && <span aria-hidden className="absolute -bottom-6 left-8 h-6 w-0.5 bg-tinta" />}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-
-              <div className="mt-16 grid items-center gap-10 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-                <div
-                  role="img"
-                  aria-label="Ejemplo: un cliente pregunta por los envíos y el asistente automático le responde. Cuando pide hablar por una compra grande, la conversación pasa a una persona."
-                  className="order-2 flex justify-center rounded-3xl bg-tinta px-5 py-10 sm:p-16 lg:order-1"
-                >
-                  <div aria-hidden className="flex w-full max-w-[26rem] flex-col gap-3 text-texto">
-                    <p className="max-w-[84%] self-end rounded-[18px] rounded-br bg-marca-suave px-4 py-3">Hola, ¿hacen envíos a Neuquén?</p>
-                    <p className="max-w-[90%] self-start rounded-[18px] rounded-bl bg-tarjeta px-4 py-3">
-                      ¡Hola! Soy el asistente automático. Sí, enviamos a todo el país por correo. ¿Qué producto te interesa?
-                    </p>
-                    <p className="max-w-[84%] self-end rounded-[18px] rounded-br bg-marca-suave px-4 py-3">
-                      Quiero hablar con alguien por una compra grande
-                    </p>
-                    <p className="max-w-[90%] self-start rounded-[18px] bg-marca px-4 py-3 font-semibold text-white">
-                      Le pasamos la conversación a una persona del equipo
-                    </p>
-                  </div>
-                </div>
-                <div className="order-1 lg:order-2">
-                  <h3 className="text-[26px] font-bold leading-snug">Responde a toda hora, y te llama cuando hace falta</h3>
-                  <p className="mt-3 text-texto-2">La IA contesta solo con la información que le diste de tu negocio.</p>
-                  <Desplegables items={ATENCION} className="mt-5" />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section id="automatizaciones" aria-labelledby="automatizaciones-titulo" className="mx-auto max-w-[1200px] scroll-mt-4 px-5 py-16 lg:py-28">
-            <h2 id="automatizaciones-titulo" className="max-w-[26rem] text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight sm:max-w-[34rem]">
-              {cantidad} automatizaciones, para cada parte del negocio
+        <section id="automatizaciones" aria-labelledby="automatizaciones-titulo" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+          <div className="max-w-2xl">
+            <h2 id="automatizaciones-titulo" className="text-3xl font-semibold sm:text-4xl">
+              {cantidad} automatizaciones listas para usar
             </h2>
-            <p className="mt-4 text-lg text-texto-2">Activás solo las que te sirven.</p>
-            <ul className="mt-10 grid gap-4 md:grid-cols-6">
-              {DESTACADAS.map(({ area, slugs, grande, clase }) => {
-                const lista = automatizaciones.filter((a) => slugs.includes(a.slug));
+            <p className="mt-3 text-lg text-texto-2">Activás solo las que te sirven, y las pausás cuando quieras.</p>
+          </div>
+          <div className="mt-12 divide-y divide-borde border-y border-borde">
+            {porArea.map(({ area, lista }) => (
+              <div key={area} className="grid gap-4 py-8 md:grid-cols-[12rem_1fr] md:gap-10">
+                <h3 className="text-xl font-semibold text-marca">{nombreArea[area]}</h3>
+                <ul className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+                  {lista.map((a) => (
+                    <li key={a.slug}>
+                      <p className="font-semibold">{a.titulo}</p>
+                      <p className="mt-0.5 text-texto-2">{a.beneficio}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="herramientas-titulo" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <div className="grid gap-8 rounded-tarjeta bg-marca-suave p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+            <div>
+              <h2 id="herramientas-titulo" className="text-3xl font-semibold">
+                Funciona con lo que ya usás
+              </h2>
+              <p className="mt-3 text-lg text-texto-2">
+                Conectás tus cuentas una vez y sirven para todas las automatizaciones. Tus datos siguen en tus planillas,
+                donde ya los tenés.
+              </p>
+            </div>
+            <ul className="flex flex-wrap gap-2.5">
+              {HERRAMIENTAS.map((h) => {
+                const Icono = iconoHerramienta[h];
                 return (
-                  <li key={area} className={cn("rounded-3xl p-6 lg:p-8", grande ? "md:col-span-3" : "md:col-span-2", clase)}>
-                    <h3 className={cn("font-bold", grande ? "text-2xl" : "text-xl")}>{nombreArea[area]}</h3>
-                    <ul className="mt-5 flex flex-wrap gap-2">
-                      {lista.map((a) => (
-                        <li key={a.slug} className="rounded-xl bg-tarjeta px-3.5 py-2 text-[15px] font-medium leading-snug text-texto">
-                          {a.titulo}
-                        </li>
-                      ))}
-                    </ul>
+                  <li
+                    key={h}
+                    className="inline-flex items-center gap-2 rounded-full border border-marca-borde bg-tarjeta px-4 py-2.5 font-semibold"
+                  >
+                    <Icono aria-hidden className="size-4 text-marca" strokeWidth={2} />
+                    {nombreHerramienta[h]}
                   </li>
                 );
               })}
             </ul>
+          </div>
+        </section>
 
-            <details className="group mt-6">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control font-semibold text-marca underline underline-offset-4 [&::-webkit-details-marker]:hidden">
-                <span className="group-open:hidden">Ver el catálogo completo</span>
-                <span className="hidden group-open:inline">Ocultar el catálogo</span>
-              </summary>
-              <div className="mt-4 divide-y divide-borde border-y border-borde">
-                {porArea.map(({ area, lista }) => (
-                  <div key={area} className="grid gap-4 py-8 md:grid-cols-[14rem_1fr] md:gap-10">
-                    <h3 className="text-xl font-bold">{nombreArea[area]}</h3>
-                    <ul className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
-                      {lista.map((a) => (
-                        <li key={a.slug}>
-                          <p className="font-semibold">{a.titulo}</p>
-                          <p className="mt-0.5 text-texto-2">{a.beneficio}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </details>
-          </section>
+        <section aria-labelledby="control-titulo" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
+          <h2 id="control-titulo" className="text-3xl font-semibold sm:text-4xl">
+            Vos decidís qué hace y cuándo
+          </h2>
+          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+            {CONTROL.map((c) => (
+              <li key={c.titulo} className="border-t-2 border-marca pt-5">
+                <h3 className="text-xl font-semibold">{c.titulo}</h3>
+                <p className="mt-2 leading-relaxed text-texto-2">{c.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <section id="preguntas" aria-labelledby="preguntas-titulo" className="scroll-mt-4 border-t border-borde py-16 lg:py-24">
-            <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20">
-              <h2 id="preguntas-titulo" className="text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
-                Lo que suelen preguntar
-              </h2>
-              <Desplegables items={PREGUNTAS} />
-            </div>
-          </section>
-
-          <section
-            aria-labelledby="final-titulo"
-            className="relative overflow-hidden bg-tinta px-5 pb-44 pt-20 text-center text-white lg:pb-52 lg:pt-28"
-          >
-            <h2 id="final-titulo" className="mx-auto max-w-[54rem] text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">
-              Empezá por la que más tiempo te saca
+        <section aria-labelledby="preguntas-titulo" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:pb-28">
+          <div className="max-w-3xl">
+            <h2 id="preguntas-titulo" className="text-3xl font-semibold sm:text-4xl">
+              Preguntas frecuentes
             </h2>
-            <BotonLink href={CREAR} className="mt-8 min-h-[52px] px-6 text-[17px] focus-visible:outline-white">
-              Crear mi cuenta
-            </BotonLink>
-            <span
-              aria-hidden
-              className="absolute left-1/2 top-[calc(100%-7rem)] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/10"
-            />
-          </section>
-        </main>
-      </div>
+            <div className="mt-8 divide-y divide-borde border-y border-borde">
+              {PREGUNTAS.map((p) => (
+                <details key={p.pregunta} className="group py-1">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-control py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                    {p.pregunta}
+                    <ChevronDown
+                      aria-hidden
+                      className="size-5 shrink-0 text-texto-2 transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="pb-5 leading-relaxed text-texto-2">{p.respuesta}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      <footer className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-texto-2 sm:flex-row sm:items-center sm:justify-between">
+        <section aria-labelledby="final-titulo" className="bg-marca text-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:py-20">
+            <div className="max-w-xl">
+              <h2 id="final-titulo" className="text-3xl font-semibold sm:text-4xl">
+                Empezá por la que más tiempo te saca
+              </h2>
+              <p className="mt-3 text-lg text-white/80">
+                Elegís una, pegás el link de tu planilla y la dejás andando en un par de minutos.
+              </p>
+            </div>
+            <Link
+              href={CREAR}
+              className="inline-flex min-h-12 items-center justify-center self-start rounded-control bg-white px-6 text-base font-semibold text-marca hover:bg-marca-suave focus-visible:outline-white lg:self-auto"
+            >
+              Crear mi cuenta
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-texto-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <Logo className="text-texto" />
         <p>Automatizaciones para pymes, hechas en Argentina.</p>
-        <nav aria-label="Legales" className="flex gap-6 font-semibold text-texto">
-          <Link href="/privacidad" className="inline-flex min-h-11 items-center hover:text-marca">
+        <nav aria-label="Legales" className="flex gap-5">
+          <Link href="/privacidad" className="font-semibold text-texto hover:text-marca">
             Privacidad
           </Link>
-          <Link href="/terminos" className="inline-flex min-h-11 items-center hover:text-marca">
+          <Link href="/terminos" className="font-semibold text-texto hover:text-marca">
             Términos
           </Link>
-          <Link href="/ingresar" className="inline-flex min-h-11 items-center hover:text-marca">
+          <Link href="/ingresar" className="font-semibold text-texto hover:text-marca">
             Ingresar
           </Link>
         </nav>

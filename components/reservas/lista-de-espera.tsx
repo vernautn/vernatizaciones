@@ -74,8 +74,8 @@ export function ListaDeEspera({
 
   if (anotado) {
     return (
-      <div role="status" className="mt-10 flex gap-3 rounded-tarjeta border border-exito-borde bg-exito-suave p-5">
-        <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-exito" />
+      <div role="status" className="mt-10 flex gap-3 rounded-tarjeta border border-marca-borde bg-marca-suave p-5">
+        <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-marca" />
         <p>
           Listo: estás en la lista de espera del <strong className="font-semibold">{fechaLarga(anotado.fecha)}</strong>. Si se
           libera un turno ese día, te avisamos a {anotado.mail}.
@@ -98,9 +98,9 @@ export function ListaDeEspera({
   }
 
   return (
-    <form onSubmit={anotar} className="mt-10 space-y-4 rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
+    <form onSubmit={anotar} className="mt-10 space-y-4 rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold">Lista de espera</h2>
+        <h2 className="text-lg font-semibold">Lista de espera</h2>
         <p className="text-sm text-texto-2">
           Si alguien cancela un turno ese día, te mandamos un mail para que lo reserves. Se lo queda el primero que lo reserva.
         </p>

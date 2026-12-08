@@ -6,9 +6,9 @@ import { iconoHerramienta } from "./iconos";
 export function CuandoEntonces({ cuando, entonces }: { cuando: string; entonces: string[] }) {
   return (
     <div className="rounded-xl bg-fondo p-4 text-sm">
-      <p className="text-xs font-bold text-texto-2">Cuando…</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-texto-2">Cuando…</p>
       <p className="mt-1 font-semibold">{cuando}</p>
-      <p className="mt-4 text-xs font-bold text-texto-2">Entonces…</p>
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-texto-2">Entonces…</p>
       <ol className="mt-2 space-y-2">
         {entonces.map((paso, i) => (
           <li key={paso} className="flex gap-2.5">

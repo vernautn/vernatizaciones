@@ -1,5 +1,10 @@
 # Cambios
 
+## Diseño nuevo guardado aparte — 2026-12-08 — PC escritorio
+
+- El diseño nuevo (paleta verde, Figtree, la luz que se enciende) queda en la rama `diseno-nuevo` hasta que se decida publicarlo. `main` vuelve al diseño anterior, así la web publicada no cambia si se actualiza por otro motivo.
+- Se mantiene en `main` el arreglo del menú que corría el panel unos píxeles en el celular.
+
 ## Paleta verde — 2026-12-06 — PC escritorio
 
 - Los colores pasan a una paleta verde (elegida entre cinco): botones verdes, fondo verde muy claro y degradés verdes. Sin el sol amarillo ni el tono crema.

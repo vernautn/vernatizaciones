@@ -12,11 +12,11 @@ import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { acciones, useEstado, type PedidoAutomatizacion } from "@/lib/datos";
 import { fechaLarga } from "@/lib/formato";
 
-const ESTADOS: Record<PedidoAutomatizacion["estado"], { texto: string; tono: "marca" | "exito" | "neutro" | "alerta" }> = {
+const ESTADOS: Record<PedidoAutomatizacion["estado"], { texto: string; tono: "marca" | "neutro" | "alerta" }> = {
   recibido: { texto: "Recibido", tono: "neutro" },
   en_estudio: { texto: "Lo estamos estudiando", tono: "alerta" },
   planificada: { texto: "Planificada", tono: "marca" },
-  hecha: { texto: "Ya está disponible", tono: "exito" },
+  hecha: { texto: "Ya está disponible", tono: "marca" },
   descartada: { texto: "No la vamos a hacer por ahora", tono: "neutro" },
 };
 
@@ -76,13 +76,13 @@ export function PedidosAutomatizaciones() {
 
       {pedidos.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xl font-bold">Lo que nos pediste</h2>
+          <h2 className="text-xl font-semibold">Lo que nos pediste</h2>
           <ul className="space-y-3">
             {pedidos.map((p) => {
               const e = ESTADOS[p.estado] ?? ESTADOS.recibido;
               const resuelta = p.automatizacion ? obtenerAutomatizacion(p.automatizacion) : undefined;
               return (
-                <li key={p.id} className="space-y-2 rounded-tarjeta border border-transparent bg-tarjeta p-4">
+                <li key={p.id} className="space-y-2 rounded-tarjeta border border-borde bg-tarjeta p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <Insignia tono={e.tono}>{e.texto}</Insignia>
                     <span className="text-sm text-texto-2">

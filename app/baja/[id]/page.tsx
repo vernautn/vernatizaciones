@@ -28,7 +28,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <MailX aria-hidden className="size-12 text-alerta" strokeWidth={1.75} />
-        <h1 className="text-2xl font-bold">Este link no está disponible</h1>
+        <h1 className="text-2xl font-semibold">Este link no está disponible</h1>
         <p className="text-texto-2">Puede que esté incompleto. Si no querés recibir más mails, respondé el último que te llegó.</p>
       </main>
     );

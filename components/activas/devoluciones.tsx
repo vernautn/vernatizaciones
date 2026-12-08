@@ -233,7 +233,7 @@ export function DevolucionesMercadoPago({ estado, activa }: { estado: EstadoApp;
             {resueltas.map((d) => (
               <li key={d.id} className="flex gap-2">
                 {d.estado === "hecha" ? (
-                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-exito" />
+                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-marca" />
                 ) : (
                   <Undo2 aria-hidden className="mt-0.5 size-4 shrink-0 text-texto-2" />
                 )}

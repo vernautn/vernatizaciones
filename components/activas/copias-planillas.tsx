@@ -23,7 +23,7 @@ export function CopiasDePlanillas({ estado, automatizacionId }: { estado: Estado
                 <p className="font-medium">{c.titulo ? `«${c.titulo}»` : "Planilla sin nombre"}</p>
                 <p className="flex items-center gap-1.5 text-texto-2">
                   {c.verificada ? (
-                    <CircleCheck aria-hidden className="size-4 shrink-0 text-exito" />
+                    <CircleCheck aria-hidden className="size-4 shrink-0 text-marca" />
                   ) : (
                     <CircleAlert aria-hidden className="size-4 shrink-0 text-alerta" />
                   )}

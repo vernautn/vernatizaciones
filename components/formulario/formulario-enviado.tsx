@@ -38,7 +38,7 @@ export function FormularioEnviado() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
       <Icono aria-hidden className={salioBien ? "size-12 text-marca" : "size-12 text-alerta"} strokeWidth={1.75} />
-      <h1 className="text-2xl font-bold">{titulo}</h1>
+      <h1 className="text-2xl font-semibold">{titulo}</h1>
       <p className="text-texto-2">{texto}</p>
       {volver && /^https?:\/\//.test(volver) && (
         <a href={volver} className={clasesBoton("secundario")}>

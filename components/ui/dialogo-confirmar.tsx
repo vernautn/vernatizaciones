@@ -43,7 +43,7 @@ export function DialogoConfirmar({
     >
       {abierto && (
         <div className="space-y-4 p-6">
-          <h2 id={idTitulo} className="text-xl font-bold">
+          <h2 id={idTitulo} className="text-xl font-semibold">
             {titulo}
           </h2>
           <div id={idTexto} className="space-y-2 text-sm text-texto-2">

@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 type Tono = "info" | "exito" | "alerta" | "error";
 
 const tonos: Record<Tono, { clases: string; Icono: typeof Info }> = {
-  info: { clases: "border-borde bg-tarjeta text-texto", Icono: Info },
+  info: { clases: "border-borde bg-fondo text-texto", Icono: Info },
   exito: {
-    clases: "border-exito-borde bg-exito-suave text-texto",
+    clases: "border-marca-borde bg-marca-suave text-texto",
     Icono: CircleCheck,
   },
   alerta: {
@@ -22,7 +22,7 @@ const tonos: Record<Tono, { clases: string; Icono: typeof Info }> = {
 
 const colorIcono: Record<Tono, string> = {
   info: "text-texto-2",
-  exito: "text-exito",
+  exito: "text-marca",
   alerta: "text-alerta",
   error: "text-error",
 };

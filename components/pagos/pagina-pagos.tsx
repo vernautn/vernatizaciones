@@ -51,7 +51,7 @@ function Factura({ f, children }: { f: FacturaPago; children?: ReactNode }) {
   const resuelta = f.estado === "pagada" || f.estado === "rechazada";
   const vencida = !resuelta && f.vencimiento && f.vencimiento < hoy();
   return (
-    <li className="rounded-tarjeta border border-transparent bg-tarjeta p-4 sm:p-5">
+    <li className="rounded-tarjeta border border-borde bg-tarjeta p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="font-semibold">{f.proveedor}</p>
         <p className="text-lg font-semibold tabular-nums">{pesos(f.monto)}</p>
@@ -80,7 +80,7 @@ function Factura({ f, children }: { f: FacturaPago; children?: ReactNode }) {
       {f.aprobacion && <p className="mt-2 text-sm text-texto-2">{f.aprobacion}</p>}
       {f.estado === "pagada" && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-texto-2">
-          <CircleCheck aria-hidden className="size-4 text-exito" />
+          <CircleCheck aria-hidden className="size-4 text-marca" />
           Pagada{f.pagadaEl && ` el ${fecha(f.pagadaEl)}`}
           {[f.medio, f.operacion && `op. ${f.operacion}`].filter(Boolean).length > 0 && ` (${[f.medio, f.operacion && `op. ${f.operacion}`].filter(Boolean).join(", ")})`}
         </p>
@@ -239,8 +239,8 @@ export function PaginaDePagos({ token, pagina }: { token: string; pagina: Pagina
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-16 pt-8 sm:pt-12">
       <header className="mb-6 space-y-1">
-        {pagina.empresa && <p className="text-sm font-semibold text-marca">{pagina.empresa}</p>}
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Pagos a proveedores</h1>
+        {pagina.empresa && <p className="text-sm font-semibold uppercase tracking-wide text-marca">{pagina.empresa}</p>}
+        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Pagos a proveedores</h1>
         <p className="text-texto-2">
           Entraste como {pagina.mail}: {aprueba && paga ? "aprobás los pagos y los anotás" : aprueba ? "aprobás los pagos" : "anotás los pagos"}.
         </p>
@@ -254,7 +254,7 @@ export function PaginaDePagos({ token, pagina }: { token: string; pagina: Pagina
 
       {aprueba && (
         <section aria-labelledby={`${id}-aprobar`} className="mb-10">
-          <h2 id={`${id}-aprobar`} className="mb-1 text-xl font-bold">
+          <h2 id={`${id}-aprobar`} className="mb-1 text-xl font-semibold">
             Para aprobar
           </h2>
           <p className="mb-4 text-sm text-texto-2">
@@ -275,7 +275,7 @@ export function PaginaDePagos({ token, pagina }: { token: string; pagina: Pagina
 
       {paga && (
         <section aria-labelledby={`${id}-pagar`} className="mb-10">
-          <h2 id={`${id}-pagar`} className="mb-1 text-xl font-bold">
+          <h2 id={`${id}-pagar`} className="mb-1 text-xl font-semibold">
             Para pagar
           </h2>
           <p className="mb-4 text-sm text-texto-2">
@@ -295,7 +295,7 @@ export function PaginaDePagos({ token, pagina }: { token: string; pagina: Pagina
 
       {recientes.length > 0 && (
         <section aria-labelledby={`${id}-recientes`}>
-          <h2 id={`${id}-recientes`} className="mb-4 text-xl font-bold">
+          <h2 id={`${id}-recientes`} className="mb-4 text-xl font-semibold">
             {aprueba && !paga ? "Lo que ya decidiste" : "Últimos movimientos"}
           </h2>
           <ul className="space-y-3">

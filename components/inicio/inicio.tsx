@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, History, Plug, Zap } from "lucide-react";
 import { IconoAutomatizacion } from "@/components/catalogo/iconos";
 import { IconoSalud, textoDeSalud, type TextoSalud } from "@/components/monitor/salud";
 import { BotonLink } from "@/components/ui/boton";
 import { Mensaje } from "@/components/ui/mensaje";
-import { Seccion, Tarjeta } from "@/components/ui/tarjeta";
+import { EncabezadoPagina, Seccion, Tarjeta } from "@/components/ui/tarjeta";
 import { automatizaciones, obtenerAutomatizacion, ordenarPorRecomendacion, tituloDe } from "@/lib/catalogo";
 import {
   activaDe,
@@ -17,8 +17,7 @@ import {
   type AutomatizacionActiva,
   type EstadoApp,
 } from "@/lib/datos";
-import { fechaLarga, haceCuanto } from "@/lib/formato";
-import { cantidadEsperando } from "@/lib/mensajes/bandeja";
+import { haceCuanto } from "@/lib/formato";
 import { useAhora } from "@/lib/use-ahora";
 import { cn } from "@/lib/cn";
 
@@ -39,37 +38,70 @@ export function Inicio() {
   const ultimas = estado.ejecuciones.toSorted((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5);
   const monitor = ahora === null ? null : saludDeTodas(estado, ahora);
 
-  const funcionando = estado.activas.filter((a) => a.estado === "activa");
-  const esperando = ahora === null ? 0 : cantidadEsperando(estado.mensajes, ahora);
-  const hoy =
-    ahora === null ? null : estado.ejecuciones.filter((e) => fechaLarga(e.fecha) === fechaLarga(new Date(ahora).toISOString()));
+  const indicadores = [
+    {
+      href: "/activas",
+      Icono: Zap,
+      etiqueta: "Automatizaciones funcionando",
+      valor: String(activas),
+      pie:
+        monitor && monitor.aRevisar.length > 0
+          ? `${monitor.aRevisar.length} para revisar`
+          : estado.activas.length > activas
+            ? `${estado.activas.length - activas} en pausa`
+            : "Ver Activas",
+      alerta: Boolean(monitor && monitor.aRevisar.length > 0),
+    },
+    {
+      href: "/historial",
+      Icono: History,
+      etiqueta: "Ejecuciones en los últimos 7 días",
+      valor: String(recientes.length),
+      pie: conError > 0 ? `${conError} con error` : "Todas salieron bien",
+      alerta: conError > 0,
+    },
+    {
+      href: "/conexiones",
+      Icono: Plug,
+      etiqueta: "Cuenta de Google",
+      valor: estado.google.conectada ? "Conectada" : "Sin conectar",
+      pie: estado.google.conectada ? "Ver Conexiones" : "Conectala para activar",
+      alerta: !estado.google.conectada,
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      <section className="cielo-suave relative min-h-56 overflow-hidden rounded-[26px] p-7 sm:p-11">
-        <span aria-hidden className="absolute -bottom-32 right-[4%] size-72 rounded-full bg-white/45 max-sm:-bottom-44 max-sm:-right-16" />
-        <div className="relative max-w-md">
-          <h1 className="text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight">{`Hola, ${estado.empresa?.nombre}`}</h1>
-          <p className="mt-3 text-lg">{fraseDeHoy(hoy, activas)}</p>
-          <BotonLink href={estado.activas.length > 0 ? "/historial" : "/automatizaciones"} variante="claro" className="mt-5">
-            {estado.activas.length > 0 ? "Ver el historial" : "Elegir una"}
-          </BotonLink>
-        </div>
-      </section>
+    <div className="space-y-10">
+      <EncabezadoPagina
+        titulo={`Hola, ${estado.empresa?.nombre}`}
+        descripcion="Este es el resumen de lo que tus automatizaciones están haciendo por vos."
+      />
 
-      {!estado.google.conectada && (
-        <Mensaje
-          tono="alerta"
-          titulo="Conectá tu cuenta de Google"
-          acciones={
-            <BotonLink href="/conexiones" variante="secundario">
-              Ir a Conexiones
-            </BotonLink>
-          }
-        >
-          La necesitan casi todas las automatizaciones para leer y completar tus planillas.
-        </Mensaje>
-      )}
+      <ul className="grid gap-4 md:grid-cols-3">
+        {indicadores.map(({ href, Icono, etiqueta, valor, pie, alerta }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="group flex h-full flex-col rounded-tarjeta border border-borde bg-tarjeta p-5 transition-colors hover:border-texto-2/40"
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-texto-2">
+                <Icono aria-hidden className="size-4" strokeWidth={2} />
+                {etiqueta}
+              </span>
+              <span className="mt-3 font-titulo text-3xl font-semibold">{valor}</span>
+              <span
+                className={cn(
+                  "mt-auto flex items-center gap-1 pt-3 text-sm font-semibold",
+                  alerta ? "text-alerta" : "text-marca",
+                )}
+              >
+                {pie}
+                <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       {conError > 0 && (
         <Mensaje
@@ -90,7 +122,7 @@ export function Inicio() {
       {estado.activas.length === 0 ? (
         <Tarjeta className="space-y-5 sm:p-8">
           <div className="max-w-xl">
-            <h2 className="text-2xl font-bold">Activá tu primera automatización</h2>
+            <h2 className="text-2xl font-semibold">Activá tu primera automatización</h2>
             <p className="mt-2 text-texto-2">
               Según lo que nos contaste de {estado.empresa?.nombre}, estas son las que más te pueden
               servir para empezar.
@@ -103,29 +135,33 @@ export function Inicio() {
           </BotonLink>
         </Tarjeta>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Tarjeta>
-            <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <h2 className="text-[22px] font-bold">Lo último que se hizo</h2>
-              <Link href="/historial" className="inline-flex min-h-11 items-center font-semibold text-marca underline underline-offset-4 hover:text-marca-oscuro">
-                Ver todo
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <Seccion
+            id="ultimas"
+            titulo="Últimas ejecuciones"
+            acciones={
+              <Link href="/historial" className="inline-flex min-h-11 items-center text-sm font-semibold text-marca hover:text-marca-oscuro">
+                Ver todo el historial
               </Link>
-            </div>
+            }
+          >
             {ultimas.length === 0 ? (
-              <p className="mt-3 text-texto-2">Todavía no se ejecutó ninguna. Cuando trabajen, lo vas a ver acá.</p>
+              <p className="rounded-tarjeta border border-dashed border-borde bg-tarjeta p-6 text-sm text-texto-2">
+                Todavía no se ejecutó ninguna.
+              </p>
             ) : (
-              <ul className="mt-1 divide-y divide-borde">
+              <ul className="divide-y divide-borde rounded-tarjeta border border-borde bg-tarjeta">
                 {ultimas.map((e) => (
-                  <li key={e.id} className="flex gap-3 py-4">
+                  <li key={e.id} className="flex gap-3 p-4">
                     {e.resultado === "ok" ? (
-                      <CircleCheck aria-label="OK" className="mt-0.5 size-5 shrink-0 text-exito" />
+                      <CircleCheck aria-label="OK" className="mt-0.5 size-5 shrink-0 text-marca" />
                     ) : (
                       <CircleAlert aria-label="Error" className="mt-0.5 size-5 shrink-0 text-error" />
                     )}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 text-sm">
                       <p className="flex flex-wrap justify-between gap-x-3">
                         <span className="font-semibold">{tituloDe(e.tipo)}</span>
-                        <span className="text-sm text-texto-2">{haceCuanto(e.fecha, ahora ?? undefined)}</span>
+                        <span className="text-texto-2">{haceCuanto(e.fecha, ahora ?? undefined)}</span>
                       </p>
                       <p className="mt-0.5 text-texto-2">{e.detalle}</p>
                     </div>
@@ -133,65 +169,16 @@ export function Inicio() {
                 ))}
               </ul>
             )}
-          </Tarjeta>
-
-          <div className="space-y-5">
-            {esperando > 0 && (
-              <section className="rounded-tarjeta bg-tinta p-6 text-white">
-                <h2 className="text-[22px] font-bold leading-snug">
-                  {esperando === 1 ? "Una conversación te espera" : `${esperando} conversaciones te esperan`}
-                </h2>
-                <p className="mt-2 text-marca-suave">Hace falta que las mire una persona.</p>
-                <BotonLink href="/mensajes" className="mt-4 focus-visible:outline-white">
-                  Ver los mensajes
-                </BotonLink>
-              </section>
-            )}
-            <Tarjeta>
-              <h2 className="text-[22px] font-bold">Funcionando</h2>
-              {funcionando.length === 0 ? (
-                <p className="mt-2 text-texto-2">Están todas en pausa.</p>
-              ) : (
-                <ul className="mt-2 divide-y divide-borde">
-                  {funcionando.slice(0, 6).map((a) => (
-                    <li key={a.id} className="flex min-h-12 items-center gap-3 py-2 font-medium leading-snug">
-                      <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-exito" />
-                      {tituloDe(a.tipo)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-2 flex flex-wrap gap-x-5">
-                <Link href="/activas" className="inline-flex min-h-11 items-center font-semibold text-marca underline underline-offset-4 hover:text-marca-oscuro">
-                  {funcionando.length > 6 ? `Ver las ${funcionando.length}` : "Ver Activas"}
-                </Link>
-                <Link href="/automatizaciones" className="inline-flex min-h-11 items-center font-semibold text-marca underline underline-offset-4 hover:text-marca-oscuro">
-                  Sumar otra
-                </Link>
-              </p>
-            </Tarjeta>
-            {sugeridas.length > 0 && (
-              <Seccion id="sugeridas" titulo="Te pueden servir">
-                <ListaSugeridas sugeridas={sugeridas} compacta />
-              </Seccion>
-            )}
-          </div>
+          </Seccion>
+          {sugeridas.length > 0 && (
+            <Seccion id="sugeridas" titulo="Te pueden servir">
+              <ListaSugeridas sugeridas={sugeridas} compacta />
+            </Seccion>
+          )}
         </div>
       )}
     </div>
   );
-}
-
-/** Lo que pasó hoy, con los números reales del Historial. */
-function fraseDeHoy(hoy: EstadoApp["ejecuciones"] | null, activas: number) {
-  if (hoy === null) return "";
-  if (activas === 0) return "Todavía no tenés automatizaciones funcionando.";
-  if (hoy.length === 0) return "Hoy todavía no hubo nada para hacer.";
-  const errores = hoy.filter((e) => e.resultado === "error").length;
-  const bien = hoy.length - errores;
-  const hechas = bien === 1 ? "Hoy tus automatizaciones trabajaron una vez." : `Hoy tus automatizaciones trabajaron ${bien} veces.`;
-  if (errores === 0) return `${hechas} Todo salió bien.`;
-  return `${bien > 0 ? `${hechas} ` : ""}${errores === 1 ? "Hubo un error para revisar." : `Hubo ${errores} errores para revisar.`}`;
 }
 
 /** Peso para ordenar: primero los errores, después lo que pide atención. */
@@ -233,13 +220,13 @@ function Monitor({
       id="monitor"
       titulo="Cómo vienen tus automatizaciones"
       acciones={
-        <Link href="/activas" className="inline-flex min-h-11 items-center font-semibold text-marca underline underline-offset-4 hover:text-marca-oscuro">
+        <Link href="/activas" className="inline-flex min-h-11 items-center text-sm font-semibold text-marca hover:text-marca-oscuro">
           Ver Activas
         </Link>
       }
     >
       {aRevisar.length === 0 ? (
-        <p className="flex gap-3 rounded-tarjeta border border-transparent bg-tarjeta p-4 text-sm">
+        <p className="flex gap-3 rounded-tarjeta border border-borde bg-tarjeta p-4 text-sm">
           <IconoSalud tono={bien > 0 ? "marca" : "neutro"} />
           <span>
             {bien > 0 ? (
@@ -254,7 +241,7 @@ function Monitor({
           </span>
         </p>
       ) : (
-        <ul className="divide-y divide-borde rounded-tarjeta border border-transparent bg-tarjeta">
+        <ul className="divide-y divide-borde rounded-tarjeta border border-borde bg-tarjeta">
           {aRevisar.map(({ activa, texto }) => (
             <li key={activa.id} className="flex gap-3 p-4">
               <IconoSalud tono={texto.tono} className="mt-0.5" />
@@ -287,10 +274,7 @@ function ListaSugeridas({
         <li key={a.slug}>
           <Link
             href="/automatizaciones"
-            className={cn(
-              "flex h-full gap-3 rounded-tarjeta border border-transparent p-4 transition-colors hover:border-marca-borde",
-              compacta ? "bg-tarjeta" : "bg-fondo",
-            )}
+            className="flex h-full gap-3 rounded-tarjeta border border-borde bg-tarjeta p-4 transition-colors hover:border-texto-2/40"
           >
             <IconoAutomatizacion nombre={a.icono} />
             <span className="text-sm">

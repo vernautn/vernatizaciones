@@ -124,7 +124,7 @@ function Contenido() {
         </EstadoVacio>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <ul aria-label="Conversaciones" className="divide-y divide-borde self-start rounded-tarjeta border border-transparent bg-tarjeta">
+          <ul aria-label="Conversaciones" className="divide-y divide-borde self-start rounded-tarjeta border border-borde bg-tarjeta">
             {filtradas.map((c) => (
               <li key={c.clave}>
                 <button
@@ -193,9 +193,9 @@ function Indicadores({ resumen, ahora }: { resumen: ReturnType<typeof resumirBan
   return (
     <ul className="grid gap-4 md:grid-cols-3">
       {tarjetas.map((t) => (
-        <li key={t.etiqueta} className="flex flex-col rounded-tarjeta border border-transparent bg-tarjeta p-5">
+        <li key={t.etiqueta} className="flex flex-col rounded-tarjeta border border-borde bg-tarjeta p-5">
           <span className="text-sm font-semibold text-texto-2">{t.etiqueta}</span>
-          <span className="mt-3 font-titulo text-3xl font-bold">{t.valor}</span>
+          <span className="mt-3 font-titulo text-3xl font-semibold">{t.valor}</span>
           <span className={cn("mt-auto pt-3 text-sm", t.alerta ? "font-semibold text-alerta" : "text-texto-2")}>{t.pie}</span>
         </li>
       ))}
@@ -221,10 +221,10 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
   }
 
   return (
-    <section aria-label={`Conversación con ${quien(c)}`} className="rounded-tarjeta border border-transparent bg-tarjeta">
+    <section aria-label={`Conversación con ${quien(c)}`} className="rounded-tarjeta border border-borde bg-tarjeta">
       <header className="space-y-3 border-b border-borde p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold">{quien(c)}</h2>
+          <h2 className="text-lg font-semibold">{quien(c)}</h2>
           <Insignia>{CANAL[c.canal]}</Insignia>
           {c.categoria && <Insignia>{CATEGORIA[c.categoria]}</Insignia>}
           {c.interes !== null && (
@@ -291,7 +291,7 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
                   <p className="mt-1.5 flex items-center gap-1 text-xs text-texto-2">
                     {m.atendidoEl ? (
                       <>
-                        <CircleCheck aria-hidden className="size-3.5 text-exito" />
+                        <CircleCheck aria-hidden className="size-3.5 text-marca" />
                         Atendido {haceCuanto(m.atendidoEl, ahora)}
                       </>
                     ) : (

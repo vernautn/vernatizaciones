@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import { ProveedorNotificaciones } from "@/components/ui/notificaciones";
 import { MARCA } from "@/lib/marca";
 import "./globals.css";
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
@@ -22,14 +28,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2f7fc",
+  themeColor: "#f5f6f3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-AR"
-      className={`${figtree.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <ProveedorNotificaciones>{children}</ProveedorNotificaciones>

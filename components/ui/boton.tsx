@@ -3,19 +3,17 @@ import type { ComponentProps, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type Variante = "primario" | "secundario" | "claro" | "suave" | "fantasma" | "peligro";
+type Variante = "primario" | "secundario" | "suave" | "fantasma" | "peligro";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const variantes: Record<Variante, string> = {
   primario: "bg-marca text-white hover:bg-marca-oscuro",
   secundario:
-    "border border-texto bg-tarjeta text-texto hover:bg-marca-suave",
-  // Sobre el cielo y otros fondos de color.
-  claro: "bg-tarjeta text-texto hover:bg-marca-suave",
-  suave: "bg-marca-suave text-texto hover:bg-marca-borde/60",
-  fantasma: "text-texto-2 hover:bg-marca-suave hover:text-texto",
+    "border border-borde bg-tarjeta text-texto hover:border-texto-2/40 hover:bg-fondo",
+  suave: "bg-marca-suave text-marca hover:bg-marca-borde/50",
+  fantasma: "text-texto-2 hover:bg-fondo hover:text-texto",
   peligro: "bg-error text-white hover:opacity-90",
 };
 

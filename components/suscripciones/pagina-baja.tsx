@@ -41,8 +41,8 @@ export function PaginaBaja({ suscripcion }: { suscripcion: Suscripcion }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-12">
       <header className="space-y-1">
-        {suscripcion.empresa && <p className="text-sm font-semibold text-marca">{suscripcion.empresa}</p>}
-        <h1 className="text-3xl font-bold leading-tight">
+        {suscripcion.empresa && <p className="text-sm font-semibold uppercase tracking-wide text-marca">{suscripcion.empresa}</p>}
+        <h1 className="text-3xl font-semibold leading-tight">
           {dadoDeBaja ? "No te vamos a mandar más mails promocionales" : "¿Querés dejar de recibir nuestros mails?"}
         </h1>
       </header>

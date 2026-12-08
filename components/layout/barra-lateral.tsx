@@ -88,7 +88,7 @@ export function BarraLateral() {
                   className={cn(
                     "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-control px-3 text-sm font-semibold transition-colors",
                     actual
-                      ? "bg-marca-suave text-texto"
+                      ? "bg-marca-suave text-marca"
                       : "text-texto-2 hover:bg-fondo hover:text-texto",
                   )}
                 >
@@ -98,7 +98,7 @@ export function BarraLateral() {
                     <span
                       className={cn(
                         "ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
-                        cuenta.alerta ? "bg-alerta-suave text-alerta" : actual ? "bg-tarjeta text-texto" : "bg-fondo text-texto",
+                        actual ? "bg-marca text-white" : cuenta.alerta ? "bg-alerta-suave text-alerta" : "bg-fondo text-texto",
                       )}
                     >
                       {cuenta.valor}
@@ -113,8 +113,8 @@ export function BarraLateral() {
       </nav>
 
       <div className="hidden border-t border-borde p-4 lg:block">
-        <p className="px-1 text-xs font-medium text-texto-2">Empresa</p>
-        <p className="mt-1 truncate px-1 font-titulo text-base font-bold">
+        <p className="px-1 text-xs font-medium uppercase tracking-wide text-texto-2">Empresa</p>
+        <p className="mt-1 truncate px-1 font-titulo text-base font-semibold">
           {estado.empresa?.nombre}
         </p>
         <p className="truncate px-1 text-sm text-texto-2">{estado.usuario?.email}</p>

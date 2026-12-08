@@ -120,9 +120,9 @@ export function PaginaReservas({
   if (reservado) {
     return (
       <Marco empresa={empresa}>
-        <div role="status" className="space-y-4 rounded-tarjeta border border-exito-borde bg-tarjeta p-6 text-center sm:p-8">
-          <CircleCheck aria-hidden className="mx-auto size-12 text-exito" strokeWidth={1.75} />
-          <h2 className="text-2xl font-bold">¡Listo, {reservado.nombre.split(" ")[0]}! Tu turno quedó reservado</h2>
+        <div role="status" className="space-y-4 rounded-tarjeta border border-marca-borde bg-tarjeta p-6 text-center sm:p-8">
+          <CircleCheck aria-hidden className="mx-auto size-12 text-marca" strokeWidth={1.75} />
+          <h2 className="text-2xl font-semibold">¡Listo, {reservado.nombre.split(" ")[0]}! Tu turno quedó reservado</h2>
           <p className="text-lg">
             <span className="font-semibold">
               {conMayuscula(fechaLarga(reservado.fecha))} a las {reservado.hora}
@@ -222,7 +222,7 @@ export function PaginaReservas({
         )}
 
         {fecha && hora && (
-          <fieldset className="min-w-0 space-y-4 rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6">
+          <fieldset className="min-w-0 space-y-4 rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
             <legend className="sr-only">Tus datos</legend>
             <p className="flex items-start gap-2 text-base">
               <CalendarCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-marca" />
@@ -281,8 +281,8 @@ function Marco({ empresa, children }: { empresa: string; children: React.ReactNo
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-16 pt-8 sm:pt-12">
       <header className="mb-8 space-y-1">
-        {empresa && <p className="text-sm font-semibold text-marca">{empresa}</p>}
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Reservá tu turno</h1>
+        {empresa && <p className="text-sm font-semibold uppercase tracking-wide text-marca">{empresa}</p>}
+        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Reservá tu turno</h1>
         <p className="text-texto-2">Elegí el día y el horario que te queden cómodos. La confirmación te llega por mail.</p>
       </header>
       {children}

@@ -55,9 +55,9 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
         </span>
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold">Facebook</h2>
+            <h2 className="text-xl font-semibold">Facebook</h2>
             {messenger.conectada ? (
-              <Insignia tono="exito" icono={<CircleCheck aria-hidden className="size-3.5" />}>
+              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
                 Conectada
               </Insignia>
             ) : (
@@ -93,7 +93,7 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
       <UsoDeLaCuenta estado={estado} cuenta="messenger" conectada={messenger.conectada} />
 
       <div className="border-t border-borde pt-5">
-        <h3 className="text-sm font-bold">Para qué la usamos</h3>
+        <h3 className="text-sm font-semibold">Para qué la usamos</h3>
         <p className="mt-3 flex gap-3 text-sm text-texto-2">
           <MessagesSquare aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
           <span>
@@ -274,7 +274,7 @@ export function ElegirPagina({ red }: { red: keyof typeof TEXTOS_ELEGIR }) {
   return (
     <Tarjeta className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-bold">{textos.titulo}</h2>
+        <h2 className="text-lg font-semibold">{textos.titulo}</h2>
         <p className="text-sm text-texto-2">{textos.detalle}</p>
       </div>
       <fieldset className="space-y-2">

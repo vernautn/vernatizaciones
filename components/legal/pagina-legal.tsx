@@ -36,7 +36,7 @@ export function PaginaLegal({
         </Link>
       </header>
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6">
-        <h1 className="text-4xl font-bold leading-tight sm:text-5xl">{titulo}</h1>
+        <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{titulo}</h1>
         <p className="mt-3 text-sm text-texto-2">Última actualización: {actualizada}.</p>
         <div className="mt-10 space-y-5 leading-relaxed text-texto-2 [&_a]:font-semibold [&_a]:text-marca [&_a]:underline [&_a]:underline-offset-2 [&_strong]:font-semibold [&_strong]:text-texto">
           {children}
@@ -60,7 +60,7 @@ export function PaginaLegal({
 export function Apartado({ titulo, children, className }: { titulo: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("space-y-4 pt-6", className)}>
-      <h2 className="text-2xl font-bold text-texto">{titulo}</h2>
+      <h2 className="text-2xl font-semibold text-texto">{titulo}</h2>
       {children}
     </section>
   );

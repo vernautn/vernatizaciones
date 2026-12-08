@@ -47,7 +47,7 @@ const iconoHerramienta: Record<HerramientaEmpresa, LucideIcon> = {
 const TOTAL = 3;
 
 const opcion =
-  "relative flex min-h-16 cursor-pointer items-center gap-3 rounded-tarjeta border border-transparent bg-tarjeta p-4 transition-colors hover:border-texto-2/40 has-[:checked]:border-marca has-[:checked]:bg-marca-suave has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marca";
+  "relative flex min-h-16 cursor-pointer items-center gap-3 rounded-tarjeta border border-borde bg-tarjeta p-4 transition-colors hover:border-texto-2/40 has-[:checked]:border-marca has-[:checked]:bg-marca-suave has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marca";
 
 export function Onboarding() {
   const estado = useEstado();
@@ -147,7 +147,7 @@ export function Onboarding() {
 
       <Tarjeta className="mt-6 p-6 sm:p-8">
         <form onSubmit={siguiente} noValidate>
-          <h1 ref={tituloRef} tabIndex={-1} className="text-2xl font-bold sm:text-3xl">
+          <h1 ref={tituloRef} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
             {titulos[paso - 1]}
           </h1>
           <p className="mt-2 text-texto-2">{descripciones[paso - 1]}</p>

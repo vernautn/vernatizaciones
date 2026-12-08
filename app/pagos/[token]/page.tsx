@@ -49,7 +49,7 @@ async function Contenido({ params }: { params: Promise<{ token: string }> }) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <FileX2 aria-hidden className="size-12 text-alerta" strokeWidth={1.75} />
-        <h1 className="text-2xl font-bold">{error ? "No pudimos mostrarte los pagos" : "Este link ya no sirve"}</h1>
+        <h1 className="text-2xl font-semibold">{error ? "No pudimos mostrarte los pagos" : "Este link ya no sirve"}</h1>
         <p className="text-texto-2">
           {error
             ? "Probá abrir el link de nuevo en unos minutos."

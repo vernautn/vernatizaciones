@@ -22,7 +22,7 @@ import { acciones, activaDe, cuentasFaltantes, useEstado, type SlugProximamente 
 import { cn } from "@/lib/cn";
 import { Asistente } from "./asistente";
 import { PanelProbar } from "./panel-probar";
-import { TarjetaAutomatizacion, TarjetaDestacada, TarjetaProximamente } from "./tarjeta-automatizacion";
+import { TarjetaAutomatizacion, TarjetaProximamente } from "./tarjeta-automatizacion";
 
 export function Catalogo() {
   const estado = useEstado();
@@ -49,17 +49,6 @@ export function Catalogo() {
   const disponiblesFiltradas = disponibles.filter(filtro);
   const futurasFiltradas = futuras.filter(filtro);
   const total = disponiblesFiltradas.length + futurasFiltradas.length;
-  // La destacada: la primera recomendada que todavía no activó (solo sin filtros).
-  const sinFiltros = area === "todas" && busqueda.trim() === "";
-  const destacada = sinFiltros
-    ? disponiblesFiltradas.find((a) => esRecomendada(a, estado.empresa) && !activaDe(estado, a.slug))
-    : undefined;
-  const enGrilla = disponiblesFiltradas.filter((a) => a !== destacada);
-
-  function probar(auto: AutomatizacionCatalogo) {
-    setProbando(auto);
-    setApertura((n) => n + 1);
-  }
 
   function irAActivar(auto: AutomatizacionCatalogo) {
     if (cuentasFaltantes(estado, auto).length > 0 && !activaDe(estado, auto.slug)) {
@@ -85,7 +74,8 @@ export function Catalogo() {
   return (
     <div className="space-y-8">
       <EncabezadoPagina
-        titulo="¿Qué querés dejar de hacer a mano?"
+        titulo="Automatizá tu empresa, una tarea a la vez"
+        descripcion="Elegí una automatización, probala con datos de ejemplo y activala cuando quieras. No hace falta saber programar."
       />
 
       <Suspense fallback={null}>
@@ -109,7 +99,7 @@ export function Catalogo() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscá: facturas, cobros, Gmail…"
-            className="block min-h-12 w-full rounded-full border border-borde bg-tarjeta pl-11 pr-4 text-base placeholder:text-texto-2 hover:border-texto-2/40"
+            className="block min-h-12 w-full rounded-control border border-borde bg-tarjeta pl-11 pr-4 text-base placeholder:text-texto-2/70 hover:border-texto-2/40"
           />
         </div>
 
@@ -125,8 +115,10 @@ export function Catalogo() {
               aria-pressed={area === a.id}
               onClick={() => setArea(a.id)}
               className={cn(
-                "min-h-11 shrink-0 rounded-full px-4 text-[0.9375rem] font-semibold transition-colors",
-                area === a.id ? "bg-tinta text-white" : "bg-tarjeta text-texto hover:bg-marca-suave",
+                "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors",
+                area === a.id
+                  ? "border-marca bg-marca text-white"
+                  : "border-borde bg-tarjeta text-texto-2 hover:border-texto-2/40 hover:text-texto",
               )}
             >
               {a.nombre}
@@ -155,18 +147,20 @@ export function Catalogo() {
       {disponiblesFiltradas.length > 0 && (
         <Seccion
           id="para-empezar"
-          titulo={sinFiltros ? "Para empezar" : "Resultados"}
-          descripcion="Probalas con datos de ejemplo antes de activarlas."
+          titulo="Para empezar"
+          descripcion="Disponibles hoy. Probalas con datos de ejemplo antes de activarlas."
         >
-          {destacada && <TarjetaDestacada auto={destacada} onProbar={() => probar(destacada)} onActivar={() => irAActivar(destacada)} />}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {enGrilla.map((auto) => (
+          <div className="grid gap-4 md:grid-cols-2">
+            {disponiblesFiltradas.map((auto) => (
               <TarjetaAutomatizacion
                 key={auto.slug}
                 auto={auto}
                 recomendada={esRecomendada(auto, estado.empresa)}
                 estado={activaDe(estado, auto.slug)?.estado}
-                onProbar={() => probar(auto)}
+                onProbar={() => {
+                  setProbando(auto);
+                  setApertura((n) => n + 1);
+                }}
                 onActivar={() => irAActivar(auto)}
               />
             ))}

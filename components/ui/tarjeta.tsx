@@ -5,7 +5,7 @@ export function Tarjeta({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-tarjeta border border-transparent bg-tarjeta p-5 sm:p-6",
+        "rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export function Seccion({
     <section aria-labelledby={idTitulo} className={cn("space-y-4", className)}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={idTitulo} className="text-xl font-bold">
+          <h2 id={idTitulo} className="text-xl font-semibold">
             {titulo}
           </h2>
           {descripcion && (
@@ -59,7 +59,7 @@ export function EncabezadoPagina({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">
           {titulo}
         </h1>
         {descripcion && (

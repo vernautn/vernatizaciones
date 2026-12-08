@@ -126,7 +126,7 @@ function Simulacion({
       </Mensaje>
 
       <section aria-labelledby="evento-ejemplo">
-        <h3 id="evento-ejemplo" className="text-xs font-bold text-texto-2">
+        <h3 id="evento-ejemplo" className="text-xs font-bold uppercase tracking-wide text-texto-2">
           Evento de ejemplo
         </h3>
         <div className="mt-2 rounded-xl border border-borde bg-fondo p-4">
@@ -144,7 +144,7 @@ function Simulacion({
       </section>
 
       <section aria-labelledby="pasos-prueba">
-        <h3 id="pasos-prueba" className="text-xs font-bold text-texto-2">
+        <h3 id="pasos-prueba" className="text-xs font-bold uppercase tracking-wide text-texto-2">
           Pasos
         </h3>
         <ol ref={listaRef} className="mt-3 space-y-0">
@@ -162,7 +162,7 @@ function Simulacion({
                   />
                 )}
                 <span aria-hidden className="relative z-10 flex size-7 shrink-0 items-center justify-center">
-                  {estado === "listo" && <CircleCheck className="size-7 text-exito" strokeWidth={1.75} />}
+                  {estado === "listo" && <CircleCheck className="size-7 text-marca" strokeWidth={1.75} />}
                   {estado === "corriendo" && (
                     <LoaderCircle className="size-6 animate-spin text-marca" strokeWidth={2} />
                   )}
