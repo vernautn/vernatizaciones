@@ -6,6 +6,8 @@
 - n8n arrancó con los datos copiados de la PC (credenciales, conexiones y workflows); la web rearmó los 8 workflows y n8n le habla a la web por la red privada (el mantenimiento anota cada 5 minutos).
 - Desde internet, `/api/n8n/*` responde 404; la web manda HSTS.
 - Meta: dominio, Privacidad, Términos, direcciones de regreso de Facebook e Instagram y los webhooks de WhatsApp, Instagram y páginas pasan al dominio nuevo.
+- Google, Mercado Pago y Supabase (direcciones de regreso y del mail de confirmación) también apuntan al dominio nuevo.
+- La empresa «Logistica» pasó a la cuenta brunovernautn@gmail.com y se borró la cuenta bvipx31 (pedido del usuario). Probado: el usuario entró en vernatizaciones.com y ve su empresa.
 - La publicada de la PC quedó detenida (no se borró nada).
 
 ## WhatsApp no entregado y cuentas de Meta desconectadas — 2026-12-08 — PC escritorio
