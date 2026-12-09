@@ -27,6 +27,12 @@ Para pegar en el formulario de verificación (en inglés, lo leen los revisores)
 - **`https://www.googleapis.com/auth/calendar.events`** — The "Appointment booking" automation reads events from the user's primary calendar to know which time slots are busy, and creates an event when a customer books an appointment (and moves or deletes it if the customer reschedules or cancels from their link).
 - **`https://www.googleapis.com/auth/drive.file`** (no sensible) — Saves the supplier invoice PDFs in a "Facturas recibidas" folder that the app creates in the user's Drive. Only files created by the app.
 
+## Aclaración sobre Gemini (comentarios del formulario)
+
+Decisión del usuario (2026-12-09): mandar la verificación con el plan gratis de Gemini y esta aclaración; si los revisores lo objetan, activar la facturación y contestar el mismo mail.
+
+> Some automations send spreadsheet rows or invoice PDFs to the Gemini API (Google's own generative AI service) to summarize sales or extract invoice data, only for the feature the user activated. The data is never used by vernatizaciones to train models, never sold and never used for advertising. vernatizaciones is currently in a closed testing stage with no paying customers, using the Gemini API free tier. Before opening to customers we will move the project to the paid tier of the Gemini API, under which Google does not use prompts or responses to improve its products; our privacy policy already states this commitment. If the review requires it, we will enable paid billing immediately.
+
 ## Video de demostración
 
 Uno solo, subido a YouTube como **no listado**, en inglés o con subtítulos (la interfaz puede estar en castellano). Tiene que mostrar:
