@@ -326,6 +326,10 @@
               "value": "={{ $('Leer la respuesta').first().json.respuesta }}"
             },
             {
+              "name": "mensaje_id",
+              "value": "={{ $json.messages?.[0]?.id ?? $json.message_id ?? '' }}"
+            },
+            {
               "name": "entrante_id",
               "value": "={{ $('Leer la respuesta').first().json.entranteId }}"
             },

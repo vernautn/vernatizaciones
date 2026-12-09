@@ -193,7 +193,7 @@ async function recargar() {
     // La bandeja de mensajes: los últimos 30 días (los más nuevos, si son muchos).
     supabase
       .from("mensajes")
-      .select("id, canal, contacto, nombre, direccion, texto, fecha, categoria, derivar, insatisfecho, motivo, puntaje, atendido_el")
+      .select("id, canal, contacto, nombre, direccion, texto, fecha, categoria, derivar, insatisfecho, motivo, puntaje, atendido_el, no_entregado")
       .gte("fecha", new Date(Date.now() - 30 * 86400_000).toISOString())
       .order("fecha", { ascending: false })
       .limit(1500),
@@ -294,6 +294,7 @@ async function recargar() {
         motivo: m.motivo,
         puntaje: m.puntaje,
         atendidoEl: m.atendido_el,
+        noEntregado: m.no_entregado,
       }),
     ),
     actividad: (actividad.data ?? []).map((a) => ({

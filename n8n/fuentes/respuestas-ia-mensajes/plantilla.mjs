@@ -114,7 +114,13 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     codigoNodo("Leer la respuesta", 1680, "leer-respuesta.js"),
     responder,
     nodo("Guardar la respuesta", "n8n-nodes-base.httpRequest", 4.2, 2160,
-      alWeb("%%motor.mensajesUrl%%", { ...conversacion, texto: `={{ ${mensaje("respuesta")} }}`, ...clasificacion }),
+      alWeb("%%motor.mensajesUrl%%", {
+        ...conversacion,
+        texto: `={{ ${mensaje("respuesta")} }}`,
+        // El id que le dio Meta a la respuesta: si después avisa que no la entregó, la web la marca.
+        mensaje_id: "={{ $json.messages?.[0]?.id ?? $json.message_id ?? '' }}",
+        ...clasificacion,
+      }),
       // Si no se guarda, la respuesta ya salió: solo se pierde contexto.
       { ...reintentar, onError: "continueRegularOutput", y: 0 }),
     // No se le pudo responder: igual queda lo que quería el cliente (la bandeja lo muestra «sin responder»).

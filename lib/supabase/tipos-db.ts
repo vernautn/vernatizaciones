@@ -492,6 +492,8 @@ export type Database = {
           id: string;
           insatisfecho: boolean | null;
           mensaje_id: string | null;
+          no_entregado: string | null;
+          no_entregado_el: string | null;
           motivo: string | null;
           nombre: string | null;
           puntaje: number | null;
@@ -511,6 +513,8 @@ export type Database = {
           id?: string;
           insatisfecho?: boolean | null;
           mensaje_id?: string | null;
+          no_entregado?: string | null;
+          no_entregado_el?: string | null;
           motivo?: string | null;
           nombre?: string | null;
           puntaje?: number | null;
@@ -530,6 +534,8 @@ export type Database = {
           id?: string;
           insatisfecho?: boolean | null;
           mensaje_id?: string | null;
+          no_entregado?: string | null;
+          no_entregado_el?: string | null;
           motivo?: string | null;
           nombre?: string | null;
           puntaje?: number | null;

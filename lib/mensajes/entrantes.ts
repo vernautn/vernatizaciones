@@ -136,3 +136,31 @@ export async function recibirMensaje(canal: Canal, cuentaId: string, mensaje: Me
     if (!guardado) throw e;
   }
 }
+
+/**
+  Meta avisó que una respuesta nuestra no llegó (WhatsApp, estado «failed»).
+  Se marca el mensaje guardado con ese id, solo si es de la empresa dueña de
+  la cuenta. La bandeja la muestra como no entregada y la conversación vuelve
+  a esperar a una persona.
+*/
+export async function marcarNoEntregado(canal: Canal, cuentaId: string, mensajeId: string, motivo: string) {
+  const admin = supabaseAdmin();
+  const { data: conexion } = await admin
+    .from("conexiones")
+    .select("empresa_id")
+    .eq("proveedor", canal)
+    .eq("cuenta_id", cuentaId)
+    .maybeSingle();
+  if (!conexion) return false;
+  const { data, error } = await admin
+    .from("mensajes")
+    .update({ no_entregado: motivo, no_entregado_el: new Date().toISOString() })
+    .eq("empresa_id", conexion.empresa_id)
+    .eq("canal", canal)
+    .eq("mensaje_id", mensajeId.slice(0, 200))
+    .eq("direccion", "saliente")
+    .is("no_entregado", null)
+    .select("id");
+  if (error) console.error(`${canal}: marcar no entregado`, error);
+  return (data?.length ?? 0) > 0;
+}

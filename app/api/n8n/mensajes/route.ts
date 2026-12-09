@@ -26,6 +26,8 @@ const Cuerpo = z.object({
   canal: z.enum(["whatsapp", "instagram", "messenger"]),
   contacto: z.string().trim().min(1).max(100),
   texto: z.preprocess((v) => (v === null || v === undefined ? "" : v), z.string().trim().max(5000)),
+  // El id que le dio Meta a la respuesta (para marcarla si después avisa que no la entregó).
+  mensaje_id: z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : undefined), z.string().max(200).optional()),
   entrante_id: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.uuid().optional()),
   derivar: siNo,
   insatisfecho: siNo,
@@ -78,8 +80,10 @@ export async function POST(request: Request) {
       contacto: d.contacto,
       direccion: "saliente",
       texto: d.texto,
+      mensaje_id: d.mensaje_id ?? null,
     });
-    if (error) {
+    // 23505: ese id ya estaba guardado (n8n reintentó el aviso).
+    if (error && error.code !== "23505") {
       console.error("guardar mensaje saliente", error);
       return Response.json({ ok: false, error: "No se pudo guardar" }, { status: 500 });
     }

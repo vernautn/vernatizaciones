@@ -28,6 +28,8 @@ export interface MensajeBandeja {
   /** Qué tan probable es que termine en una venta (0 a 100), según la IA. */
   puntaje: number | null;
   atendidoEl: string | null;
+  /** Meta avisó que esta respuesta no le llegó al cliente: el motivo (si no, null). */
+  noEntregado: string | null;
 }
 
 /** espera: hace falta una persona · sin-respuesta: no le pudimos responder · al-dia: no hay nada que hacer. */
@@ -63,10 +65,15 @@ export const MARGEN_RESPUESTA_MS = 2 * 60_000;
 
 const ms = (fecha: string) => Date.parse(fecha);
 
-/** Si el mensaje que llegó tuvo respuesta (algún mensaje nuestro después, antes de `hasta`). */
+/**
+  Si el mensaje que llegó tuvo respuesta (algún mensaje nuestro después, antes
+  de `hasta`). Una respuesta que Meta no entregó no cuenta: el cliente no la vio.
+*/
 function respondido(m: MensajeBandeja, conversacion: MensajeBandeja[], hasta = Infinity) {
   const desde = ms(m.fecha);
-  return conversacion.some((o) => o.direccion === "saliente" && ms(o.fecha) >= desde && ms(o.fecha) <= hasta);
+  return conversacion.some(
+    (o) => o.direccion === "saliente" && !o.noEntregado && ms(o.fecha) >= desde && ms(o.fecha) <= hasta,
+  );
 }
 
 /** Por qué un mensaje que llegó espera a una persona (null si no espera). */
