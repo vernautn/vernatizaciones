@@ -1,5 +1,13 @@
 # Cambios
 
+## Producción en Railway con vernatizaciones.com — 2026-12-09 — PC escritorio
+
+- La web y n8n de producción se mudaron de esta PC (túnel de ngrok) a Railway, con el dominio propio https://vernatizaciones.com (https con certificado de Railway). Ya no hace falta dejar la PC prendida.
+- n8n arrancó con los datos copiados de la PC (credenciales, conexiones y workflows); la web rearmó los 8 workflows y n8n le habla a la web por la red privada (el mantenimiento anota cada 5 minutos).
+- Desde internet, `/api/n8n/*` responde 404; la web manda HSTS.
+- Meta: dominio, Privacidad, Términos, direcciones de regreso de Facebook e Instagram y los webhooks de WhatsApp, Instagram y páginas pasan al dominio nuevo.
+- La publicada de la PC quedó detenida (no se borró nada).
+
 ## WhatsApp no entregado y cuentas de Meta desconectadas — 2026-12-08 — PC escritorio
 
 - Mensajes: si Meta acepta una respuesta de WhatsApp pero después avisa que no la entregó, la respuesta queda marcada «No le llegó al cliente» con el motivo, y la conversación vuelve a esperar a una persona (cuenta en el contador del menú). Probado en desarrollo con un aviso firmado como el de Meta.
