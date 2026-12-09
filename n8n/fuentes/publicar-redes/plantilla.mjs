@@ -122,6 +122,7 @@ export function generarPublicarRedes({ carpeta, destino, nombre, prefijos, red }
       resultado: `={{ ${resultado("resultado")} }}`,
       detalle: `={{ ${resultado("detalle")} }}`,
       claves: `={{ ${resultado("claves")} }}`,
+      cuenta_vencida: `={{ ${resultado("cuentaVencida")} }}`,
     }),
   );
 

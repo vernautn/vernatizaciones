@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir tareas
+// @incluir meta
 // Lo que se anota en el Historial.
 const r = $('Leer la respuesta').first().json;
 const enviada = $('Guardar la respuesta').isExecuted;
@@ -11,8 +12,30 @@ const cliente = sinNumero ? r.nombre || 'un cliente' : r.nombre ? `${r.nombre} (
 const corto = (t) => (t.length > 80 ? t.slice(0, 77) + '…' : t);
 const tareas = estadoTareas();
 
+/**
+  El error con el que Meta rechazó la respuesta (salida de error del paso que
+  responde), o null. El paso se llama distinto en cada canal y nombrar uno que
+  no existe en este workflow hace fallar a n8n: por eso el try.
+*/
+const errorAlResponder = () => {
+  for (const paso of ['Responder por WhatsApp', 'Responder por Facebook', 'Responder por Instagram']) {
+    try {
+      if ($(paso).isExecuted) return $(paso).all(1)?.[0]?.json?.error ?? null;
+    } catch {
+      // Ese paso no está en este canal.
+    }
+  }
+  return null;
+};
+// Meta ya no acepta el permiso: la web marca la cuenta como desconectada.
+const vencida = !enviada && permisoDeMetaVencido(errorAlResponder());
+
 let detalle;
-if (!enviada) {
+if (vencida) {
+  detalle = `No pudimos responderle por ${canal} a ${cliente}: Meta dejó de aceptar el permiso de tu cuenta.`;
+  detalle += avisado ? ' Te mandamos la conversación por mail para que le contestes vos.' : '';
+  detalle += ` Volvé a conectar ${canal} en Conexiones.`;
+} else if (!enviada) {
   detalle = `No pudimos responderle por ${canal} a ${cliente}.`;
   detalle += avisado ? ' Te mandamos la conversación por mail para que le contestes vos.' : '';
   detalle += ` Revisá la conexión de ${canal} en Conexiones.`;
@@ -34,4 +57,4 @@ if (problemaPlanilla) detalle += problemaPlanilla;
 detalle += fraseTareas(tareas);
 
 const ok = enviada && !tareas.fallaron && planilla !== 'fallo' && planilla !== 'desconectada';
-return [{ json: { resultado: ok ? 'ok' : 'error', detalle: detalle.slice(0, 1900) } }];
+return [{ json: { resultado: ok ? 'ok' : 'error', detalle: detalle.slice(0, 1900), cuentaVencida: vencida ? r.canal : '' } }];

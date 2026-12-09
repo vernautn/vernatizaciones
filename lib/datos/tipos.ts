@@ -218,6 +218,8 @@ export interface ConexionWhatsApp {
   /** El identificador del número en Meta (no es secreto): precarga «Cambiar datos». */
   numeroId: string | null;
   conectadaEl: string | null;
+  /** Desde cuándo Meta rechaza el token (hay que cargar uno nuevo). null si anda. */
+  vencidaEl: string | null;
 }
 
 export interface ConexionInstagram {
@@ -225,6 +227,8 @@ export interface ConexionInstagram {
   /** El @usuario de la cuenta conectada. */
   cuenta: string | null;
   conectadaEl: string | null;
+  /** Desde cuándo Meta dejó de darnos permiso (hay que volver a conectarla). null si anda. */
+  vencidaEl: string | null;
 }
 
 /** La página de Facebook conectada (Messenger): «cuenta» es el nombre de la página. */

@@ -329,7 +329,14 @@ const POR_AUTOMATIZACION: Partial<Record<SlugAutomatizacion, Record<string, stri
 */
 const CREDENCIAL_VENCIDA = /The credential "([^"]+)" needs to be reconnected/;
 
-export type CuentaQueVence = "google" | "mercadopago" | "mercadolibre";
+export type CuentaQueVence = "google" | "mercadopago" | "mercadolibre" | CuentaDeMeta;
+
+/**
+  Las cuentas de Meta no fallan con «needs to be reconnected» (n8n no renueva
+  sus tokens): cuando Meta responde 190 (permiso inválido o vencido), el nodo
+  Code que arma el Historial lo manda en `cuenta_vencida`.
+*/
+export type CuentaDeMeta = "whatsapp" | "instagram" | "messenger";
 
 /** La cuenta que hay que volver a conectar, si el error es ese. */
 export function cuentaVencida(error: string): CuentaQueVence | null {
@@ -340,7 +347,23 @@ export function cuentaVencida(error: string): CuentaQueVence | null {
   return null;
 }
 
+/** Nombre de cada cuenta para los avisos. */
+export const NOMBRE_CUENTA: Record<CuentaQueVence, string> = {
+  google: "Google",
+  mercadopago: "Mercado Pago",
+  mercadolibre: "Mercado Libre",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  messenger: "Facebook",
+};
+
 export const DETALLE_CUENTA_VENCIDA: Record<CuentaQueVence, string> = {
+  whatsapp:
+    "Tu cuenta de WhatsApp se desconectó: Meta dejó de aceptar el permiso que nos diste. Cargá un token nuevo en Conexiones (WhatsApp → Cambiar datos).",
+  instagram:
+    "Tu cuenta de Instagram se desconectó: Meta dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
+  messenger:
+    "Tu página de Facebook se desconectó: Meta dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
   mercadolibre:
     "Tu cuenta de Mercado Libre se desconectó: Mercado Libre dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
   google:

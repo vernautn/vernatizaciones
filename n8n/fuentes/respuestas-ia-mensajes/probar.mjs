@@ -130,6 +130,7 @@ prueba("armar el detalle", () => {
   assert.deepEqual(detalle({ ...respuesta, derivar: false, texto: "¿Hasta qué hora abren?" }), {
     resultado: "ok",
     detalle: "Respondimos por WhatsApp a Laura (+5491155550000), que preguntó «¿Hasta qué hora abren?».",
+    cuentaVencida: "",
   });
   assert.match(detalle(respuesta, { avisado: true }).detalle, /Hace falta una persona: te mandamos la conversación por mail\.$/);
   const fallo = detalle(respuesta, { enviada: false, avisado: true });
@@ -188,6 +189,20 @@ prueba("Messenger: el pedido, el aviso, el detalle y la tarea dicen Facebook, si
   assert.equal(detalle.detalle, "Respondimos por Facebook a un cliente, que preguntó «¿Tienen stock?». Hace falta una persona.");
   const tareas = correr("que-anotar.js", { nodos: { "Leer la respuesta": items(r), "Guardar la respuesta": items({}) } })[0].json.tareas;
   assert.match(tareas[0].detalle, /^Responderle a un cliente por Facebook/);
+});
+
+prueba("armar el detalle: si Meta rechaza el permiso (190), la web marca la cuenta", () => {
+  const conError = (error) =>
+    correr("armar-detalle.js", {
+      nodos: { "Leer la respuesta": items(respuesta), "Responder por WhatsApp": items({ error }) },
+    })[0].json;
+  const vencida = conError({ message: "Authorization failed - please check your credentials", description: "Error validating access token: Session has expired" });
+  assert.equal(vencida.cuentaVencida, "whatsapp");
+  assert.equal(vencida.resultado, "error");
+  assert.match(vencida.detalle, /Meta dejó de aceptar el permiso de tu cuenta\. Volvé a conectar WhatsApp en Conexiones\.$/);
+  const otro = conError({ message: "Bad request", description: "(#131030) Recipient phone number not in allowed list" });
+  assert.equal(otro.cuentaVencida, "");
+  assert.match(otro.detalle, /Revisá la conexión de WhatsApp/);
 });
 
 prueba("conversación nueva: la web la marca y, si la empresa lo pidió, le avisamos", () => {

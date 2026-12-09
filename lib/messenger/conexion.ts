@@ -47,6 +47,7 @@ export async function guardarConexionMessenger(ctx: Contexto, pagina: PaginaCone
     email: pagina.nombre || null,
     cuenta_id: pagina.id,
     conectada_el: new Date().toISOString(),
+    vencida_el: null,
     permisos: pagina.permisos.join(" "),
     n8n_credencial: credencial,
   });

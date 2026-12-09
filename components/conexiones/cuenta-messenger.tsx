@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CircleCheck, MessagesSquare, Plug, Unplug } from "lucide-react";
+import { MessagesSquare, Plug, Unplug } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
-import { Insignia } from "@/components/ui/insignia";
+import { InsigniaConexion, TextoVencida } from "./estado-cuenta";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -56,16 +56,12 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold">Facebook</h2>
-            {messenger.conectada ? (
-              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-                Conectada
-              </Insignia>
-            ) : (
-              <Insignia tono="neutro">Sin conectar</Insignia>
-            )}
+            <InsigniaConexion conectada={messenger.conectada} vencida={Boolean(messenger.vencidaEl)} />
           </div>
           <p className="text-texto-2">
-            {messenger.conectada && messenger.cuenta ? (
+            {messenger.conectada && messenger.vencidaEl ? (
+              <TextoVencida nombre="Facebook" quien="Meta" email={messenger.cuenta} desde={messenger.vencidaEl} />
+            ) : messenger.conectada && messenger.cuenta ? (
               <>
                 Conectada con la página <strong className="font-semibold text-texto">{messenger.cuenta}</strong>
                 {messenger.conectadaEl && <> desde el {fechaLarga(messenger.conectadaEl)}</>}.
@@ -77,7 +73,12 @@ export function CuentaMessenger({ estado }: { estado: EstadoApp }) {
             )}
           </p>
         </div>
-        <div className="sm:shrink-0">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
+          {messenger.conectada && messenger.vencidaEl && (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Volver a conectar"}
+            </Boton>
+          )}
           {messenger.conectada ? (
             <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
               Desconectar

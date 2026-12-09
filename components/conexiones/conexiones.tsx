@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarCheck,
-  CircleCheck,
   FolderOpen,
   Mail,
   Camera,
@@ -14,13 +13,11 @@ import {
   Receipt,
   Sheet,
   ShoppingBag,
-  TriangleAlert,
   Unplug,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { Boton, BotonLink } from "@/components/ui/boton";
-import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina, Tarjeta } from "@/components/ui/tarjeta";
@@ -42,6 +39,7 @@ import { BotonDarPermisos, listaPermisos } from "./dar-permisos";
 import { DialogoDesconectar } from "./dialogo-desconectar";
 import { UsoDeLaCuenta } from "./uso-cuenta";
 import { fechaLarga } from "@/lib/formato";
+import { InsigniaConexion, TextoVencida } from "./estado-cuenta";
 
 // Tiene que coincidir con lo que se le pide a Google (lib/google/permisos.ts).
 const FACTURAS = "«Facturas recibidas a planilla»";
@@ -69,38 +67,6 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
 ];
 
 /** Conectada, sin conectar o vencida (Google o Mercado Pago dejaron de darnos permiso). */
-function InsigniaConexion({ conectada, vencida }: { conectada: boolean; vencida: boolean }) {
-  if (conectada && vencida) {
-    return (
-      <Insignia tono="alerta" icono={<TriangleAlert aria-hidden className="size-3.5" />}>
-        Hay que volver a conectarla
-      </Insignia>
-    );
-  }
-  return conectada ? (
-    <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-      Conectada
-    </Insignia>
-  ) : (
-    <Insignia tono="neutro">Sin conectar</Insignia>
-  );
-}
-
-function TextoVencida({ nombre, email, desde }: { nombre: string; email: string | null; desde: string }) {
-  return (
-    <>
-      {nombre} dejó de darnos permiso el {fechaLarga(desde)}. Volvé a conectar la misma cuenta
-      {email && (
-        <>
-          {" "}
-          (<strong className="font-semibold text-texto">{email}</strong>)
-        </>
-      )}{" "}
-      y tus automatizaciones siguen como antes.
-    </>
-  );
-}
-
 const usaGoogle = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereGoogle);
 const usaMercadoPago = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoPago);
 const usaMercadoLibre = (a: AutomatizacionActiva) => Boolean(obtenerAutomatizacion(a.tipo)?.requiereMercadoLibre);
@@ -428,16 +394,12 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold">Instagram</h2>
-            {instagram.conectada ? (
-              <Insignia tono="marca" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-                Conectada
-              </Insignia>
-            ) : (
-              <Insignia tono="neutro">Sin conectar</Insignia>
-            )}
+            <InsigniaConexion conectada={instagram.conectada} vencida={Boolean(instagram.vencidaEl)} />
           </div>
           <p className="text-texto-2">
-            {instagram.conectada && instagram.cuenta ? (
+            {instagram.conectada && instagram.vencidaEl ? (
+              <TextoVencida nombre="Instagram" quien="Meta" email={instagram.cuenta} desde={instagram.vencidaEl} />
+            ) : instagram.conectada && instagram.cuenta ? (
               <>
                 Conectada como <strong className="font-semibold text-texto">{instagram.cuenta}</strong>
                 {instagram.conectadaEl && <> desde el {fechaLarga(instagram.conectadaEl)}</>}.
@@ -449,7 +411,12 @@ function CuentaInstagram({ estado }: { estado: EstadoApp }) {
             )}
           </p>
         </div>
-        <div className="sm:shrink-0">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
+          {instagram.conectada && instagram.vencidaEl && (
+            <Boton onClick={conectar} cargando={conectando} icono={<Plug aria-hidden className="size-4" />}>
+              {conectando ? "Conectando…" : "Volver a conectar"}
+            </Boton>
+          )}
           {instagram.conectada ? (
             <Boton variante="secundario" onClick={() => setConfirmando(true)} icono={<Unplug aria-hidden className="size-4" />}>
               Desconectar

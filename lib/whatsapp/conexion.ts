@@ -48,6 +48,7 @@ export async function guardarConexionWhatsApp(
     email: numero,
     cuenta_id: numeroId,
     conectada_el: new Date().toISOString(),
+    vencida_el: null,
     n8n_credencial: credencial,
   });
   if (error) {

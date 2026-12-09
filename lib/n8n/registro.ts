@@ -4,7 +4,7 @@ import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { anotarActividad } from "@/lib/datos/actividad";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { n8n } from "./cliente";
-import { cuentaVencida, detalleDeError } from "./errores";
+import { cuentaVencida, detalleDeError, NOMBRE_CUENTA } from "./errores";
 import { seEjecutaAMano } from "./motor";
 import { plantillaDe } from "./plantillas";
 import { decidirReintento, esPasajero, nodoDeLaWeb, registrosSinAnotar, type NodoN8n } from "./recuperacion";
@@ -22,9 +22,10 @@ import { decidirReintento, esPasajero, nodoDeLaWeb, registrosSinAnotar, type Nod
   mismo error en cada vuelta: si el último registro es ese mismo error y es de
   las últimas 24 horas, se le actualiza la fecha en lugar de sumar otro.
 
-  Si el error dice que Google o Mercado Pago dejaron de dar permiso, la
-  conexión queda marcada (conexiones.vencida_el) y el panel avisa que hay que
-  volver a conectarla.
+  Si el error dice que Google, Mercado Pago o Mercado Libre dejaron de dar
+  permiso, o n8n avisa con cuenta_vencida que Meta rechazó el de WhatsApp,
+  Instagram o Facebook, la conexión queda marcada (conexiones.vencida_el) y el
+  panel avisa que hay que volver a conectarla.
 
   Reintentos: si una automatización que corre por día, semana o mes falla
   por un problema pasajero (Google caído, sin red), se programa otra vuelta
@@ -47,6 +48,11 @@ export const CuerpoRegistro = z
     error: z.string().max(5000).optional(),
     /** Cómo arrancó la ejecución que falló ("trigger": por horario). Lo manda el workflow de errores. */
     modo: z.string().trim().max(30).optional(),
+    /** Una cuenta de Meta cuyo permiso dejó de valer (Meta respondió 190). Lo manda el nodo que arma el detalle. */
+    cuenta_vencida: z.preprocess(
+      (v) => (v === "" || v === null ? undefined : v),
+      z.enum(["whatsapp", "instagram", "messenger"]).optional(),
+    ),
     n8n_ejecucion_id: z.coerce.string().max(100).optional(),
     clave: z.string().trim().max(100).optional(),
     claves: z
@@ -249,7 +255,7 @@ async function guardar(automatizacion: Automatizacion, datos: DatosRegistro): Pr
     .update({ ultima_ejecucion_el: fecha, ultima_vuelta_el: fecha, ultima_vuelta_ok: !fallo, ...plan.cambios })
     .eq("id", automatizacion.id);
 
-  const vencida = datos.resultado === "error" ? cuentaVencida(datos.error ?? "") : null;
+  const vencida = datos.resultado === "error" ? (cuentaVencida(datos.error ?? "") ?? datos.cuenta_vencida ?? null) : null;
   if (vencida) {
     const { data: marcada, error } = await admin
       .from("conexiones")
@@ -264,7 +270,9 @@ async function guardar(automatizacion: Automatizacion, datos: DatosRegistro): Pr
       await anotarActividad(
         { empresaId: automatizacion.empresa_id },
         "vencio",
-        `${{ google: "Google", mercadopago: "Mercado Pago", mercadolibre: "Mercado Libre" }[vencida]} dejó de darnos permiso: hay que volver a conectar la cuenta.`,
+        vencida === "whatsapp" || vencida === "instagram" || vencida === "messenger"
+          ? `Meta dejó de aceptar el permiso de ${NOMBRE_CUENTA[vencida]}: hay que volver a conectar la cuenta.`
+          : `${NOMBRE_CUENTA[vencida]} dejó de darnos permiso: hay que volver a conectar la cuenta.`,
       );
     }
   }

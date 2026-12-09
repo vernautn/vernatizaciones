@@ -60,9 +60,9 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectadaEl: null,
   vencidaEl: null,
 };
-const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null };
-const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
-const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null, vencidaEl: null };
+const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
+const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -338,6 +338,7 @@ async function recargar() {
           numero: whatsapp.email,
           numeroId: whatsapp.cuenta_id,
           conectadaEl: whatsapp.conectada_el,
+          vencidaEl: whatsapp.vencida_el,
         }
       : whatsappDesconectado,
     instagram: instagram
@@ -345,6 +346,7 @@ async function recargar() {
           conectada: instagram.conectada && (!capacidades.instagramReal || Boolean(instagram.n8n_credencial)),
           cuenta: instagram.email,
           conectadaEl: instagram.conectada_el,
+          vencidaEl: instagram.vencida_el,
         }
       : instagramDesconectado,
     messenger: messenger
@@ -352,6 +354,7 @@ async function recargar() {
           conectada: messenger.conectada && (!capacidades.messengerReal || Boolean(messenger.n8n_credencial)),
           cuenta: messenger.email,
           conectadaEl: messenger.conectada_el,
+          vencidaEl: messenger.vencida_el,
         }
       : messengerDesconectado,
     pedidosAutomatizacion: (pedidosAuto.data ?? []).map((p) => ({

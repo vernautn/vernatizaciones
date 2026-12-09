@@ -67,9 +67,9 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectadaEl: null,
   vencidaEl: null,
 };
-const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null };
-const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
-const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null, vencidaEl: null };
+const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
+const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
 
 // En la demo, conectar Google da todos los permisos de una vez.
 const todosLosPermisos: string[] = Object.values(ALCANCES);
@@ -528,7 +528,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => ({
         ...c,
-        whatsapp: { conectada: true, numero: "+54 9 11 5555-0000", numeroId, conectadaEl: ahora() },
+        whatsapp: { conectada: true, numero: "+54 9 11 5555-0000", numeroId, conectadaEl: ahora(), vencidaEl: null },
       })),
     );
   },
@@ -554,7 +554,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => ({
         ...c,
-        instagram: { conectada: true, cuenta: "@tu.negocio", conectadaEl: ahora() },
+        instagram: { conectada: true, cuenta: "@tu.negocio", conectadaEl: ahora(), vencidaEl: null },
       })),
     );
   },
@@ -564,7 +564,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => ({
         ...c,
-        messenger: { conectada: true, cuenta: "Tu Negocio", conectadaEl: ahora() },
+        messenger: { conectada: true, cuenta: "Tu Negocio", conectadaEl: ahora(), vencidaEl: null },
       })),
     );
   },

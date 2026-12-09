@@ -138,7 +138,9 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     codigoNodo("Qué anotar", 3120, "que-anotar.js"),
   );
   const tareas = nodosTareas(constructor, { x: 3360, y: 100, despues: "Armar el detalle" });
-  nodos.push(...tareas.nodos, codigoNodo("Armar el detalle", 4800, "armar-detalle.js"), nodoHistorial(nodo, 5040));
+  nodos.push(...tareas.nodos, codigoNodo("Armar el detalle", 4800, "armar-detalle.js"),
+    nodoHistorial(nodo, 5040, {}, { cuenta_vencida: "={{ $json.cuentaVencida }}" }),
+  );
 
   const connections = { "Nuevo mensaje": salidas(a("Datos de la configuración")), ...tareas.connections };
   enCadena(connections, ["Datos de la configuración", "¿Hay planilla de información?"]);

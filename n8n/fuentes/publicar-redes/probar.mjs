@@ -131,6 +131,8 @@ prueba("resultado sin nada que hacer y Facebook sin imagen que sale bien", () =>
     },
   })[0].json;
   assert.match(token.texto, /la conexión con Facebook dejó de andar: volvé a conectarla en Conexiones/);
+  assert.equal(token.cuentaVencida, "messenger");
+  assert.equal(permiso.cuentaVencida, "");
 });
 
 terminar();
