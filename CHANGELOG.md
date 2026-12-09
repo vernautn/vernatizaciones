@@ -4,6 +4,8 @@
 
 - Mensajes: si Meta acepta una respuesta de WhatsApp pero después avisa que no la entregó, la respuesta queda marcada «No le llegó al cliente» con el motivo, y la conversación vuelve a esperar a una persona (cuenta en el contador del menú). Probado en desarrollo con un aviso firmado como el de Meta.
 - Si Meta deja de aceptar el permiso de WhatsApp, Instagram o Facebook (error 190), la cuenta queda marcada como desconectada: aviso arriba del panel y «Hay que volver a conectarla» en Conexiones, como con Google. Probado: la detección en n8n con un pedido real a Meta con un token inventado, y la marca y el aviso en la web de desarrollo. Sin probar con una cuenta conectada de verdad.
+- Meta: se sacó el permiso de borrar publicaciones de Instagram, que se había sumado solo para la prueba del 18/11. Se comprobó que la publicación de prueba ya no existe.
+- Publicado en la web y en n8n de producción (8 workflows rearmados, todos siguen en pausa).
 - Base: dos columnas nuevas en `mensajes` (`no_entregado`, `no_entregado_el`), en los dos proyectos. No se borra nada.
 
 ## Clave interna nueva — 2026-12-08 — PC escritorio
