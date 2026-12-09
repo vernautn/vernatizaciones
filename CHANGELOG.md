@@ -1,5 +1,10 @@
 # Cambios
 
+## «¿Olvidaste tu contraseña?» — 2026-12-09 — PC escritorio
+
+- En Ingresar, «¿Olvidaste tu contraseña?» manda un mail con un link para elegir una contraseña nueva; al guardarla se entra directo. No dice si el mail tiene cuenta. Si el link venció, ya se usó o se abre en otro navegador, Ingresar lo explica.
+- Probado en desarrollo con un usuario de prueba (link generado sin mandar mail): la contraseña vieja deja de andar y la nueva entra; el link usado avisa el error. En la publicada: las pantallas y las redirecciones responden bien; el mail real todavía no se probó.
+
 ## Producción en Railway con vernatizaciones.com — 2026-12-09 — PC escritorio
 
 - La web y n8n de producción se mudaron de esta PC (túnel de ngrok) a Railway, con el dominio propio https://vernatizaciones.com (https con certificado de Railway). Ya no hace falta dejar la PC prendida.
