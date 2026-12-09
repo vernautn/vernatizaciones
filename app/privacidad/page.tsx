@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidad() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizada="16 de noviembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizada="9 de diciembre de 2026">
       <p>
         {MARCA} es una plataforma para que las empresas activen automatizaciones sobre sus propias cuentas (Google,
         Mercado Pago, Mercado Libre, WhatsApp, Instagram y Facebook). Esta política explica qué datos usamos, para qué y
@@ -136,8 +136,12 @@ export default function PaginaPrivacidad() {
             cotización del día, sin mandarle datos tuyos.
           </li>
           <li>
-            <strong>El proveedor de los servidores</strong> donde corren la web y el motor de automatizaciones, y{" "}
-            <strong>ngrok</strong>, que hoy hace de intermediario de la conexión con la web.
+            <strong>Railway:</strong> los servidores donde corren la web y el motor de automatizaciones, en Estados
+            Unidos.
+          </li>
+          <li>
+            <strong>Resend:</strong> manda los mails de tu cuenta (confirmarla y cambiar la contraseña). Recibe tu mail
+            y el texto de esos mensajes.
           </li>
         </Lista>
         <p>
