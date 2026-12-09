@@ -85,7 +85,7 @@ Las migraciones de la base (`supabase/migrations/`) se aplican antes, con el MCP
 ### Supabase
 
 - [ ] Authentication → URL Configuration: «Site URL» = `https://tudominio` y sumar `https://tudominio/**` a las «Redirect URLs».
-- [ ] Authentication → Emails → SMTP propio (el del servicio de mails que contrates), con remitente del dominio.
+- [x] Authentication → Emails → SMTP propio: Resend (`smtp.resend.com`, puerto 465, usuario `resend`, la clave de API como contraseña), remitente `no-responder@vernatizaciones.com` «vernatizaciones». Plantillas en castellano: `docs/mails-supabase.md`. Hecho y probado el 2026-12-09.
 - [ ] Authentication → activar la protección de contraseñas filtradas (el aviso que da el asesor de seguridad).
 - [ ] Pasar el proyecto a un plan pago antes de tener clientes (si no, se pausa a los 7 días sin uso).
 

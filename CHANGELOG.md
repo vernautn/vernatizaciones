@@ -1,5 +1,11 @@
 # Cambios
 
+## Mail propio para las cuentas — 2026-12-09 — PC escritorio
+
+- Los mails de las cuentas (confirmar la cuenta, contraseña nueva, cambio de mail) salen por Resend desde `no-responder@vernatizaciones.com`, en castellano. Antes, el mail gratis de Supabase solo les llegaba a los miembros de la organización.
+- Dominio verificado en Resend (DKIM y los CNAME de envío en Cloudflare). Textos de los mails en `docs/mails-supabase.md`.
+- Probado en la publicada: el usuario creó una cuenta con otro mail y pidió «¿Olvidaste tu contraseña?»; los dos mails llegaron.
+
 ## «¿Olvidaste tu contraseña?» — 2026-12-09 — PC escritorio
 
 - En Ingresar, «¿Olvidaste tu contraseña?» manda un mail con un link para elegir una contraseña nueva; al guardarla se entra directo. No dice si el mail tiene cuenta. Si el link venció, ya se usó o se abre en otro navegador, Ingresar lo explica.
