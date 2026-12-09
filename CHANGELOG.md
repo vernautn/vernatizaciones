@@ -1,5 +1,11 @@
 # Cambios
 
+## WhatsApp no entregado y cuentas de Meta desconectadas — 2026-12-08 — PC escritorio
+
+- Mensajes: si Meta acepta una respuesta de WhatsApp pero después avisa que no la entregó, la respuesta queda marcada «No le llegó al cliente» con el motivo, y la conversación vuelve a esperar a una persona (cuenta en el contador del menú). Probado en desarrollo con un aviso firmado como el de Meta.
+- Si Meta deja de aceptar el permiso de WhatsApp, Instagram o Facebook (error 190), la cuenta queda marcada como desconectada: aviso arriba del panel y «Hay que volver a conectarla» en Conexiones, como con Google. Probado: la detección en n8n con un pedido real a Meta con un token inventado, y la marca y el aviso en la web de desarrollo. Sin probar con una cuenta conectada de verdad.
+- Base: dos columnas nuevas en `mensajes` (`no_entregado`, `no_entregado_el`), en los dos proyectos. No se borra nada.
+
 ## Clave interna nueva — 2026-12-08 — PC escritorio
 
 - Se cambió la clave interna entre la web publicada y n8n (la anterior había quedado a la vista) y se rearmaron los workflows de producción. Los links enviados antes por mail (turnos, presupuestos, pagos a proveedores) ya no funcionan.
