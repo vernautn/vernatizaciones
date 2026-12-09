@@ -22,5 +22,10 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash })).error;
   }
 
-  return NextResponse.redirect(new URL(ok ? "/" : "/ingresar?error=confirmacion", origin));
+  // A dónde seguir (el link de «Olvidé mi contraseña» lleva a /nueva-contrasena). Solo rutas propias.
+  const siguiente = searchParams.get("siguiente");
+  const destino = siguiente && /^\/[a-z0-9-]+$/.test(siguiente) ? siguiente : "/";
+  const error = siguiente === "/nueva-contrasena" ? "recuperacion" : "confirmacion";
+
+  return NextResponse.redirect(new URL(ok ? destino : `/ingresar?error=${error}`, origin));
 }

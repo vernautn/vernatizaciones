@@ -11,7 +11,7 @@ import { Tarjeta } from "@/components/ui/tarjeta";
 import { acciones, useEstado } from "@/lib/datos";
 import { cn } from "@/lib/cn";
 
-type Modo = "ingresar" | "registrarse";
+type Modo = "ingresar" | "registrarse" | "recuperar";
 
 export function FormularioIngreso() {
   const estado = useEstado();
@@ -56,6 +56,20 @@ export function FormularioIngreso() {
     setError(null);
     setAviso(null);
     setErrorContrasena(undefined);
+    if (modo === "recuperar") {
+      setEnviando(true);
+      const r = await acciones.recuperarContrasena(email);
+      setEnviando(false);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setAviso(
+        `Si hay una cuenta con ${email.trim()}, te mandamos un mail con un link para elegir una contraseña nueva. Abrilo en este mismo navegador.`,
+      );
+      setModo("ingresar");
+      return;
+    }
     if (modo === "registrarse" && contrasena.length < 8) {
       setErrorContrasena("Usá al menos 8 caracteres.");
       return;
@@ -104,11 +118,11 @@ export function FormularioIngreso() {
           <button
             key={valor}
             type="button"
-            aria-pressed={modo === valor}
+            aria-pressed={modo === valor || (modo === "recuperar" && valor === "ingresar")}
             onClick={() => cambiarModo(valor)}
             className={cn(
               "min-h-11 rounded-[8px] text-sm font-semibold transition-colors",
-              modo === valor
+              modo === valor || (modo === "recuperar" && valor === "ingresar")
                 ? "bg-tarjeta text-texto shadow-sm"
                 : "text-texto-2 hover:text-texto",
             )}
@@ -119,12 +133,18 @@ export function FormularioIngreso() {
       </div>
 
       <h2 className="mt-6 text-xl font-semibold">
-        {modo === "ingresar" ? "Qué bueno verte de nuevo" : "Creá tu cuenta gratis"}
+        {modo === "ingresar"
+          ? "Qué bueno verte de nuevo"
+          : modo === "recuperar"
+            ? "Recuperá tu contraseña"
+            : "Creá tu cuenta gratis"}
       </h2>
       <p className="mt-1 text-sm text-texto-2">
         {modo === "ingresar"
           ? "Ingresá con tu mail y tu contraseña."
-          : "En dos minutos dejás lista tu primera automatización."}
+          : modo === "recuperar"
+            ? "Escribí el mail de tu cuenta y te mandamos un link para elegir una nueva."
+            : "En dos minutos dejás lista tu primera automatización."}
       </p>
 
       <Suspense fallback={null}>
@@ -151,40 +171,52 @@ export function FormularioIngreso() {
             placeholder="vos@tuempresa.com"
           />
         </Campo>
-        <Campo
-          id={idContrasena}
-          etiqueta="Contraseña"
-          ayuda={ayudaContrasena}
-          error={errorContrasena}
-        >
-          <div className="relative">
-            <Entrada
-              id={idContrasena}
-              type={verContrasena ? "text" : "password"}
-              autoComplete={modo === "ingresar" ? "current-password" : "new-password"}
-              required
-              minLength={modo === "registrarse" ? 8 : undefined}
-              value={contrasena}
-              onChange={(e) => setContrasena(e.target.value)}
-              aria-invalid={errorContrasena ? true : undefined}
-              aria-describedby={describirCampo(idContrasena, ayudaContrasena, errorContrasena)}
-              className="pr-12"
-            />
-            <button
-              type="button"
-              onClick={() => setVerContrasena((v) => !v)}
-              aria-pressed={verContrasena}
-              className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-control text-texto-2 hover:text-texto"
-            >
-              {verContrasena ? (
-                <EyeOff aria-hidden className="size-5" />
-              ) : (
-                <Eye aria-hidden className="size-5" />
-              )}
-              <span className="sr-only">Mostrar contraseña</span>
-            </button>
-          </div>
-        </Campo>
+        {modo !== "recuperar" && (
+          <Campo
+            id={idContrasena}
+            etiqueta="Contraseña"
+            ayuda={ayudaContrasena}
+            error={errorContrasena}
+          >
+            <div className="relative">
+              <Entrada
+                id={idContrasena}
+                type={verContrasena ? "text" : "password"}
+                autoComplete={modo === "ingresar" ? "current-password" : "new-password"}
+                required
+                minLength={modo === "registrarse" ? 8 : undefined}
+                value={contrasena}
+                onChange={(e) => setContrasena(e.target.value)}
+                aria-invalid={errorContrasena ? true : undefined}
+                aria-describedby={describirCampo(idContrasena, ayudaContrasena, errorContrasena)}
+                className="pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setVerContrasena((v) => !v)}
+                aria-pressed={verContrasena}
+                className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-control text-texto-2 hover:text-texto"
+              >
+                {verContrasena ? (
+                  <EyeOff aria-hidden className="size-5" />
+                ) : (
+                  <Eye aria-hidden className="size-5" />
+                )}
+                <span className="sr-only">Mostrar contraseña</span>
+              </button>
+            </div>
+          </Campo>
+        )}
+
+        {modo === "ingresar" && (
+          <button
+            type="button"
+            onClick={() => cambiarModo("recuperar")}
+            className="text-sm font-semibold text-marca underline underline-offset-2"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
 
         {error && (
           <Mensaje tono="error" role="alert">
@@ -193,16 +225,35 @@ export function FormularioIngreso() {
         )}
 
         <Boton type="submit" cargando={enviando} className="w-full">
-          {modo === "ingresar" ? "Ingresar" : "Crear cuenta"}
+          {modo === "ingresar"
+            ? "Ingresar"
+            : modo === "recuperar"
+              ? "Mandarme el link"
+              : "Crear cuenta"}
         </Boton>
+        {modo === "recuperar" && (
+          <button
+            type="button"
+            onClick={() => cambiarModo("ingresar")}
+            className="w-full text-center text-sm font-semibold text-texto-2 hover:text-texto"
+          >
+            Volver a ingresar
+          </button>
+        )}
         {modo === "registrarse" && (
           <p className="text-center text-xs text-texto-2">
             Al crear tu cuenta aceptás los{" "}
-            <Link href="/terminos" className="font-semibold text-marca underline underline-offset-2">
+            <Link
+              href="/terminos"
+              className="font-semibold text-marca underline underline-offset-2"
+            >
               Términos
             </Link>{" "}
             y la{" "}
-            <Link href="/privacidad" className="font-semibold text-marca underline underline-offset-2">
+            <Link
+              href="/privacidad"
+              className="font-semibold text-marca underline underline-offset-2"
+            >
               Política de privacidad
             </Link>
             .
@@ -232,6 +283,19 @@ function ModoDelLink({ fijar }: { fijar: (modo: Modo) => void }) {
 /** Si el link de confirmación vino vencido o roto, lo avisamos. */
 function ErrorConfirmacion() {
   const params = useSearchParams();
+  if (params.get("error") === "recuperacion") {
+    return (
+      <Mensaje
+        tono="error"
+        role="alert"
+        className="mt-6"
+        titulo="El link para cambiar la contraseña no anduvo"
+      >
+        Venció, ya se usó o lo abriste en otro navegador. Tocá «¿Olvidaste tu contraseña?» y abrí el
+        mail nuevo en este mismo navegador.
+      </Mensaje>
+    );
+  }
   if (params.get("error") !== "confirmacion") return null;
   return (
     <Mensaje tono="error" role="alert" className="mt-6" titulo="No pudimos confirmar tu mail">

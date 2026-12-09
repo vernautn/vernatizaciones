@@ -409,6 +409,11 @@ function mensajeAuth(codigo: string | undefined, porDefecto: string) {
       return "Ya hay una cuenta con ese mail. Ingresá con tu contraseña.";
     case "weak_password":
       return "La contraseña es muy fácil de adivinar. Probá con una más larga, con letras y números.";
+    case "same_password":
+      return "La contraseña nueva tiene que ser distinta de la anterior.";
+    case "session_not_found":
+    case "session_expired":
+      return "El link venció. Pedí uno nuevo desde «¿Olvidaste tu contraseña?».";
     case "email_address_invalid":
       return "Revisá el mail: tiene que ser algo como nombre@empresa.com.";
     case "email_address_not_authorized":
@@ -450,6 +455,28 @@ export const acciones: Acciones = {
     // Sin sesión: Supabase pide confirmar el mail antes de entrar.
     if (!data.session) return { ok: true, requiereConfirmacion: true };
     await recargar();
+    return { ok: true };
+  },
+
+  async recuperarContrasena(email) {
+    const { error } = await supabaseNavegador().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/confirmar?siguiente=/nueva-contrasena`,
+    });
+    // Si el mail no tiene cuenta, Supabase no da error: así no se puede averiguar quién está registrado.
+    if (error) {
+      return { ok: false, error: mensajeAuth(error.code, "No pudimos mandar el mail. Probá de nuevo.") };
+    }
+    return { ok: true };
+  },
+
+  async cambiarContrasena(nueva) {
+    const { error } = await supabaseNavegador().auth.updateUser({ password: nueva });
+    if (error) {
+      return {
+        ok: false,
+        error: mensajeAuth(error.code, "No pudimos cambiar la contraseña. Probá de nuevo."),
+      };
+    }
     return { ok: true };
   },
 

@@ -271,6 +271,17 @@ export const acciones: Acciones = {
     return resultado(null);
   },
 
+  async recuperarContrasena(email) {
+    await esperar(500);
+    return resultado(normalizarEmail(email) ? null : "Escribí tu mail.");
+  },
+
+  async cambiarContrasena() {
+    // En la demo no se guardan contraseñas.
+    await esperar(400);
+    return resultado(null);
+  },
+
   async salir() {
     await esperar(200);
     inicializar();

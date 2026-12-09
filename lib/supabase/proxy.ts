@@ -11,6 +11,7 @@ const RUTAS_PRIVADAS = [
   "/conexiones",
   "/historial",
   "/onboarding",
+  "/nueva-contrasena",
 ];
 
 function esPrivada(ruta: string) {

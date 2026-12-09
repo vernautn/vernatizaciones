@@ -312,6 +312,10 @@ export interface Acciones {
     contrasena: string,
   ): Promise<Resultado & { requiereConfirmacion?: boolean }>;
   salir(): Promise<void>;
+  /** Manda el link para elegir una contraseña nueva (no dice si la cuenta existe). */
+  recuperarContrasena(email: string): Promise<Resultado>;
+  /** Cambia la contraseña de la sesión actual (se entra con el link del mail). */
+  cambiarContrasena(nueva: string): Promise<Resultado>;
   crearEmpresa(datos: Omit<Empresa, "id">): Promise<Resultado>;
   activar(
     tipo: SlugAutomatizacion,
