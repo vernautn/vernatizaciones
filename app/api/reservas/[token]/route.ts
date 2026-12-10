@@ -79,7 +79,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/reserva
   if (!pagina) return responder("no-disponible", 404);
   // Un mismo mail no puede sacar más de 3 turnos por día en la misma página.
   if (!dentroDelLimite(`mail:${pagina.id}:${datos.data.mail.toLowerCase()}`, 3, UN_DIA)) {
-    return responder("demasiados", 429);
+    return responder("limite-mail", 429);
   }
 
   try {
@@ -100,7 +100,7 @@ async function anotar(request: NextRequest, token: string, campos: Record<string
   if (!dentroDelLimite(`espera:${ip}`, 5, DIEZ_MINUTOS)) return responder("demasiados", 429);
   const pagina = await buscarPaginaReservas(token);
   if (!pagina) return responder("no-disponible", 404);
-  if (!dentroDelLimite(`espera-mail:${pagina.id}:${datos.data.mail.toLowerCase()}`, 3, UN_DIA)) return responder("demasiados", 429);
+  if (!dentroDelLimite(`espera-mail:${pagina.id}:${datos.data.mail.toLowerCase()}`, 3, UN_DIA)) return responder("limite-mail", 429);
   try {
     const resultado = await anotarEnEspera(pagina, { ...datos.data, mail: datos.data.mail.toLowerCase() });
     return responder(resultado, resultado === "anotado" ? 200 : 400);

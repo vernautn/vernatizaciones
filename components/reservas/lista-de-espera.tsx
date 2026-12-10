@@ -20,6 +20,7 @@ const MENSAJES: Record<string, string> = {
   "servicio-invalido": "Arriba, elegí qué te querés hacer.",
   invalido: "Revisá que hayas completado tu nombre y un mail válido.",
   demasiados: "Hiciste muchos pedidos seguidos. Probá de nuevo en unos minutos.",
+  "limite-mail": "Con este mail ya te anotaste 3 veces hoy. Si necesitás otra cosa, escribile directamente al negocio.",
   "no-disponible": "Esta página ya no está tomando turnos.",
   error: "No pudimos anotarte. Probá de nuevo en un rato.",
 };
