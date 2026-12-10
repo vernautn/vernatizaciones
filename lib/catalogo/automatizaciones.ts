@@ -511,7 +511,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
     area: "finanzas",
     frecuencia: "minutos",
     icono: "billetera",
-    titulo: "Pago de Mercado Pago → venta registrada",
+    titulo: "Venta registrada de Mercado Pago",
     beneficio: "Cada cobro queda anotado como venta, sin cargarlo a mano.",
     cuando: "Entra un pago en tu cuenta de Mercado Pago",
     entonces: [
@@ -1906,7 +1906,7 @@ export const automatizaciones: AutomatizacionCatalogo[] = [
         id: "planillaVentas",
         tipo: "planilla",
         etiqueta: "Planilla de ventas",
-        ayuda: "La misma que usa «Pago de Mercado Pago → venta registrada»: la cruzamos por el N° de operación.",
+        ayuda: "La misma que usa «Venta registrada de Mercado Pago»: la cruzamos por el N° de operación.",
         placeholder: "https://docs.google.com/spreadsheets/d/…",
         requerido: true,
         modelo: {

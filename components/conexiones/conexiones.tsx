@@ -260,7 +260,7 @@ function CuentaMercadoPago({ estado }: { estado: EstadoApp }) {
             ) : mercadoPago.conectada ? (
               "Tu cuenta de Mercado Pago está conectada."
             ) : (
-              "La cuenta donde cobrás. La necesita «Pago de Mercado Pago → venta registrada»."
+              "La cuenta donde cobrás. La necesita «Venta registrada de Mercado Pago»."
             )}
           </p>
         </div>

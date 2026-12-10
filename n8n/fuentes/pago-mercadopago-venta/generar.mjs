@@ -183,7 +183,7 @@ Object.assign(connections, {
 revisar(nodos, connections);
 
 const plantilla = {
-  name: "Pago de Mercado Pago → venta registrada",
+  name: "Venta registrada de Mercado Pago",
   nodes: nodos,
   connections,
   settings: { executionOrder: "v1", timezone: "America/Argentina/Buenos_Aires" },

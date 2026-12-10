@@ -21,7 +21,7 @@ prueba("fallas y cosas para revisar, con el link al panel", () => {
     ...base,
     fallas: [{ automatizacion: "Resumen diario del negocio", cuando: "07/11/2026 20:00", texto: "No pudimos abrir tus planillas." }],
     masFallas: 2,
-    revisar: [{ automatizacion: "Pago de Mercado Pago → venta registrada", texto: "Está atrasada. Corrió por última vez hace 2 horas." }],
+    revisar: [{ automatizacion: "Venta registrada de Mercado Pago", texto: "Está atrasada. Corrió por última vez hace 2 horas." }],
   });
   assert.equal(a.cantidad, 4);
   assert.equal(a.asunto, "4 cosas para revisar en tus automatizaciones");
@@ -30,7 +30,7 @@ prueba("fallas y cosas para revisar, con el link al panel", () => {
     a.texto,
     /Fallas de las últimas 24 horas:\n• Resumen diario del negocio \(07\/11\/2026 20:00\): No pudimos abrir tus planillas\.\n• Y 2 fallas más: las ves en el Historial\./,
   );
-  assert.match(a.texto, /Para revisar:\n• Pago de Mercado Pago → venta registrada: Está atrasada\./);
+  assert.match(a.texto, /Para revisar:\n• Venta registrada de Mercado Pago: Está atrasada\./);
   assert.match(a.texto, /En tu panel está el detalle y qué hacer: https:\/\/app\.ejemplo\/inicio$/);
   assert.equal(
     detalle(a).detalle,

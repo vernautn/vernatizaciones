@@ -78,7 +78,7 @@ Mientras la app de Google esté en modo **Prueba**, Google vence el permiso a lo
 
 ### Conexión con Mercado Pago
 
-Cada empresa conecta su cuenta de Mercado Pago desde **Conexiones** con un botón (sin copiar claves): la web hace el ida y vuelta por OAuth y le entrega los tokens a n8n como una credencial OAuth2 de esa empresa, que n8n renueva sola. La usa «Pago de Mercado Pago → venta registrada», que **solo lee** los pagos.
+Cada empresa conecta su cuenta de Mercado Pago desde **Conexiones** con un botón (sin copiar claves): la web hace el ida y vuelta por OAuth y le entrega los tokens a n8n como una credencial OAuth2 de esa empresa, que n8n renueva sola. La usa «Venta registrada de Mercado Pago», que **solo lee** los pagos.
 
 Para que funcione hace falta una aplicación en [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app):
 
@@ -171,11 +171,11 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 3. Corre todos los días a las 9; para no esperar, `node --env-file=.env.local scripts/ejecutar-ahora.mjs ID`.
 4. Llega un recordatorio por cada factura que vence dentro de los «días antes» y uno por cada vencida hace «días después» o más; a vos, un aviso con las vencidas. En la columna «Último recordatorio» (si no estaba, se agrega) queda qué se mandó y cuándo: si la volvés a disparar, no repite. Las marcadas «Pagada» se saltean.
 
-## Cómo probar Pago de Mercado Pago → venta registrada
+## Cómo probar Venta registrada de Mercado Pago
 
 1. Con la aplicación de Mercado Pago armada (ver «Conexión con Mercado Pago»): **Conexiones → Conectar Mercado Pago**, entrando con el usuario y la contraseña de la cuenta de prueba **vendedor**. Volvés con la cuenta conectada.
 2. Una planilla de ventas con las columnas de la planilla modelo (`Fecha | Cliente | Detalle | Monto | Medio de pago | N° de operación`); puede ser la misma del Resumen diario.
-3. **Automatizaciones → Pago de Mercado Pago → venta registrada → Activar** (pide «Dar permisos» para cargar filas en la planilla).
+3. **Automatizaciones → Venta registrada de Mercado Pago → Activar** (pide «Dar permisos» para cargar filas en la planilla).
 4. Entrá a Mercado Pago como el **vendedor** de prueba y creá un link de pago; abrilo en una ventana privada, entrá como el **comprador** de prueba y pagá con una tarjeta de prueba.
 5. En 5 minutos como mucho (o con `scripts/ejecutar-ahora.mjs`), la venta aparece en la planilla y en el Historial. El comprobante se manda solo si Mercado Pago pasa un mail real del cliente (las cuentas de prueba tienen mails `@testuser.com`, que no reciben).
 
@@ -285,7 +285,7 @@ public/planillas-modelo/   CSV con las columnas que espera cada automatización
 - **Facturas recibidas a planilla**: cada 10 minutos busca en Gmail los mails con PDF de la etiqueta o los remitentes elegidos (desde que se activó), descarta los ya procesados (`/api/n8n/nuevos` y la tabla `elementos_vistos`), y por cada PDF: Gemini lo lee, se guarda en Drive en «Facturas recibidas / AAAA-MM» y se carga una fila en la planilla de gastos siguiendo los títulos de sus columnas. Si una factura falla (PDF ilegible, no es factura, Drive o la planilla), se anota en el Historial y las demás siguen. Código en `n8n/fuentes/facturas-a-planilla/`, con las mismas `probar.mjs` y `generar.mjs`.
 - **Seguimiento de clientes nuevos**: el formulario de la web de la empresa manda a `/api/formularios/<token>`, que valida (con un campo trampa para robots) y llama al webhook de su workflow. Primero se avisa al vendedor (así el contacto nunca se pierde), después se guarda en la planilla como texto tal cual (nunca como fórmula) y se manda la bienvenida.
 - **Recordatorio de cobros**: todos los días a las 9 lee la planilla de facturas pendientes, manda los recordatorios (antes y después del vencimiento), anota cada uno en «Último recordatorio» para no repetirlo y avisa a la empresa de las vencidas.
-- **Pago de Mercado Pago → venta registrada**: cada 5 minutos busca en Mercado Pago (`/v1/payments/search`, con la credencial OAuth2 de la empresa) los pagos aprobados de los últimos 3 días (nunca antes de la activación), se queda con los cobros de la cuenta, descarta los ya registrados (`/api/n8n/nuevos`) y por cada pago carga una fila en la planilla de ventas (con fecha y hora, así el Resumen diario los cuenta) y manda el comprobante. Si la planilla falla, el pago no queda registrado y se reintenta en la vuelta siguiente.
+- **Venta registrada de Mercado Pago**: cada 5 minutos busca en Mercado Pago (`/v1/payments/search`, con la credencial OAuth2 de la empresa) los pagos aprobados de los últimos 3 días (nunca antes de la activación), se queda con los cobros de la cuenta, descarta los ya registrados (`/api/n8n/nuevos`) y por cada pago carga una fila en la planilla de ventas (con fecha y hora, así el Resumen diario los cuenta) y manda el comprobante. Si la planilla falla, el pago no queda registrado y se reintenta en la vuelta siguiente.
 - **Alerta de stock bajo**: todos los días a la hora elegida lee la planilla de stock y, si algún producto está en su mínimo o por debajo, manda un aviso agrupado por proveedor.
 - **Las que escriben a clientes** (cumpleaños, reseña, turnos y clientes que dejaron de comprar): leen la planilla, arman la lista de a quiénes escribir, descartan a los que ya se les escribió (`/api/n8n/nuevos`) y mandan un mail a cada uno; solo los que salieron quedan anotados, así los que fallaron se reintentan. Comparten el código de `n8n/fuentes/mails-a-clientes/`.
 - **Avisos para la empresa** (vencimientos a proveedores, reporte semanal con IA, resumen mensual de Mercado Pago y aviso de venta grande): leen la planilla o Mercado Pago, calculan y mandan un mail a la empresa.

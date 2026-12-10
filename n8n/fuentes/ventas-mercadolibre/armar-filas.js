@@ -2,7 +2,7 @@
 // @incluir grilla
 // @incluir celdas
 // Las filas para la planilla de ventas, siguiendo los títulos de sus columnas
-// (los mismos que usa «Pago de Mercado Pago → venta registrada»). Si la pestaña
+// (los mismos que usa «Venta registrada de Mercado Pago»). Si la pestaña
 // está vacía, la primera fila lleva los títulos de la planilla modelo. Los
 // textos que vienen de Mercado Libre nunca quedan como fórmula.
 const MODELO = ['Fecha', 'Cliente', 'Detalle', 'Monto', 'Medio de pago', 'N° de operación'];

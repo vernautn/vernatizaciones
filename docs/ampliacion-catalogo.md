@@ -30,7 +30,7 @@ Pedido del usuario (2026-11-07): ampliar el catálogo con un roadmap de 99 funci
 | Consultas que no terminaron en compra | Ventas y CRM | De punta a punta |
 | Clientes que dejaron de comprar | Ventas y CRM | De punta a punta |
 | Lista de clientes al día | Ventas y CRM | De punta a punta |
-| Pago de Mercado Pago → venta registrada | Finanzas y pagos | De punta a punta (cuentas de prueba de MP); tareas sin probar con un pago real |
+| Venta registrada de Mercado Pago | Finanzas y pagos | De punta a punta (cuentas de prueba de MP); tareas sin probar con un pago real |
 | Recordatorio de cobros | Finanzas y pagos | De punta a punta |
 | Resumen mensual de Mercado Pago | Finanzas y pagos | De punta a punta |
 | Aviso de venta grande | Finanzas y pagos | Probada automáticamente (falta un pago de prueba) |

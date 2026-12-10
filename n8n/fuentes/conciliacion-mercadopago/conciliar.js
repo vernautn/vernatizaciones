@@ -2,7 +2,7 @@
 // @incluir mercadopago
 // La conciliación de la semana: cruza los cobros de Mercado Pago de los
 // últimos 30 días con la planilla de ventas (por el N° de operación, que
-// anota «Pago de Mercado Pago → venta registrada»; si la planilla no tiene
+// anota «Venta registrada de Mercado Pago»; si la planilla no tiene
 // esa columna, por fecha y monto, y el mail lo aclara) y arma el mail:
 // - cobros que no están en la planilla;
 // - ventas de la planilla que después se devolvieron o tuvieron contracargo;
@@ -112,11 +112,11 @@ const enEspera = ultimos30.filter((p) => ['pending', 'in_process', 'authorized']
 const totalEspera = redondo(enEspera.reduce((s, p) => s + (Number(p.transaction_amount) || 0), 0));
 
 const AVISO_FECHA_Y_MONTO =
-  'Tu planilla no tiene la columna «N° de operación», así que la cruzamos por fecha y monto. Sumala y la conciliación va a ser exacta: la completa «Pago de Mercado Pago → venta registrada».';
+  'Tu planilla no tiene la columna «N° de operación», así que la cruzamos por fecha y monto. Sumala y la conciliación va a ser exacta: la completa «Venta registrada de Mercado Pago».';
 const lineas = [`Conciliación de Mercado Pago de ${config.empresa}: los cobros de los últimos 30 días contra tu planilla de ventas.`, ''];
 if (col === undefined) {
   lineas.push(
-    'Tu planilla de ventas no tiene las columnas «N° de operación» ni «Fecha» y «Monto», así que no podemos cruzarla con Mercado Pago. Sumá «N° de operación»: la completa «Pago de Mercado Pago → venta registrada».',
+    'Tu planilla de ventas no tiene las columnas «N° de operación» ni «Fecha» y «Monto», así que no podemos cruzarla con Mercado Pago. Sumá «N° de operación»: la completa «Venta registrada de Mercado Pago».',
   );
 } else if (faltan.length) {
   if (porFechaYMonto) lineas.push(AVISO_FECHA_Y_MONTO, '');
