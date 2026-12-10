@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, CircleX, Copy, FileText, HandCoins, Stamp } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { AreaTexto, Campo, Entrada, Selector } from "@/components/ui/campo";
+import { EntradaFecha } from "@/components/ui/entrada-fecha";
 import { Mensaje } from "@/components/ui/mensaje";
 import { pesos } from "@/lib/formato";
 import type { FacturaPago, PaginaPagos } from "@/lib/pagos-proveedores/servidor";
@@ -188,7 +189,7 @@ function Pagar({ token, f, alTerminar }: { token: string; f: FacturaPago; alTerm
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo id={`${id}-fecha`} etiqueta="Fecha del pago">
-          <Entrada id={`${id}-fecha`} type="date" required max={hoy()} value={cuando} onChange={(e) => setCuando(e.target.value)} />
+          <EntradaFecha id={`${id}-fecha`} required max={hoy()} value={cuando} onChange={setCuando} />
         </Campo>
         <Campo id={`${id}-medio`} etiqueta="Medio">
           <Selector id={`${id}-medio`} value={medio} onChange={(e) => setMedio(e.target.value)}>

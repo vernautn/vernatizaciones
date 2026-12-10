@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Bot, CircleAlert, CircleCheck, History, UserRound } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
 import { Boton, BotonLink } from "@/components/ui/boton";
-import { Campo, Entrada, Selector } from "@/components/ui/campo";
+import { Campo, Selector } from "@/components/ui/campo";
+import { EntradaFecha } from "@/components/ui/entrada-fecha";
 import { EstadoVacio } from "@/components/ui/estado-vacio";
 import { EncabezadoPagina } from "@/components/ui/tarjeta";
 import { automatizaciones, tituloDe } from "@/lib/catalogo";
@@ -193,23 +194,11 @@ function ListaHistorial() {
             <option value="error">Error</option>
           </Selector>
         </Campo>
-        <Campo id={idDesde} etiqueta="Desde" className="sm:w-40">
-          <Entrada
-            id={idDesde}
-            type="date"
-            value={desde ?? ""}
-            max={hasta ?? undefined}
-            onChange={(e) => filtrar("desde", e.target.value, "")}
-          />
+        <Campo id={idDesde} etiqueta="Desde" className="sm:w-44">
+          <EntradaFecha id={idDesde} value={desde ?? ""} max={hasta ?? undefined} onChange={(v) => filtrar("desde", v, "")} />
         </Campo>
-        <Campo id={idHasta} etiqueta="Hasta" className="sm:w-40">
-          <Entrada
-            id={idHasta}
-            type="date"
-            value={hasta ?? ""}
-            min={desde ?? undefined}
-            onChange={(e) => filtrar("hasta", e.target.value, "")}
-          />
+        <Campo id={idHasta} etiqueta="Hasta" className="sm:w-44">
+          <EntradaFecha id={idHasta} value={hasta ?? ""} min={desde ?? undefined} onChange={(v) => filtrar("hasta", v, "")} />
         </Campo>
         {conFechas && (
           <Boton variante="fantasma" className="self-start whitespace-nowrap sm:self-end" onClick={limpiarFechas}>
