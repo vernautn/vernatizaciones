@@ -126,7 +126,7 @@ Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook
 
 ## Lo que queda pendiente de programar para producción
 
-- Avisar por mail cuando se desconecta la cuenta de Google de una empresa (hace falta el SMTP propio: su Gmail es justo el que no anda).
+- [x] Avisar por mail cuando se desconecta una cuenta de una empresa (Resend, `RESEND_API_KEY` en Railway; hecho el 2026-12-10).
 - Política de seguridad de contenido (CSP): hoy van los encabezados básicos (HSTS, no-sniff, sin marcos, referrer); una CSP estricta necesita probarse con Next y Supabase en el dominio real.
 - Roles dentro del panel (invitar a más personas de una empresa).
 - Poder borrar una automatización y una cuenta desde el panel (hoy se hace a pedido).

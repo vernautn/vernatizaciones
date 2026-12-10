@@ -1,5 +1,10 @@
 # Cambios
 
+## Aviso por mail cuando se desconecta una cuenta — 2026-12-10 — PC escritorio
+
+- Cuando Google, Mercado Pago, Mercado Libre, WhatsApp, Instagram o Facebook dejan de dar permiso, además del aviso en el panel les llega un mail a las personas de la empresa («Tu cuenta de … se desconectó», con el botón «Volver a conectar»). Sale una sola vez por desconexión, desde avisos@vernatizaciones.com (Resend).
+- Probado en desarrollo con una empresa de prueba: dos errores seguidos y llegó un solo mail. En producción la clave está cargada; falta ver uno real (cuando se desconecte una cuenta).
+
 ## Verificación de Google enviada — 2026-12-10 — PC escritorio
 
 - La app de Google se publicó (los permisos ya no vencen a los 7 días) y se mandó a verificar con los permisos sensibles: planillas, enviar mails y Calendar. Leer mails (Facturas) queda afuera hasta la auditoría paga.
