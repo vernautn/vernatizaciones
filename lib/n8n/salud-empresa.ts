@@ -52,6 +52,7 @@ export async function informeDeSalud(automatizacionId: string, ahora = Date.now(
       .from("automatizaciones_activas")
       .select("id, tipo, estado, creada_el, ultima_vuelta_el, ultima_vuelta_ok, ultima_ejecucion_el, reintento_el")
       .eq("empresa_id", empresaId)
+      .neq("estado", "eliminada")
       .neq("id", automatizacionId),
     admin
       .from("ejecuciones")

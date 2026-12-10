@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Pause,
   Pencil,
+  Trash2,
   Play,
   Plug,
   Zap,
@@ -23,7 +24,7 @@ import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina } from "@/components/ui/tarjeta";
-import { nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
+import { conLinkPublico, nombreArea, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import {
   acciones,
   capacidades,
@@ -198,6 +199,8 @@ function ItemActiva({
   const [cambiando, setCambiando] = useState(false);
   const [verFormulario, setVerFormulario] = useState(nueva);
   const [confirmarPrueba, setConfirmarPrueba] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
   const [probando, setProbando] = useState(false);
   const [prueba, setPrueba] = useState<ResultadoPrueba | null>(null);
   const ahora = useAhora();
@@ -226,6 +229,18 @@ function ItemActiva({
       return;
     }
     if (r.prueba) setPrueba(r.prueba);
+  }
+
+  async function eliminar() {
+    setEliminando(true);
+    const r = await acciones.eliminar(activa.id);
+    setEliminando(false);
+    setConfirmarEliminar(false);
+    if (!r.ok) {
+      notificar(r.error, "error");
+      return;
+    }
+    notificar(`Eliminaste «${titulo}». Su historial sigue en el Historial.`);
   }
 
   async function alternar() {
@@ -348,6 +363,14 @@ function ItemActiva({
           >
             Editar configuración
           </BotonLink>
+          <Boton
+            variante="fantasma"
+            onClick={() => setConfirmarEliminar(true)}
+            icono={<Trash2 aria-hidden className="size-4" />}
+            aria-label={`Eliminar ${auto.titulo}`}
+          >
+            Eliminar
+          </Boton>
         </div>
       </div>
 
@@ -359,6 +382,23 @@ function ItemActiva({
       {prueba && (
         <ResultadoDePrueba prueba={prueba} tipo={activa.tipo} onCerrar={() => setPrueba(null)} />
       )}
+
+      <DialogoConfirmar
+        abierto={confirmarEliminar}
+        titulo={`¿Eliminar «${auto.titulo}»?`}
+        textoConfirmar="Eliminar"
+        peligro
+        cargando={eliminando}
+        onConfirmar={eliminar}
+        onCancelar={() => setConfirmarEliminar(false)}
+      >
+        <p>Deja de funcionar y sale de tus automatizaciones. Si solo querés frenarla por un tiempo, pausala.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Lo que ya hizo queda en el Historial y en tus planillas.</li>
+          {conLinkPublico(activa.tipo) && <li>Su link público deja de andar.</li>}
+          <li>Si la querés de nuevo, la activás desde Automatizaciones y la configurás otra vez.</li>
+        </ul>
+      </DialogoConfirmar>
 
       <DialogoConfirmar
         abierto={confirmarPrueba}

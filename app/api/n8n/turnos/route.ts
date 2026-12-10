@@ -68,6 +68,7 @@ export async function POST(request: Request) {
     .select("id, estado, config, token_formulario, n8n_workflow_id")
     .eq("empresa_id", automatizacion.empresa_id)
     .eq("tipo", "reserva-turnos")
+    .neq("estado", "eliminada")
     .maybeSingle();
   const planilla = (c: unknown) => idDePlanilla(String((c as Record<string, unknown> | null)?.planillaTurnos ?? ""));
   const usable =

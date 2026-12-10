@@ -1,5 +1,11 @@
 # Cambios
 
+
+## Eliminar automatizaciones y Historial por fecha — 2026-12-10 · PC escritorio
+
+- En Activas, cada automatización tiene «Eliminar» (con confirmación): deja de funcionar, se borra de n8n y sale de la lista. Su Historial se conserva y se puede volver a activar desde el catálogo. Migración `20261210010000_eliminar_automatizaciones` (agrega, no borra nada) en desarrollo y producción.
+- El Historial se puede filtrar por fecha («Desde» y «Hasta»): busca en la base, así aparecen también las ejecuciones más viejas que las últimas 200.
+
 ## Verificación del negocio en Meta enviada — 2026-12-10 — PC escritorio
 
 - Dominio vernatizaciones.com verificado en el portfolio de Meta (etiqueta meta en la página).

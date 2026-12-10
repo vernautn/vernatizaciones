@@ -119,6 +119,9 @@ export interface AutomatizacionActiva {
 
 export type ResultadoEjecucion = "ok" | "error";
 
+/** Cuántas ejecuciones trae como mucho el filtro por fecha del Historial. */
+export const TOPE_HISTORIAL = 500;
+
 export interface Ejecucion {
   id: string;
   automatizacionId: string;
@@ -324,6 +327,14 @@ export interface Acciones {
   actualizarConfig(id: string, config: ConfigAutomatizacion): Promise<Resultado>;
   pausar(id: string): Promise<Resultado>;
   reanudar(id: string): Promise<Resultado>;
+  /**
+   * Ejecuciones entre dos instantes (ISO, cualquiera puede faltar), las más nuevas
+   * primero, hasta TOPE_HISTORIAL. null si no se pudieron leer. El estado trae solo
+   * las últimas 200: el filtro por fecha del Historial usa esto.
+   */
+  historialEntre(desde: string | null, hasta: string | null): Promise<Ejecucion[] | null>;
+  /** La saca de Activas y de n8n; su Historial queda. */
+  eliminar(id: string): Promise<Resultado>;
   /** La ejecuta ya mismo, con su configuración, y espera a que termine. */
   probarAhora(id: string): Promise<Resultado & { prueba?: ResultadoPrueba }>;
   conectarGoogle(): Promise<Resultado>;

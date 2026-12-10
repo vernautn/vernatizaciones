@@ -124,6 +124,7 @@ export async function activarAutomatizacion(
     .select("id")
     .eq("empresa_id", ctx.empresaId)
     .eq("tipo", auto.slug)
+    .neq("estado", "eliminada")
     .maybeSingle();
   if (existente) return YA_ACTIVA;
 
@@ -182,6 +183,7 @@ export async function actualizarConfigAutomatizacion(
     .select("tipo, estado, n8n_workflow_id, creada_el")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
+    .neq("estado", "eliminada")
     .maybeSingle();
   const auto = fila ? obtenerAutomatizacion(fila.tipo) : undefined;
   if (!fila || !auto) return NO_ENCONTRADA;
@@ -237,6 +239,7 @@ async function cambiarEstado(id: string, estado: "activa" | "pausada"): Promise<
     .select("tipo, config, n8n_workflow_id, creada_el")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
+    .neq("estado", "eliminada")
     .maybeSingle();
   const auto = fila ? obtenerAutomatizacion(fila.tipo) : undefined;
   if (!fila || !auto) return NO_ENCONTRADA;
@@ -294,6 +297,61 @@ export async function reanudarAutomatizacion(id: string) {
 }
 
 /*
+  Eliminar (pedido del usuario, 2026-12-10): la saca de n8n y de Activas, pero la
+  fila queda con estado «eliminada» para no perder su Historial, sus indicadores ni
+  el registro de devoluciones (que se borrarían en cascada). Se puede volver a
+  activar desde el catálogo: arranca de cero, con otro id.
+  Si n8n no la puede despublicar, no se elimina (seguiría corriendo sin que se vea).
+*/
+export async function eliminarAutomatizacion(id: string): Promise<Resultado> {
+  const ctx = await contexto();
+  if (!ctx) return SIN_SESION;
+  const admin = supabaseAdmin();
+
+  const { data: fila } = await admin
+    .from("automatizaciones_activas")
+    .select("tipo, n8n_workflow_id")
+    .eq("id", id)
+    .eq("empresa_id", ctx.empresaId)
+    .neq("estado", "eliminada")
+    .maybeSingle();
+  if (!fila) return NO_ENCONTRADA;
+
+  if (fila.n8n_workflow_id) {
+    try {
+      await despublicar(fila.n8n_workflow_id);
+    } catch (e) {
+      console.error("eliminarAutomatizacion (n8n)", e);
+      return ERROR_MOTOR;
+    }
+    // Ya no corre: si n8n no la deja borrar, queda despublicada (no hace nada).
+    await borrarWorkflow(fila.n8n_workflow_id);
+  }
+
+  const ahoraIso = new Date().toISOString();
+  const { error } = await admin
+    .from("automatizaciones_activas")
+    .update({
+      estado: "eliminada",
+      eliminada_el: ahoraIso,
+      actualizada_el: ahoraIso,
+      n8n_workflow_id: null,
+      // Los links públicos (formulario, reservas, presupuestos, pagos) dejan de andar.
+      token_formulario: null,
+      reintento_el: null,
+      reintentos_seguidos: 0,
+    })
+    .eq("id", id)
+    .eq("empresa_id", ctx.empresaId);
+  if (error) {
+    console.error("eliminarAutomatizacion", error);
+    return ERROR_GENERAL;
+  }
+  await anotarActividad(ctx, "elimino", `Eliminó «${obtenerAutomatizacion(fila.tipo)?.titulo ?? "una automatización"}». Su historial se conserva.`);
+  return { ok: true };
+}
+
+/*
   «Probar ahora» (Activas): la ejecuta ya mismo con su configuración, igual que
   en su horario. Después la pantalla pregunta con resultadoPrueba hasta que
   termina. Entre una prueba y otra de la misma automatización tiene que pasar
@@ -312,6 +370,7 @@ export async function probarAhora(id: string): Promise<Resultado & { desde?: num
     .select("tipo, estado, n8n_workflow_id")
     .eq("id", id)
     .eq("empresa_id", ctx.empresaId)
+    .neq("estado", "eliminada")
     .maybeSingle();
   if (!fila) return NO_ENCONTRADA;
   if (!seEjecutaAMano(fila.tipo) || !fila.n8n_workflow_id) {

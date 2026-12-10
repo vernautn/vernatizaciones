@@ -13,6 +13,7 @@ export type AccionActividad =
   | "edito"
   | "pauso"
   | "reanudo"
+  | "elimino"
   | "probo"
   | "conecto"
   | "desconecto"
