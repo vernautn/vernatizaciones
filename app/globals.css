@@ -215,6 +215,88 @@ dialog::backdrop {
   animation: fila-resalta 600ms ease-out 1500ms both;
 }
 
+/*
+  Portada: las cosas aparecen a medida que se baja (animaciones atadas al scroll, solo CSS).
+  Sin soporte del navegador, o con movimiento reducido, se ve todo quieto.
+  - .aparece: sube un poco y se hace visible al entrar en pantalla.
+  - .aparece-escalonado: lo mismo con cada hijo, uno después del otro.
+  - .aparece-escala: crece apenas (recuadros de color).
+  - .luz-final: el círculo del cierre se agranda mientras se llega al final (sigue a su sección, .cierre).
+  Usan las propiedades sueltas translate/scale para no pisar las clases de Tailwind.
+*/
+@keyframes aparece {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes aparece-escala {
+  from {
+    opacity: 0.4;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes luz-final {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .aparece,
+    .aparece-escalonado > *,
+    .aparece-escala {
+      animation: aparece linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 28%;
+    }
+
+    .aparece-escala {
+      animation-name: aparece-escala;
+      animation-range: entry 0% cover 35%;
+    }
+
+    .aparece-escalonado > :nth-child(2) {
+      animation-range: entry 12% cover 33%;
+    }
+    .aparece-escalonado > :nth-child(3) {
+      animation-range: entry 19% cover 38%;
+    }
+    .aparece-escalonado > :nth-child(4) {
+      animation-range: entry 26% cover 43%;
+    }
+    .aparece-escalonado > :nth-child(n + 5) {
+      animation-range: entry 33% cover 48%;
+    }
+
+    /* El círculo sigue a su sección (.cierre): termina cuando el cierre entra entero, que siempre se alcanza. */
+    .cierre {
+      view-timeline-name: --cierre;
+    }
+    .luz-final {
+      animation: luz-final linear both;
+      animation-timeline: --cierre;
+      animation-range: entry 15% entry 100%;
+    }
+  }
+}
+
 /* Filas que se deslizan de costado en celular (menú, filtros): sin barra visible */
 .sin-barra {
   scrollbar-width: none;

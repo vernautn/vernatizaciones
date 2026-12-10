@@ -184,7 +184,7 @@ export function Portada() {
             <h2 id="herramientas-titulo" className="text-base font-normal tracking-normal text-texto-2">
               Funciona con las cuentas que ya usás
             </h2>
-            <ul className="mt-5 flex flex-wrap justify-center gap-x-7 gap-y-3 text-[17px] font-semibold">
+            <ul className="aparece-escalonado mt-5 flex flex-wrap justify-center gap-x-7 gap-y-3 text-[17px] font-semibold">
               {HERRAMIENTAS.map((h) => (
                 <li key={h}>{nombreHerramienta[h]}</li>
               ))}
@@ -193,18 +193,18 @@ export function Portada() {
 
           <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="scroll-mt-4 bg-fondo py-16 lg:py-28">
             <div className="mx-auto max-w-[1200px] px-5">
-              <h2 id="como-funciona-titulo" className="text-center text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight">
+              <h2 id="como-funciona-titulo" className="aparece text-center text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight">
                 Elegís una, la probás y sigue sola
               </h2>
 
               <div className="mt-12 grid items-center gap-10 lg:mt-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-16">
-                <div>
+                <div className="aparece">
                   <h3 className="text-[26px] font-bold leading-snug">Se arma sin programar</h3>
                   <p className="mt-3 text-texto-2">Pegás el link de tu planilla, elegís un horario y decís a qué mail avisarte.</p>
                   <Desplegables items={ARMADO} className="mt-5" />
                 </div>
-                <div className="cielo flex justify-center rounded-3xl px-6 py-10 sm:p-16">
-                  <ol className="flex w-full max-w-[25rem] flex-col gap-6">
+                <div className="cielo aparece-escala flex justify-center rounded-3xl px-6 py-10 sm:p-16">
+                  <ol className="aparece-escalonado flex w-full max-w-[25rem] flex-col gap-6">
                     {PASOS.map(([cuando, que], i) => (
                       <li key={que} className="relative rounded-2xl bg-tarjeta px-5 py-4">
                         <p className="text-[15px] text-texto-2">{cuando}</p>
@@ -220,9 +220,9 @@ export function Portada() {
                 <div
                   role="img"
                   aria-label="Ejemplo: un cliente pregunta por los envíos y el asistente automático le responde. Cuando pide hablar por una compra grande, la conversación pasa a una persona."
-                  className="order-2 flex justify-center rounded-3xl bg-tinta px-5 py-10 sm:p-16 lg:order-1"
+                  className="aparece-escala order-2 flex justify-center rounded-3xl bg-tinta px-5 py-10 sm:p-16 lg:order-1"
                 >
-                  <div aria-hidden className="flex w-full max-w-[26rem] flex-col gap-3 text-texto">
+                  <div aria-hidden className="aparece-escalonado flex w-full max-w-[26rem] flex-col gap-3 text-texto">
                     <p className="max-w-[84%] self-end rounded-[18px] rounded-br bg-marca-suave px-4 py-3">Hola, ¿hacen envíos a Neuquén?</p>
                     <p className="max-w-[90%] self-start rounded-[18px] rounded-bl bg-tarjeta px-4 py-3">
                       ¡Hola! Soy el asistente automático. Sí, enviamos a todo el país por correo. ¿Qué producto te interesa?
@@ -235,7 +235,7 @@ export function Portada() {
                     </p>
                   </div>
                 </div>
-                <div className="order-1 lg:order-2">
+                <div className="aparece order-1 lg:order-2">
                   <h3 className="text-[26px] font-bold leading-snug">Responde a toda hora, y te llama cuando hace falta</h3>
                   <p className="mt-3 text-texto-2">La IA contesta solo con la información que le diste de tu negocio.</p>
                   <Desplegables items={ATENCION} className="mt-5" />
@@ -245,11 +245,11 @@ export function Portada() {
           </section>
 
           <section id="automatizaciones" aria-labelledby="automatizaciones-titulo" className="mx-auto max-w-[1200px] scroll-mt-4 px-5 py-16 lg:py-28">
-            <h2 id="automatizaciones-titulo" className="max-w-[26rem] text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight sm:max-w-[34rem]">
+            <h2 id="automatizaciones-titulo" className="aparece max-w-[26rem] text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-tight sm:max-w-[34rem]">
               {cantidad} automatizaciones, para cada parte del negocio
             </h2>
             <p className="mt-4 text-lg text-texto-2">Activás solo las que te sirven.</p>
-            <ul className="mt-10 grid gap-4 md:grid-cols-6">
+            <ul className="aparece-escalonado mt-10 grid gap-4 md:grid-cols-6">
               {DESTACADAS.map(({ area, slugs, grande, clase }) => {
                 const lista = automatizaciones.filter((a) => slugs.includes(a.slug));
                 return (
@@ -292,19 +292,21 @@ export function Portada() {
 
           <section id="preguntas" aria-labelledby="preguntas-titulo" className="scroll-mt-4 border-t border-borde py-16 lg:py-24">
             <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20">
-              <h2 id="preguntas-titulo" className="text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
+              <h2 id="preguntas-titulo" className="aparece text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
                 Lo que suelen preguntar
               </h2>
-              <Desplegables items={PREGUNTAS} />
+              <div className="aparece">
+                <Desplegables items={PREGUNTAS} />
+              </div>
             </div>
           </section>
 
           <section aria-labelledby="google-titulo" className="border-t border-borde py-16 lg:py-24">
             <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20">
-              <h2 id="google-titulo" className="text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
+              <h2 id="google-titulo" className="aparece text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
                 Qué hacemos con tu cuenta de Google
               </h2>
-              <div className="max-w-3xl space-y-4 text-texto-2">
+              <div className="aparece max-w-3xl space-y-4 text-texto-2">
                 <p className="leading-relaxed">
                   {MARCA} es una plataforma web para que pymes activen automatizaciones sobre sus propias cuentas. Si conectás
                   Google, cada automatización usa solo lo que necesita: lee y completa las planillas de Google Sheets que
@@ -342,9 +344,9 @@ export function Portada() {
 
           <section
             aria-labelledby="final-titulo"
-            className="relative overflow-hidden bg-tinta px-5 pb-44 pt-20 text-center text-white lg:pb-52 lg:pt-28"
+            className="cierre relative overflow-hidden bg-tinta px-5 pb-44 pt-20 text-center text-white lg:pb-52 lg:pt-28"
           >
-            <h2 id="final-titulo" className="mx-auto max-w-[54rem] text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">
+            <h2 id="final-titulo" className="aparece mx-auto max-w-[54rem] text-[clamp(2rem,4vw,3rem)] font-bold leading-tight">
               Empezá por la que más tiempo te saca
             </h2>
             <BotonLink href={CREAR} className="mt-8 min-h-[52px] px-6 text-[17px] focus-visible:outline-white">
@@ -352,7 +354,7 @@ export function Portada() {
             </BotonLink>
             <span
               aria-hidden
-              className="absolute left-1/2 top-[calc(100%-7rem)] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/10"
+              className="luz-final absolute left-1/2 top-[calc(100%-7rem)] aspect-square w-[clamp(16rem,34vw,26rem)] -translate-x-1/2 rounded-full bg-white/10"
             />
           </section>
         </main>
