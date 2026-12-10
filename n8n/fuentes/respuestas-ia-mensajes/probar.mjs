@@ -144,8 +144,9 @@ prueba("Instagram: el pedido, el límite de 1000 bytes, el aviso y el detalle", 
     nodos: { "Datos de la configuración": items(config), "Nuevo mensaje": items({ body: cuerpo }) },
   })[0].json;
   const sistema = pedido.pedido.system_instruction.parts[0].text;
-  assert.match(sistema, /^Sos el asistente automático que responde los mensajes de Instagram de «Ferretería Norte»/);
-  assert.match(sistema, /aclará en pocas palabras que sos el asistente automático/);
+  assert.match(sistema, /^Respondés los mensajes de Instagram de «Ferretería Norte», en nombre del negocio/);
+  assert.doesNotMatch(sistema, /aclará en pocas palabras que sos/);
+  assert.match(sistema, /nunca digas ni des a entender que sos una persona/);
 
   // 700 «á» son 1400 bytes: se corta antes de los 1000.
   const larga = leer(pedido, gemini({ respuesta: "á".repeat(700), derivar: false }), "Pensar la respuesta con IA").respuesta;
@@ -173,7 +174,7 @@ prueba("Messenger: el pedido, el aviso, el detalle y la tarea dicen Facebook, si
   const pedido = correr("armar-pedido.js", {
     nodos: { "Datos de la configuración": items(config), "Nuevo mensaje": items({ body: cuerpo }) },
   })[0].json;
-  assert.match(pedido.pedido.system_instruction.parts[0].text, /^Sos el asistente automático que responde los mensajes de Facebook Messenger de «Ferretería Norte»/);
+  assert.match(pedido.pedido.system_instruction.parts[0].text, /^Respondés los mensajes de Facebook Messenger de «Ferretería Norte»/);
   // Sin el límite de Instagram (Messenger acepta hasta 2000 caracteres; la IA no pasa de 1500).
   assert.equal(leer(pedido, gemini({ respuesta: "á".repeat(700), derivar: false }), "Pensar la respuesta con IA").respuesta.length, 700);
 
