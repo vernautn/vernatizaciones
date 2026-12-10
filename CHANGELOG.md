@@ -1,5 +1,14 @@
 # Cambios
 
+## Verificación de Google enviada — 2026-12-10 — PC escritorio
+
+- La app de Google se publicó (los permisos ya no vencen a los 7 días) y se mandó a verificar con los permisos sensibles: planillas, enviar mails y Calendar. Leer mails (Facturas) queda afuera hasta la auditoría paga.
+- Privacidad: qué se hace con cada permiso de Google, qué se guarda, con quién se comparte y cómo se borra, con un resumen en inglés; Railway y Resend en lugar de ngrok.
+- Portada: el nombre de la app en el título, qué es la plataforma desde la primera línea y la sección «Qué hacemos con tu cuenta de Google» (también en inglés).
+- Términos: la IA solo trabaja con texto y no genera imágenes; prohibido usar el servicio para imágenes íntimas sin consentimiento o contenido sexual.
+- Reserva de turnos: cuando un mail llega al tope de 3 turnos por día, la página lo dice (antes mostraba «muchos pedidos seguidos»).
+- Guía y textos para la verificación en `docs/verificacion-google.md`. Falta la respuesta de Google.
+
 ## Mail propio para las cuentas — 2026-12-09 — PC escritorio
 
 - Los mails de las cuentas (confirmar la cuenta, contraseña nueva, cambio de mail) salen por Resend desde `no-responder@vernatizaciones.com`, en castellano. Antes, el mail gratis de Supabase solo les llegaba a los miembros de la organización.

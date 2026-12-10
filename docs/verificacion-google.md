@@ -4,6 +4,12 @@ Proyecto de Google Cloud `vernatizaciones` (cuenta brunovernautn@gmail.com; en l
 
 Se verifican solo los permisos **sensibles** (gratis). `gmail.readonly` (Facturas) es **restringido**: exige la auditoría paga (CASA), que el usuario va a pagar con la versión final. Mientras tanto no va en la lista de la verificación; con la app en producción, quien active Facturas ve el aviso de «app no verificada» para ese permiso (tope de 100 usuarios).
 
+## Estado
+
+- 2026-12-10: app **publicada** (estado «En producción»: los permisos ya no vencen a los 7 días; hasta que aprueben, al conectar se ve «Google no verificó esta app» y hay tope de 100 cuentas). Verificación **enviada** con los cuatro permisos sensibles, el video y la aclaración sobre Gemini. Falta la respuesta de Google (llega por mail a brunovernautn@gmail.com).
+- La verificación de la marca la rechazó varias veces el revisor automático, con objeciones que cambiaban entre intentos con el mismo contenido. Se corrigió: Privacidad detallada por permiso con resumen en inglés, sección «Qué hacemos con tu cuenta de Google» en la portada (castellano e inglés), el nombre de la app en el título de la portada, y la aclaración de que la IA no genera imágenes (NCII) en portada y Términos. Lo último que quedaba (condiciones de las API / NCII) se **apeló** con revisión humana.
+- Si Google pide cambios, contestar el mismo mail. Si objeta Gemini gratis: activar la facturación (tope de aviso US$ 1) y actualizar Privacidad y Términos.
+
 ## Marca (Google Auth Platform → Branding)
 
 | Campo | Valor |
