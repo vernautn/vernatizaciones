@@ -4,6 +4,7 @@ import { iconoHerramienta } from "@/components/catalogo/iconos";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
 import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Herramienta } from "@/lib/catalogo";
+import { MARCA } from "@/lib/marca";
 import { PlanillaViva } from "./planilla-viva";
 
 /*
@@ -235,6 +236,40 @@ export function Portada() {
                 </details>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="google-titulo" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="max-w-3xl space-y-4 text-texto-2">
+            <h2 id="google-titulo" className="text-3xl font-semibold text-texto">
+              Qué hacemos con tu cuenta de Google
+            </h2>
+            <p className="leading-relaxed">
+              {MARCA} es una plataforma web para que pymes activen automatizaciones sobre sus propias cuentas. Si conectás
+              Google, cada automatización usa solo lo que necesita: lee y completa las planillas de Google Sheets que
+              elegís, manda desde tu Gmail los mails que configuraste, agenda en tu Google Calendar los turnos que
+              reservan tus clientes y guarda en tu Drive los PDF de las facturas, en una carpeta que crea la app. No
+              vendemos tus datos ni los usamos para publicidad. Lo contamos en detalle en la{" "}
+              <Link href="/privacidad" className="font-semibold text-marca underline">
+                Política de privacidad
+              </Link>
+              .
+            </p>
+            <p lang="en" className="text-sm leading-relaxed">
+              {MARCA} is a web platform that lets small businesses run automations on their own accounts. With Google
+              connected, each automation uses only what it needs: it reads and updates the Google Sheets the user selects,
+              sends the emails the user configured from their Gmail, books customer appointments in their Google
+              Calendar and saves invoice PDFs to a Drive folder created by the app. Google user data is never sold or used
+              for advertising. See our{" "}
+              <Link href="/privacidad" className="font-semibold text-marca underline">
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link href="/terminos" className="font-semibold text-marca underline">
+                Terms of Service
+              </Link>
+              .
+            </p>
           </div>
         </section>
 
