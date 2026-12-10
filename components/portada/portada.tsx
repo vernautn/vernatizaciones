@@ -249,7 +249,9 @@ export function Portada() {
               Google, cada automatización usa solo lo que necesita: lee y completa las planillas de Google Sheets que
               elegís, manda desde tu Gmail los mails que configuraste, agenda en tu Google Calendar los turnos que
               reservan tus clientes y guarda en tu Drive los PDF de las facturas, en una carpeta que crea la app. No
-              vendemos tus datos ni los usamos para publicidad. Lo contamos en detalle en la{" "}
+              vendemos tus datos ni los usamos para publicidad. La inteligencia artificial que usan algunas
+              automatizaciones (Gemini) solo lee y escribe texto: resume ventas, lee facturas y propone respuestas; no
+              genera ni edita imágenes. Lo contamos en detalle en la{" "}
               <Link href="/privacidad" className="font-semibold text-marca underline">
                 Política de privacidad
               </Link>
@@ -260,7 +262,10 @@ export function Portada() {
               connected, each automation uses only what it needs: it reads and updates the Google Sheets the user selects,
               sends the emails the user configured from their Gmail, books customer appointments in their Google
               Calendar and saves invoice PDFs to a Drive folder created by the app. Google user data is never sold or used
-              for advertising. See our{" "}
+              for advertising. The AI used by some automations (Google Gemini) only reads and writes text, such as
+              summarizing sales, extracting invoice data and drafting replies; it never generates or edits images, and
+              the service may not be used to create or share non-consensual intimate imagery or any sexual content.
+              See our{" "}
               <Link href="/privacidad" className="font-semibold text-marca underline">
                 Privacy Policy
               </Link>{" "}
