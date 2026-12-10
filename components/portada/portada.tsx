@@ -109,12 +109,17 @@ export function Portada() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-12 lg:pb-28 lg:pt-16">
           <div className="max-w-xl">
-            <h1 className="text-[clamp(2.75rem,7vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-balance">
-              Tus planillas se completan solas.
+            <h1 className="text-balance">
+              <span className="block text-2xl font-semibold text-marca sm:text-3xl">{MARCA}</span>
+              <span className="sr-only">: </span>
+              <span className="mt-3 block text-[clamp(2.75rem,7vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.03em]">
+                Tus planillas se completan solas.
+              </span>
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-texto-2 sm:text-xl">
-              Las ventas que entran por Mercado Pago, las facturas que te llegan por mail y los turnos que reservan tus
-              clientes se cargan solos en tus planillas de Google. Vos elegís qué automatizar, lo probás y lo activás.
+              {MARCA} es una plataforma web que automatiza tareas de tu pyme: las ventas que entran por Mercado Pago, las
+              facturas que te llegan por mail y los turnos que reservan tus clientes se cargan solos en tus planillas de
+              Google. Vos elegís qué automatizar, lo probás y lo activás.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <BotonLink href={CREAR} className="min-h-12 px-6 text-base">
