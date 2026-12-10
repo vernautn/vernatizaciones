@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   },
   description:
     "Automatizá las tareas repetitivas de tu empresa: elegí, probá y activá automatizaciones sin saber programar.",
+  // Verificación del dominio en Meta (portfolio «Vernatizaciones»). Es pública; no borrarla.
+  other: { "facebook-domain-verification": "hgi0aofe11x46f7x9ho02uhlivquvs" },
 };
 
 export const viewport: Viewport = {

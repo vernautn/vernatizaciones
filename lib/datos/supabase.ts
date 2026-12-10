@@ -60,9 +60,9 @@ const mercadoPagoDesconectado: ConexionMercadoPago = {
   conectadaEl: null,
   vencidaEl: null,
 };
-const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null };
-const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null };
-const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null };
+const whatsappDesconectado: ConexionWhatsApp = { conectada: false, numero: null, numeroId: null, conectadaEl: null, vencidaEl: null };
+const instagramDesconectado: ConexionInstagram = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
+const messengerDesconectado: ConexionMessenger = { conectada: false, cuenta: null, conectadaEl: null, vencidaEl: null };
 
 const estadoVacio: EstadoApp = {
   cargado: false,
@@ -193,7 +193,7 @@ async function recargar() {
     // La bandeja de mensajes: los últimos 30 días (los más nuevos, si son muchos).
     supabase
       .from("mensajes")
-      .select("id, canal, contacto, nombre, direccion, texto, fecha, categoria, derivar, insatisfecho, motivo, puntaje, atendido_el")
+      .select("id, canal, contacto, nombre, direccion, texto, fecha, categoria, derivar, insatisfecho, motivo, puntaje, atendido_el, no_entregado")
       .gte("fecha", new Date(Date.now() - 30 * 86400_000).toISOString())
       .order("fecha", { ascending: false })
       .limit(1500),
@@ -294,6 +294,7 @@ async function recargar() {
         motivo: m.motivo,
         puntaje: m.puntaje,
         atendidoEl: m.atendido_el,
+        noEntregado: m.no_entregado,
       }),
     ),
     actividad: (actividad.data ?? []).map((a) => ({
@@ -337,6 +338,7 @@ async function recargar() {
           numero: whatsapp.email,
           numeroId: whatsapp.cuenta_id,
           conectadaEl: whatsapp.conectada_el,
+          vencidaEl: whatsapp.vencida_el,
         }
       : whatsappDesconectado,
     instagram: instagram
@@ -344,6 +346,7 @@ async function recargar() {
           conectada: instagram.conectada && (!capacidades.instagramReal || Boolean(instagram.n8n_credencial)),
           cuenta: instagram.email,
           conectadaEl: instagram.conectada_el,
+          vencidaEl: instagram.vencida_el,
         }
       : instagramDesconectado,
     messenger: messenger
@@ -351,6 +354,7 @@ async function recargar() {
           conectada: messenger.conectada && (!capacidades.messengerReal || Boolean(messenger.n8n_credencial)),
           cuenta: messenger.email,
           conectadaEl: messenger.conectada_el,
+          vencidaEl: messenger.vencida_el,
         }
       : messengerDesconectado,
     pedidosAutomatizacion: (pedidosAuto.data ?? []).map((p) => ({
@@ -405,6 +409,11 @@ function mensajeAuth(codigo: string | undefined, porDefecto: string) {
       return "Ya hay una cuenta con ese mail. Ingresá con tu contraseña.";
     case "weak_password":
       return "La contraseña es muy fácil de adivinar. Probá con una más larga, con letras y números.";
+    case "same_password":
+      return "La contraseña nueva tiene que ser distinta de la anterior.";
+    case "session_not_found":
+    case "session_expired":
+      return "El link venció. Pedí uno nuevo desde «¿Olvidaste tu contraseña?».";
     case "email_address_invalid":
       return "Revisá el mail: tiene que ser algo como nombre@empresa.com.";
     case "email_address_not_authorized":
@@ -446,6 +455,28 @@ export const acciones: Acciones = {
     // Sin sesión: Supabase pide confirmar el mail antes de entrar.
     if (!data.session) return { ok: true, requiereConfirmacion: true };
     await recargar();
+    return { ok: true };
+  },
+
+  async recuperarContrasena(email) {
+    const { error } = await supabaseNavegador().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/confirmar?siguiente=/nueva-contrasena`,
+    });
+    // Si el mail no tiene cuenta, Supabase no da error: así no se puede averiguar quién está registrado.
+    if (error) {
+      return { ok: false, error: mensajeAuth(error.code, "No pudimos mandar el mail. Probá de nuevo.") };
+    }
+    return { ok: true };
+  },
+
+  async cambiarContrasena(nueva) {
+    const { error } = await supabaseNavegador().auth.updateUser({ password: nueva });
+    if (error) {
+      return {
+        ok: false,
+        error: mensajeAuth(error.code, "No pudimos cambiar la contraseña. Probá de nuevo."),
+      };
+    }
     return { ok: true };
   },
 

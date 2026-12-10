@@ -1,5 +1,6 @@
 // @incluir planillas
 // @incluir celdas
+// @incluir meta
 // Cómo salió la vuelta: qué se publicó (se anota «Publicada en …» en la
 // planilla), qué falló, qué imágenes no abren y lo que va al Historial y al
 // mail. Los items de «Publicar» y de «Revisar la imagen» se emparejan por
@@ -23,11 +24,15 @@ const creadas = salidaDe('Crear la publicación');
 const publicadas = salidaDe('Publicar');
 const sinImagen = plan.publicar.filter((c) => nuevas.has(c.clave) && plan.red === 'instagram' && !c.imagen);
 
+let vencida = false;
 const mensajeDe = (r) => {
   const e = r?.error;
   if (!e) return '';
   const meta = e.description || e.message || '';
-  if (/OAuthException|access token|"code":190/i.test(meta)) return `la conexión con ${red} dejó de andar: volvé a conectarla en Conexiones`;
+  if (permisoDeMetaVencido(e)) {
+    vencida = true;
+    return `la conexión con ${red} dejó de andar: volvé a conectarla en Conexiones`;
+  }
   if (/permission|permiso|\(#10\)|\(#200\)/i.test(meta)) return `falta el permiso de publicar: volvé a conectar ${red} en Conexiones y aceptá todos los permisos`;
   if (/image|imagen|media|url/i.test(meta)) return `${red} no pudo abrir la imagen (revisá que el link sea público y de una foto JPG o PNG)`;
   return `${red} respondió con un error`;
@@ -90,6 +95,8 @@ return [
       resultado: fallidas.length ? 'error' : 'ok',
       detalle: `${partes.join('. ')}.`,
       claves: [...ok, ...fallidas, ...imagenesMal].map((p) => p.clave).join(','),
+      // La web marca la cuenta como desconectada (conexiones de Meta: instagram o messenger).
+      cuentaVencida: vencida ? (plan.red === 'instagram' ? 'instagram' : 'messenger') : '',
     },
   },
 ];

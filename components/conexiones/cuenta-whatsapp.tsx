@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CircleCheck, MessageCircle, MessagesSquare, Pencil, Plug, Unplug } from "lucide-react";
+import { MessageCircle, MessagesSquare, Pencil, Plug, Unplug } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Entrada, describirCampo } from "@/components/ui/campo";
-import { Insignia } from "@/components/ui/insignia";
+import { InsigniaConexion } from "./estado-cuenta";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -74,16 +74,15 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
         <div className="flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-bold">WhatsApp</h2>
-            {whatsapp.conectada ? (
-              <Insignia tono="exito" icono={<CircleCheck aria-hidden className="size-3.5" />}>
-                Conectado
-              </Insignia>
-            ) : (
-              <Insignia tono="neutro">Sin conectar</Insignia>
-            )}
+            <InsigniaConexion conectada={whatsapp.conectada} vencida={Boolean(whatsapp.vencidaEl)} conectado="Conectado" />
           </div>
           <p className="text-texto-2">
-            {whatsapp.conectada ? (
+            {whatsapp.conectada && whatsapp.vencidaEl ? (
+              <>
+                Meta dejó de aceptar el token de tu WhatsApp el {fechaLarga(whatsapp.vencidaEl)}. Tocá «Cambiar datos»
+                y pegá un token nuevo: las respuestas siguen como antes.
+              </>
+            ) : whatsapp.conectada ? (
               <>
                 Conectado el número <strong className="font-semibold text-texto">{whatsapp.numero}</strong>
                 {whatsapp.conectadaEl && <> desde el {fechaLarga(whatsapp.conectadaEl)}</>}.
@@ -97,7 +96,11 @@ export function CuentaWhatsApp({ estado }: { estado: EstadoApp }) {
           {whatsapp.conectada ? (
             <>
               {!formulario && (
-                <Boton variante="secundario" onClick={abrirFormulario} icono={<Pencil aria-hidden className="size-4" />}>
+                <Boton
+                  variante={whatsapp.vencidaEl ? "primario" : "secundario"}
+                  onClick={abrirFormulario}
+                  icono={<Pencil aria-hidden className="size-4" />}
+                >
                   Cambiar datos
                 </Boton>
               )}

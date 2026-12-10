@@ -4,6 +4,7 @@ import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
 import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Area, type Herramienta } from "@/lib/catalogo";
 import { cn } from "@/lib/cn";
+import { MARCA } from "@/lib/marca";
 import { PlanillaViva } from "./planilla-viva";
 
 /*
@@ -155,12 +156,17 @@ export function Portada() {
 
         <main>
           <section className="mx-auto max-w-[1200px] px-5 pt-10 text-center sm:pt-16 lg:pt-20">
-            <h1 className="mx-auto max-w-[52rem] text-[clamp(2.375rem,4.8vw,3.75rem)] font-bold leading-[1.2]">
-              Tus planillas se completan solas
+            <h1 className="mx-auto max-w-[52rem]">
+              <span className="block text-2xl font-bold text-marca sm:text-3xl">{MARCA}</span>
+              <span className="sr-only">: </span>
+              <span className="mt-3 block text-[clamp(2.375rem,4.8vw,3.75rem)] font-bold leading-[1.2]">
+                Tus planillas se completan solas
+              </span>
             </h1>
             <p className="mx-auto mt-6 max-w-[40rem] text-lg text-texto-2">
-              Las ventas de Mercado Pago, las facturas que llegan por mail y los turnos de tus clientes se cargan solos.
-              Vos elegís qué automatizar, lo probás y lo activás.
+              {MARCA} es una plataforma web que automatiza tareas de tu pyme: las ventas que entran por Mercado Pago, las
+              facturas que te llegan por mail y los turnos que reservan tus clientes se cargan solos en tus planillas de
+              Google. Vos elegís qué automatizar, lo probás y lo activás.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <BotonLink href={CREAR} className="min-h-[52px] px-6 text-[17px]">
@@ -290,6 +296,47 @@ export function Portada() {
                 Lo que suelen preguntar
               </h2>
               <Desplegables items={PREGUNTAS} />
+            </div>
+          </section>
+
+          <section aria-labelledby="google-titulo" className="border-t border-borde py-16 lg:py-24">
+            <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-20">
+              <h2 id="google-titulo" className="text-[clamp(1.75rem,2.8vw,2.125rem)] font-bold leading-tight">
+                Qué hacemos con tu cuenta de Google
+              </h2>
+              <div className="max-w-3xl space-y-4 text-texto-2">
+                <p className="leading-relaxed">
+                  {MARCA} es una plataforma web para que pymes activen automatizaciones sobre sus propias cuentas. Si conectás
+                  Google, cada automatización usa solo lo que necesita: lee y completa las planillas de Google Sheets que
+                  elegís, manda desde tu Gmail los mails que configuraste, agenda en tu Google Calendar los turnos que
+                  reservan tus clientes y guarda en tu Drive los PDF de las facturas, en una carpeta que crea la app. No
+                  vendemos tus datos ni los usamos para publicidad. La inteligencia artificial que usan algunas
+                  automatizaciones (Gemini) solo lee y escribe texto: resume ventas, lee facturas y propone respuestas; no
+                  genera ni edita imágenes. Lo contamos en detalle en la{" "}
+                  <Link href="/privacidad" className="font-semibold text-marca underline">
+                  Política de privacidad
+                  </Link>
+                  .
+                </p>
+                <p lang="en" className="text-sm leading-relaxed">
+                  {MARCA} is a web platform that lets small businesses run automations on their own accounts. With Google
+                  connected, each automation uses only what it needs: it reads and updates the Google Sheets the user selects,
+                  sends the emails the user configured from their Gmail, books customer appointments in their Google
+                  Calendar and saves invoice PDFs to a Drive folder created by the app. Google user data is never sold or used
+                  for advertising. The AI used by some automations (Google Gemini) only reads and writes text, such as
+                  summarizing sales, extracting invoice data and drafting replies; it never generates or edits images, and
+                  the service may not be used to create or share non-consensual intimate imagery or any sexual content.
+                  See our{" "}
+                  <Link href="/privacidad" className="font-semibold text-marca underline">
+                  Privacy Policy
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/terminos" className="font-semibold text-marca underline">
+                  Terms of Service
+                  </Link>
+                  .
+                </p>
+              </div>
             </div>
           </section>
 

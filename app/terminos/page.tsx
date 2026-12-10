@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function PaginaTerminos() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Términos y condiciones" actualizada="16 de noviembre de 2026">
+    <PaginaLegal titulo="Términos y condiciones" actualizada="10 de diciembre de 2026">
       <p>
         Estos términos rigen el uso de {MARCA}. El servicio lo presta <strong>{TITULAR.nombre}</strong>, con domicilio
         en {TITULAR.lugar} (contacto: {mail}). Al crear tu cuenta, aceptás estos términos y la{" "}
@@ -67,6 +67,12 @@ export default function PaginaTerminos() {
           Algunas automatizaciones usan inteligencia artificial para leer facturas, resumir ventas o proponer y mandar
           respuestas. Puede equivocarse: revisá lo importante. Las respuestas automáticas usan solo la información de tu
           negocio que cargás en su configuración y, cuando no saben qué contestar, te pasan la conversación.
+        </p>
+        <p>
+          La inteligencia artificial de {MARCA} solo trabaja con texto y documentos de tu negocio: no genera, edita ni
+          transforma imágenes de personas. Está prohibido usar {MARCA} (y los datos de Google o de otros servicios que
+          conectás) para crear, difundir o guardar imágenes íntimas sin consentimiento, contenido sexual o cualquier
+          contenido que viole la ley o las condiciones de Google; si lo detectamos, damos de baja la cuenta.
         </p>
         <p>
           Mientras {MARCA} está en etapa de prueba, usamos el plan gratuito de la inteligencia artificial de Google

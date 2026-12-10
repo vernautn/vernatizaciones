@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidad() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizada="16 de noviembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizada="10 de diciembre de 2026">
       <p>
         {MARCA} es una plataforma para que las empresas activen automatizaciones sobre sus propias cuentas (Google,
         Mercado Pago, Mercado Libre, WhatsApp, Instagram y Facebook). Esta política explica qué datos usamos, para qué y
@@ -92,10 +92,54 @@ export default function PaginaPrivacidad() {
 
       <Apartado titulo="Datos de Google">
         <p>
-          Cada automatización pide solo los permisos de Google que usa, y en Conexiones te contamos para qué. Por
-          ejemplo: ver o editar las planillas que configurás, mandar mails en tu nombre, leer los mails de tus proveedores
-          para encontrar facturas, guardar archivos en una carpeta que creamos en tu Drive y agendar turnos en tu
-          calendario.
+          Cuando conectás tu cuenta de Google en Conexiones, cada automatización pide solo los permisos que usa. Esto es
+          lo que hacemos con cada uno:
+        </p>
+        <Lista>
+          <li>
+            <strong>Google Sheets (ver y editar planillas):</strong> leemos las planillas cuyo link pegás en una
+            automatización (ventas, stock, cobros, turnos, contactos) para armar resúmenes y avisos, y escribimos en esas
+            mismas planillas las filas que la automatización tiene que cargar (por ejemplo, una venta de Mercado Pago o
+            un contacto de tu formulario). No tocamos otras planillas.
+          </li>
+          <li>
+            <strong>Gmail (enviar mails):</strong> mandamos desde tu cuenta los mails que configuraste: resúmenes y
+            avisos para vos, y recordatorios, confirmaciones de turnos o novedades de pedidos para tus clientes. Con este
+            permiso no leemos tu casilla.
+          </li>
+          <li>
+            <strong>Gmail (leer mails), solo si activás «Facturas recibidas a planilla»:</strong> buscamos los mails con
+            facturas adjuntas para leer sus datos y cargarlos en tu planilla. No leemos ni guardamos el resto de tus
+            mails.
+          </li>
+          <li>
+            <strong>Google Calendar (eventos):</strong> solo con «Reserva de turnos». Miramos qué horarios tenés
+            ocupados en tu calendario principal y creamos, movemos o borramos el evento de cada turno que reservan tus
+            clientes.
+          </li>
+          <li>
+            <strong>Google Drive (solo archivos creados por la app):</strong> guardamos los PDF de las facturas en una
+            carpeta que creamos en tu Drive. No vemos tus otros archivos.
+          </li>
+        </Lista>
+        <p>
+          <strong>Qué guardamos:</strong> los accesos que entrega Google (cifrados, en nuestro motor de
+          automatizaciones), tu mail de Google y los permisos que diste. El contenido de tus planillas, mails, eventos y
+          archivos se procesa en el momento para hacer cada tarea y no lo guardamos, salvo el resumen que ves en el
+          Historial y los identificadores de lo ya procesado (para no repetirlo).
+        </p>
+        <p>
+          <strong>Con quién se comparte:</strong> solo con la API de Gemini de Google, cuando activás una automatización
+          con inteligencia artificial (por ejemplo, leer una factura o resumir tus ventas), y únicamente lo que esa
+          tarea necesita. No vendemos ni compartimos datos de Google con nadie más.
+        </p>
+        <p>
+          <strong>Cómo se borran:</strong> si tocás «Desconectar» en Conexiones, borramos los accesos de Google y
+          pausamos las automatizaciones que los usaban. También podés quitarnos el permiso desde{" "}
+          <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">
+            tu cuenta de Google
+          </a>
+          . Si borrás tu cuenta de {MARCA}, borramos todo lo que guardamos de Google dentro de los 30 días.
         </p>
         <p>
           El uso y la transferencia a cualquier otra aplicación de la información recibida de las API de Google se
@@ -136,8 +180,12 @@ export default function PaginaPrivacidad() {
             cotización del día, sin mandarle datos tuyos.
           </li>
           <li>
-            <strong>El proveedor de los servidores</strong> donde corren la web y el motor de automatizaciones, y{" "}
-            <strong>ngrok</strong>, que hoy hace de intermediario de la conexión con la web.
+            <strong>Railway:</strong> los servidores donde corren la web y el motor de automatizaciones, en Estados
+            Unidos.
+          </li>
+          <li>
+            <strong>Resend:</strong> manda los mails de tu cuenta (confirmarla y cambiar la contraseña). Recibe tu mail
+            y el texto de esos mensajes.
           </li>
         </Lista>
         <p>
@@ -191,6 +239,52 @@ export default function PaginaPrivacidad() {
           arriba dice cuándo se actualizó por última vez.
         </p>
       </Apartado>
+
+      <section lang="en" className="space-y-4 pt-6">
+        <h2 className="text-2xl font-semibold text-texto">Summary in English: Google user data</h2>
+        <p>
+          {MARCA} is a web platform where small businesses turn on automations that work with their own accounts. When a
+          business connects its Google account, we access only the data needed for the automations it activates:
+        </p>
+        <Lista>
+          <li>
+            <strong>Google Sheets:</strong> we read the spreadsheets the user links in an automation and write the rows
+            that automation adds (for example, a sale or a new contact). We do not access other spreadsheets.
+          </li>
+          <li>
+            <strong>Gmail (send):</strong> we send the emails the user configured (summaries and alerts to the business,
+            reminders and confirmations to its customers). This permission does not read the mailbox.
+          </li>
+          <li>
+            <strong>Gmail (read), only with the invoices automation:</strong> we find emails with invoice attachments
+            and extract their data into the user&apos;s spreadsheet.
+          </li>
+          <li>
+            <strong>Google Calendar:</strong> only with appointment booking; we check busy times and create, move or
+            delete the appointment events.
+          </li>
+          <li>
+            <strong>Google Drive (files created by the app only):</strong> we save invoice PDFs in a folder the app
+            creates.
+          </li>
+        </Lista>
+        <p>
+          We store only the OAuth tokens (encrypted), the Google email address and the granted scopes. Spreadsheet,
+          email, calendar and file contents are processed to run each task and are not stored, except a short activity
+          summary and the IDs of already-processed items. Data is shared only with Google&apos;s Gemini API when the
+          user turns on an AI feature, and only what that task needs. Users can disconnect Google at any time in
+          Connections (we delete the tokens) or revoke access in their Google Account; deleting the {MARCA} account
+          deletes all stored Google data within 30 days.
+        </p>
+        <p>
+          {MARCA}&apos;s use and transfer of information received from Google APIs to any other app will adhere to the{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements. We do not use Google user data for advertising, do not sell it, and
+          do not use it to train generalized AI or machine learning models. Contact: {mail}.
+        </p>
+      </section>
     </PaginaLegal>
   );
 }

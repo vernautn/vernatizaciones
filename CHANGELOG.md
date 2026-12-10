@@ -1,5 +1,63 @@
 # Cambios
 
+## Verificación del negocio en Meta enviada — 2026-12-10 — PC escritorio
+
+- Dominio vernatizaciones.com verificado en el portfolio de Meta (etiqueta meta en la página).
+- Verificación del negocio enviada con documentos; Meta tarda unos días. Hasta que la apruebe, WhatsApp sigue bloqueado.
+
+## Aviso por mail cuando se desconecta una cuenta — 2026-12-10 — PC escritorio
+
+- Cuando Google, Mercado Pago, Mercado Libre, WhatsApp, Instagram o Facebook dejan de dar permiso, además del aviso en el panel les llega un mail a las personas de la empresa («Tu cuenta de … se desconectó», con el botón «Volver a conectar»). Sale una sola vez por desconexión, desde avisos@vernatizaciones.com (Resend).
+- Probado en desarrollo con una empresa de prueba: dos errores seguidos y llegó un solo mail. En producción la clave está cargada; falta ver uno real (cuando se desconecte una cuenta).
+
+## Verificación de Google enviada — 2026-12-10 — PC escritorio
+
+- La app de Google se publicó (los permisos ya no vencen a los 7 días) y se mandó a verificar con los permisos sensibles: planillas, enviar mails y Calendar. Leer mails (Facturas) queda afuera hasta la auditoría paga.
+- Privacidad: qué se hace con cada permiso de Google, qué se guarda, con quién se comparte y cómo se borra, con un resumen en inglés; Railway y Resend en lugar de ngrok.
+- Portada: el nombre de la app en el título, qué es la plataforma desde la primera línea y la sección «Qué hacemos con tu cuenta de Google» (también en inglés).
+- Términos: la IA solo trabaja con texto y no genera imágenes; prohibido usar el servicio para imágenes íntimas sin consentimiento o contenido sexual.
+- Reserva de turnos: cuando un mail llega al tope de 3 turnos por día, la página lo dice (antes mostraba «muchos pedidos seguidos»).
+- Guía y textos para la verificación en `docs/verificacion-google.md`. Falta la respuesta de Google.
+
+## Mail propio para las cuentas — 2026-12-09 — PC escritorio
+
+- Los mails de las cuentas (confirmar la cuenta, contraseña nueva, cambio de mail) salen por Resend desde `no-responder@vernatizaciones.com`, en castellano. Antes, el mail gratis de Supabase solo les llegaba a los miembros de la organización.
+- Dominio verificado en Resend (DKIM y los CNAME de envío en Cloudflare). Textos de los mails en `docs/mails-supabase.md`.
+- Probado en la publicada: el usuario creó una cuenta con otro mail y pidió «¿Olvidaste tu contraseña?»; los dos mails llegaron.
+
+## «¿Olvidaste tu contraseña?» — 2026-12-09 — PC escritorio
+
+- En Ingresar, «¿Olvidaste tu contraseña?» manda un mail con un link para elegir una contraseña nueva; al guardarla se entra directo. No dice si el mail tiene cuenta. Si el link venció, ya se usó o se abre en otro navegador, Ingresar lo explica.
+- Probado en desarrollo con un usuario de prueba (link generado sin mandar mail): la contraseña vieja deja de andar y la nueva entra; el link usado avisa el error. En la publicada: las pantallas y las redirecciones responden bien; el usuario pidió el link y el mail le llegó.
+
+## Producción en Railway con vernatizaciones.com — 2026-12-09 — PC escritorio
+
+- La web y n8n de producción se mudaron de esta PC (túnel de ngrok) a Railway, con el dominio propio https://vernatizaciones.com (https con certificado de Railway). Ya no hace falta dejar la PC prendida.
+- n8n arrancó con los datos copiados de la PC (credenciales, conexiones y workflows); la web rearmó los 8 workflows y n8n le habla a la web por la red privada (el mantenimiento anota cada 5 minutos).
+- Desde internet, `/api/n8n/*` responde 404; la web manda HSTS.
+- Meta: dominio, Privacidad, Términos, direcciones de regreso de Facebook e Instagram y los webhooks de WhatsApp, Instagram y páginas pasan al dominio nuevo.
+- Google, Mercado Pago y Supabase (direcciones de regreso y del mail de confirmación) también apuntan al dominio nuevo.
+- La empresa «Logistica» pasó a la cuenta brunovernautn@gmail.com y se borró la cuenta bvipx31 (pedido del usuario). Probado: el usuario entró en vernatizaciones.com y ve su empresa.
+- La publicada de la PC quedó detenida (no se borró nada).
+
+## WhatsApp no entregado y cuentas de Meta desconectadas — 2026-12-08 — PC escritorio
+
+- Mensajes: si Meta acepta una respuesta de WhatsApp pero después avisa que no la entregó, la respuesta queda marcada «No le llegó al cliente» con el motivo, y la conversación vuelve a esperar a una persona (cuenta en el contador del menú). Probado en desarrollo con un aviso firmado como el de Meta.
+- Si Meta deja de aceptar el permiso de WhatsApp, Instagram o Facebook (error 190), la cuenta queda marcada como desconectada: aviso arriba del panel y «Hay que volver a conectarla» en Conexiones, como con Google. Probado: la detección en n8n con un pedido real a Meta con un token inventado, y la marca y el aviso en la web de desarrollo. Sin probar con una cuenta conectada de verdad.
+- Meta: se sacó el permiso de borrar publicaciones de Instagram, que se había sumado solo para la prueba del 18/11. Se comprobó que la publicación de prueba ya no existe.
+- Publicado en la web y en n8n de producción (8 workflows rearmados, todos siguen en pausa).
+- Base: dos columnas nuevas en `mensajes` (`no_entregado`, `no_entregado_el`), en los dos proyectos. No se borra nada.
+
+## Clave interna nueva — 2026-12-08 — PC escritorio
+
+- Se cambió la clave interna entre la web publicada y n8n (la anterior había quedado a la vista) y se rearmaron los workflows de producción. Los links enviados antes por mail (turnos, presupuestos, pagos a proveedores) ya no funcionan.
+
+## Seguridad: Next 16.4.6 — 2026-12-08 — PC escritorio
+
+- Next.js y eslint-config-next pasan de 16.4.2 a 16.4.6, que corrige fallas de seguridad moderadas (caché de Cache Components, imágenes SVG y webs alojadas por cuenta propia). `npm audit` queda sin vulnerabilidades.
+
+## Diseño nuevo guardado aparte — 2026-12-08 — PC escritorio
+
 ## Seguridad: Next 16.4.6 — 2026-12-08 — PC escritorio
 
 - Next.js y eslint-config-next pasan de 16.4.2 a 16.4.6, que corrige fallas de seguridad moderadas (caché de Cache Components, imágenes SVG y webs alojadas por cuenta propia). `npm audit` queda sin vulnerabilidades.

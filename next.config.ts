@@ -1,11 +1,17 @@
 import type { NextConfig } from "next";
 
-/** Encabezados de seguridad para todas las respuestas (HSTS lo pone el proxy de producción, que es quien habla https). */
+/**
+  Encabezados de seguridad para todas las respuestas. HSTS solo cuando la web
+  publicada es https (en Railway no hay un Caddy delante que lo ponga).
+*/
 const encabezados = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  ...(process.env.NEXT_PUBLIC_URL_APP?.startsWith("https://")
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {

@@ -114,7 +114,13 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     codigoNodo("Leer la respuesta", 1680, "leer-respuesta.js"),
     responder,
     nodo("Guardar la respuesta", "n8n-nodes-base.httpRequest", 4.2, 2160,
-      alWeb("%%motor.mensajesUrl%%", { ...conversacion, texto: `={{ ${mensaje("respuesta")} }}`, ...clasificacion }),
+      alWeb("%%motor.mensajesUrl%%", {
+        ...conversacion,
+        texto: `={{ ${mensaje("respuesta")} }}`,
+        // El id que le dio Meta a la respuesta: si después avisa que no la entregó, la web la marca.
+        mensaje_id: "={{ $json.messages?.[0]?.id ?? $json.message_id ?? '' }}",
+        ...clasificacion,
+      }),
       // Si no se guarda, la respuesta ya salió: solo se pierde contexto.
       { ...reintentar, onError: "continueRegularOutput", y: 0 }),
     // No se le pudo responder: igual queda lo que quería el cliente (la bandeja lo muestra «sin responder»).
@@ -132,7 +138,9 @@ export function generarRespuestasIA({ carpeta, destino, nombre, prefijos, canal 
     codigoNodo("Qué anotar", 3120, "que-anotar.js"),
   );
   const tareas = nodosTareas(constructor, { x: 3360, y: 100, despues: "Armar el detalle" });
-  nodos.push(...tareas.nodos, codigoNodo("Armar el detalle", 4800, "armar-detalle.js"), nodoHistorial(nodo, 5040));
+  nodos.push(...tareas.nodos, codigoNodo("Armar el detalle", 4800, "armar-detalle.js"),
+    nodoHistorial(nodo, 5040, {}, { cuenta_vencida: "={{ $json.cuentaVencida }}" }),
+  );
 
   const connections = { "Nuevo mensaje": salidas(a("Datos de la configuración")), ...tareas.connections };
   enCadena(connections, ["Datos de la configuración", "¿Hay planilla de información?"]);

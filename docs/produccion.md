@@ -85,7 +85,7 @@ Las migraciones de la base (`supabase/migrations/`) se aplican antes, con el MCP
 ### Supabase
 
 - [ ] Authentication → URL Configuration: «Site URL» = `https://tudominio` y sumar `https://tudominio/**` a las «Redirect URLs».
-- [ ] Authentication → Emails → SMTP propio (el del servicio de mails que contrates), con remitente del dominio.
+- [x] Authentication → Emails → SMTP propio: Resend (`smtp.resend.com`, puerto 465, usuario `resend`, la clave de API como contraseña), remitente `no-responder@vernatizaciones.com` «vernatizaciones». Plantillas en castellano: `docs/mails-supabase.md`. Hecho y probado el 2026-12-09.
 - [ ] Authentication → activar la protección de contraseñas filtradas (el aviso que da el asesor de seguridad).
 - [ ] Pasar el proyecto a un plan pago antes de tener clientes (si no, se pausa a los 7 días sin uso).
 
@@ -126,7 +126,7 @@ Quedó de la etapa 5. Antes que nada, resolver el acceso a tu cuenta de Facebook
 
 ## Lo que queda pendiente de programar para producción
 
-- Avisar por mail cuando se desconecta la cuenta de Google de una empresa (hace falta el SMTP propio: su Gmail es justo el que no anda).
+- [x] Avisar por mail cuando se desconecta una cuenta de una empresa (Resend, `RESEND_API_KEY` en Railway; hecho el 2026-12-10).
 - Política de seguridad de contenido (CSP): hoy van los encabezados básicos (HSTS, no-sniff, sin marcos, referrer); una CSP estricta necesita probarse con Next y Supabase en el dominio real.
 - Roles dentro del panel (invitar a más personas de una empresa).
 - Poder borrar una automatización y una cuenta desde el panel (hoy se hace a pedido).

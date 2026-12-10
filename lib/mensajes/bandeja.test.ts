@@ -18,6 +18,7 @@ const m = (datos: Partial<MensajeBandeja> & Pick<MensajeBandeja, "direccion" | "
   motivo: null,
   puntaje: null,
   atendidoEl: null,
+  noEntregado: null,
   ...datos,
 });
 
@@ -116,4 +117,16 @@ test("duraciones y link para responder", () => {
   assert.deepEqual([duracionCorta(12_000), duracionCorta(4 * 60_000), duracionCorta(200 * 60_000), duracionCorta(60 * 60_000), duracionCorta(50 * 3600_000)], ["12 s", "4 min", "3 h 20 min", "1 h", "2 días"]);
   assert.equal(linkParaResponder({ canal: "whatsapp", contacto: "5491155550000" }), "https://wa.me/5491155550000");
   assert.equal(linkParaResponder({ canal: "instagram", contacto: "1784" }), null);
+});
+
+test("conversaciones: una respuesta que Meta no entregó no cuenta como respondida", () => {
+  const [c] = armarConversaciones(
+    [
+      m({ direccion: "entrante", fecha: hace(30), derivar: false }),
+      m({ direccion: "saliente", fecha: hace(29), noEntregado: "Meta restringió la cuenta" }),
+    ],
+    AHORA,
+  );
+  assert.equal(c.estado, "sin-respuesta");
+  assert.equal(cantidadEsperando(c.mensajes, AHORA), 1);
 });

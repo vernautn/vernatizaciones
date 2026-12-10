@@ -695,7 +695,7 @@ export async function desconectarWhatsApp(): Promise<Resultado> {
 
   const { error } = await supabaseAdmin()
     .from("conexiones")
-    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null })
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, vencida_el: null })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "whatsapp");
   if (error) {
@@ -737,7 +737,7 @@ export async function desconectarInstagram(): Promise<Resultado> {
 
   const { error } = await supabaseAdmin()
     .from("conexiones")
-    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, permisos: "" })
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, vencida_el: null, permisos: "" })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "instagram");
   if (error) {
@@ -779,7 +779,7 @@ export async function desconectarMessenger(): Promise<Resultado> {
 
   const { error } = await supabaseAdmin()
     .from("conexiones")
-    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, permisos: "" })
+    .update({ conectada: false, email: null, cuenta_id: null, conectada_el: null, n8n_credencial: null, vencida_el: null, permisos: "" })
     .eq("empresa_id", ctx.empresaId)
     .eq("proveedor", "messenger");
   if (error) {

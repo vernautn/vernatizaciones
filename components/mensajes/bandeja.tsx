@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Bot, CircleCheck, Clock, ExternalLink, Frown, MessagesSquare, UserRound } from "lucide-react";
+import { Bot, CircleAlert, CircleCheck, Clock, ExternalLink, Frown, MessagesSquare, UserRound } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
 import { Boton, BotonLink, clasesBoton } from "@/components/ui/boton";
 import { EstadoVacio } from "@/components/ui/estado-vacio";
@@ -287,6 +287,12 @@ function DetalleConversacion({ c, ahora, estado }: { c: Conversacion; ahora: num
                   <span className="font-normal">· {fechaHora(m.fecha)}</span>
                 </p>
                 <p className="mt-1 whitespace-pre-wrap break-words">{m.texto}</p>
+                {nuestro && m.noEntregado && (
+                  <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-error">
+                    <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+                    <span>No le llegó al cliente. {m.noEntregado}</span>
+                  </p>
+                )}
                 {!nuestro && (m.insatisfecho || m.derivar || m.atendidoEl) && (
                   <p className="mt-1.5 flex items-center gap-1 text-xs text-texto-2">
                     {m.atendidoEl ? (

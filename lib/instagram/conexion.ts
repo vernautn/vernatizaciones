@@ -47,6 +47,7 @@ export async function guardarConexionInstagram(ctx: Contexto, cuenta: CuentaInst
     email: cuenta.usuario ? `@${cuenta.usuario}` : null,
     cuenta_id: cuenta.cuentaId,
     conectada_el: new Date().toISOString(),
+    vencida_el: null,
     permisos: cuenta.permisos.join(" "),
     n8n_credencial: credencial,
   });
