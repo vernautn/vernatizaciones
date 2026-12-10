@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Minus, Plus } from "lucide-react";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
 import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Area, type Herramienta } from "@/lib/catalogo";
@@ -108,11 +107,14 @@ function Desplegables({ items, className }: { items: { titulo: string; texto: st
   return (
     <div className={cn("divide-y divide-borde border-y border-borde", className)}>
       {items.map((p, i) => (
-        <details key={p.titulo} className="group" open={i === 0}>
+        <details key={p.titulo} className="desplegable group" open={i === 0}>
           <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 rounded-control py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
             {p.titulo}
-            <Plus aria-hidden className="size-5 shrink-0 group-open:hidden" />
-            <Minus aria-hidden className="hidden size-5 shrink-0 group-open:block" />
+            {/* «+» que se vuelve «−»: la rayita vertical gira hasta acostarse y se desvanece. */}
+            <span aria-hidden className="relative size-5 shrink-0">
+              <span className="absolute inset-x-[3px] top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-current" />
+              <span className="absolute inset-y-[3px] left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-current transition-[rotate,opacity] duration-300 ease-out group-open:rotate-90 group-open:opacity-0" />
+            </span>
           </summary>
           <p className="max-w-[65ch] pb-5 pr-8 text-texto-2">{p.texto}</p>
         </details>

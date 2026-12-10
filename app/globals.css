@@ -297,6 +297,31 @@ dialog::backdrop {
   }
 }
 
+/*
+  Desplegables de la portada (.desplegable, un <details>): el texto se abre y se cierra suave.
+  Sin soporte de ::details-content o con movimiento reducido, se abre de golpe como siempre.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    :root {
+      interpolate-size: allow-keywords;
+    }
+    .desplegable::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 300ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 250ms ease-out,
+        content-visibility 300ms allow-discrete;
+    }
+    .desplegable[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
 /* Filas que se deslizan de costado en celular (menú, filtros): sin barra visible */
 .sin-barra {
   scrollbar-width: none;
