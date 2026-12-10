@@ -1,5 +1,10 @@
 # Cambios
 
+## Verificación del negocio en Meta enviada — 2026-12-10 — PC escritorio
+
+- Dominio vernatizaciones.com verificado en el portfolio de Meta (etiqueta meta en la página).
+- Verificación del negocio enviada con documentos; Meta tarda unos días. Hasta que la apruebe, WhatsApp sigue bloqueado.
+
 ## Aviso por mail cuando se desconecta una cuenta — 2026-12-10 — PC escritorio
 
 - Cuando Google, Mercado Pago, Mercado Libre, WhatsApp, Instagram o Facebook dejan de dar permiso, además del aviso en el panel les llega un mail a las personas de la empresa («Tu cuenta de … se desconectó», con el botón «Volver a conectar»). Sale una sola vez por desconexión, desde avisos@vernatizaciones.com (Resend).
