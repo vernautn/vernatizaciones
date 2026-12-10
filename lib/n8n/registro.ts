@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { obtenerAutomatizacion } from "@/lib/catalogo";
 import { anotarActividad } from "@/lib/datos/actividad";
+import { mailCuentaVencida } from "@/lib/mail/cuenta-vencida";
+import { enviarMail } from "@/lib/mail/enviar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { n8n } from "./cliente";
 import { cuentaVencida, detalleDeError, NOMBRE_CUENTA } from "./errores";
@@ -24,8 +26,9 @@ import { decidirReintento, esPasajero, nodoDeLaWeb, registrosSinAnotar, type Nod
 
   Si el error dice que Google, Mercado Pago o Mercado Libre dejaron de dar
   permiso, o n8n avisa con cuenta_vencida que Meta rechazó el de WhatsApp,
-  Instagram o Facebook, la conexión queda marcada (conexiones.vencida_el) y el
-  panel avisa que hay que volver a conectarla.
+  Instagram o Facebook, la conexión queda marcada (conexiones.vencida_el), el
+  panel avisa que hay que volver a conectarla y se les manda un mail a las
+  personas de la empresa (una sola vez, por Resend: lib/mail).
 
   Reintentos: si una automatización que corre por día, semana o mes falla
   por un problema pasajero (Google caído, sin red), se programa otra vuelta
@@ -267,6 +270,7 @@ async function guardar(automatizacion: Automatizacion, datos: DatosRegistro): Pr
     if (error) console.error("marcar conexión vencida", error);
     // Se anota una sola vez, cuando se detecta (no en cada falla siguiente).
     if (marcada?.length) {
+      await avisarPorMail(automatizacion.empresa_id, vencida);
       await anotarActividad(
         { empresaId: automatizacion.empresa_id },
         "vencio",
@@ -278,4 +282,26 @@ async function guardar(automatizacion: Automatizacion, datos: DatosRegistro): Pr
   }
 
   return { ok: true, id };
+}
+
+/** Les avisa por mail a las personas de la empresa que una cuenta se desconectó. */
+async function avisarPorMail(empresaId: string, cuenta: keyof typeof NOMBRE_CUENTA) {
+  const admin = supabaseAdmin();
+  const [{ data: empresa }, { data: perfiles }] = await Promise.all([
+    admin.from("empresas").select("nombre").eq("id", empresaId).maybeSingle(),
+    admin.from("perfiles").select("id").eq("empresa_id", empresaId),
+  ]);
+  const mails: string[] = [];
+  for (const perfil of perfiles ?? []) {
+    const { data } = await admin.auth.admin.getUserById(perfil.id);
+    if (data.user?.email) mails.push(data.user.email);
+  }
+  if (!mails.length) return;
+  const mail = mailCuentaVencida({
+    cuenta: NOMBRE_CUENTA[cuenta],
+    esMeta: cuenta === "whatsapp" || cuenta === "instagram" || cuenta === "messenger",
+    empresa: empresa?.nombre || "tu empresa",
+    urlApp: (process.env.NEXT_PUBLIC_URL_APP || "https://vernatizaciones.com").replace(/\/+$/, ""),
+  });
+  if (!(await enviarMail(mails, mail))) console.warn(`No se pudo avisar por mail que se desconectó ${cuenta} (empresa ${empresaId})`);
 }
