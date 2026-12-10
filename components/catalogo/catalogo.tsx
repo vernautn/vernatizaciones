@@ -24,6 +24,9 @@ import { Asistente } from "./asistente";
 import { PanelProbar } from "./panel-probar";
 import { TarjetaAutomatizacion, TarjetaDestacada, TarjetaProximamente } from "./tarjeta-automatizacion";
 
+/** Cuántas tarjetas del catálogo se muestran por vez (5 filas de 2). */
+const TANDA = 10;
+
 export function Catalogo() {
   const estado = useEstado();
   const router = useRouter();
@@ -33,6 +36,8 @@ export function Catalogo() {
   const [probando, setProbando] = useState<AutomatizacionCatalogo | null>(null);
   const [apertura, setApertura] = useState(0);
   const [avisando, setAvisando] = useState<SlugProximamente | null>(null);
+  // Sin filtros se muestran de a TANDA (5 filas de 2); buscando o por área, todas las que coinciden.
+  const [mostradas, setMostradas] = useState(TANDA);
   const idBusqueda = useId();
 
   const filtro = (a: { area: Area } & Parameters<typeof coincideBusqueda>[0]) =>
@@ -54,7 +59,9 @@ export function Catalogo() {
   const destacada = sinFiltros
     ? disponiblesFiltradas.find((a) => esRecomendada(a, estado.empresa) && !activaDe(estado, a.slug))
     : undefined;
-  const enGrilla = disponiblesFiltradas.filter((a) => a !== destacada);
+  const sinDestacada = disponiblesFiltradas.filter((a) => a !== destacada);
+  const enGrilla = sinFiltros ? sinDestacada.slice(0, mostradas) : sinDestacada;
+  const quedan = sinDestacada.length - enGrilla.length;
 
   function probar(auto: AutomatizacionCatalogo) {
     setProbando(auto);
@@ -159,7 +166,7 @@ export function Catalogo() {
           descripcion="Probalas con datos de ejemplo antes de activarlas."
         >
           {destacada && <TarjetaDestacada auto={destacada} onProbar={() => probar(destacada)} onActivar={() => irAActivar(destacada)} />}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             {enGrilla.map((auto) => (
               <TarjetaAutomatizacion
                 key={auto.slug}
@@ -171,6 +178,13 @@ export function Catalogo() {
               />
             ))}
           </div>
+          {quedan > 0 && (
+            <div className="mt-6 flex justify-center">
+              <Boton variante="secundario" onClick={() => setMostradas((n) => n + TANDA)}>
+                Ver más ({quedan === 1 ? "queda 1" : `quedan ${quedan}`})
+              </Boton>
+            </div>
+          )}
         </Seccion>
       )}
 
