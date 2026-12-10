@@ -1,16 +1,18 @@
 "use client";
 
-import { Suspense, useId } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bot, CircleAlert, CircleCheck, History, UserRound } from "lucide-react";
 import { Cargando } from "@/components/layout/cargando";
-import { BotonLink } from "@/components/ui/boton";
-import { Campo, Selector } from "@/components/ui/campo";
+import { Boton, BotonLink } from "@/components/ui/boton";
+import { Campo, Entrada, Selector } from "@/components/ui/campo";
 import { EstadoVacio } from "@/components/ui/estado-vacio";
 import { EncabezadoPagina } from "@/components/ui/tarjeta";
 import { automatizaciones, tituloDe } from "@/lib/catalogo";
-import { useEstado, type ResultadoEjecucion } from "@/lib/datos";
+import { acciones, useEstado, type Ejecucion, type ResultadoEjecucion } from "@/lib/datos";
+import { TOPE_HISTORIAL } from "@/lib/datos/tipos";
+import { fechaValida, rangoDeFechas } from "@/lib/historial/fechas";
 import { cn } from "@/lib/cn";
 import { fechaHora } from "@/lib/formato";
 
@@ -111,6 +113,28 @@ function ListaHistorial() {
   // Los filtros viven en la URL: así se pueden compartir y los links desde otras pantallas filtran directo.
   const tipo = params.get("automatizacion") ?? "todas";
   const resultado = params.get("resultado") ?? "todos";
+  const desde = fechaValida(params.get("desde"));
+  const hasta = fechaValida(params.get("hasta"));
+  const conFechas = Boolean(desde || hasta);
+
+  // Sin fechas alcanzan las últimas 200 que ya están cargadas; con fechas se
+  // consulta la base, así se encuentran también las más viejas.
+  const clave = `${desde ?? ""}|${hasta ?? ""}`;
+  const [porFecha, setPorFecha] = useState<{ clave: string; lista: Ejecucion[] | null } | null>(null);
+  useEffect(() => {
+    if (!conFechas) return;
+    let vigente = true;
+    const rango = rangoDeFechas(desde, hasta);
+    void acciones.historialEntre(rango.desde, rango.hasta).then((lista) => {
+      if (vigente) setPorFecha({ clave, lista });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [clave, conFechas, desde, hasta]);
+  const buscando = conFechas && porFecha?.clave !== clave;
+  const fallo = conFechas && !buscando && porFecha?.lista === null;
+  const base = conFechas ? (buscando ? [] : (porFecha?.lista ?? [])) : estado.ejecuciones;
 
   function filtrar(clave: string, valor: string, porDefecto: string) {
     const nuevos = new URLSearchParams(params);
@@ -121,13 +145,23 @@ function ListaHistorial() {
   }
   const idTipo = useId();
   const idResultado = useId();
+  const idDesde = useId();
+  const idHasta = useId();
 
-  const lista = estado.ejecuciones
+  function limpiarFechas() {
+    const nuevos = new URLSearchParams(params);
+    nuevos.delete("desde");
+    nuevos.delete("hasta");
+    const query = nuevos.toString();
+    router.replace(query ? `/historial?${query}` : "/historial", { scroll: false });
+  }
+
+  const lista = base
     .filter((e) => tipo === "todas" || e.tipo === tipo)
     .filter((e) => resultado === "todos" || e.resultado === resultado)
     .toSorted((a, b) => b.fecha.localeCompare(a.fecha));
 
-  if (estado.ejecuciones.length === 0) {
+  if (estado.ejecuciones.length === 0 && !conFechas) {
     return (
       <EstadoVacio
         icono={<History aria-hidden className="size-6" />}
@@ -141,8 +175,8 @@ function ListaHistorial() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row">
-        <Campo id={idTipo} etiqueta="Automatización" className="sm:w-72">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+        <Campo id={idTipo} etiqueta="Automatización" className="sm:w-64">
           <Selector id={idTipo} value={tipo} onChange={(e) => filtrar("automatizacion", e.target.value, "todas")}>
             <option value="todas">Todas</option>
             {automatizaciones.map((a) => (
@@ -152,21 +186,53 @@ function ListaHistorial() {
             ))}
           </Selector>
         </Campo>
-        <Campo id={idResultado} etiqueta="Resultado" className="sm:w-48">
+        <Campo id={idResultado} etiqueta="Resultado" className="sm:w-36">
           <Selector id={idResultado} value={resultado} onChange={(e) => filtrar("resultado", e.target.value, "todos")}>
             <option value="todos">Todos</option>
             <option value="ok">OK</option>
             <option value="error">Error</option>
           </Selector>
         </Campo>
+        <Campo id={idDesde} etiqueta="Desde" className="sm:w-40">
+          <Entrada
+            id={idDesde}
+            type="date"
+            value={desde ?? ""}
+            max={hasta ?? undefined}
+            onChange={(e) => filtrar("desde", e.target.value, "")}
+          />
+        </Campo>
+        <Campo id={idHasta} etiqueta="Hasta" className="sm:w-40">
+          <Entrada
+            id={idHasta}
+            type="date"
+            value={hasta ?? ""}
+            min={desde ?? undefined}
+            onChange={(e) => filtrar("hasta", e.target.value, "")}
+          />
+        </Campo>
+        {conFechas && (
+          <Boton variante="fantasma" className="self-start whitespace-nowrap sm:self-end" onClick={limpiarFechas}>
+            Quitar fechas
+          </Boton>
+        )}
       </div>
 
       <p className="text-sm text-texto-2" aria-live="polite">
-        {lista.length === 1 ? "1 ejecución" : `${lista.length} ejecuciones`}
+        {buscando
+          ? "Buscando…"
+          : fallo
+            ? "No pudimos buscar en esas fechas. Probá de nuevo en un rato."
+            : lista.length === 1
+              ? "1 ejecución"
+              : `${lista.length} ejecuciones`}
+        {!buscando && !fallo && conFechas && base.length >= TOPE_HISTORIAL &&
+          ` · mostramos las ${TOPE_HISTORIAL} más nuevas: achicá las fechas para ver las demás`}
+        {!conFechas && estado.ejecuciones.length >= 200 && " · las 200 más nuevas: elegí fechas para ver las anteriores"}
         {estado.modoDemo && " · en la demo son de ejemplo"}
       </p>
 
-      {lista.length === 0 ? (
+      {buscando || fallo ? null : lista.length === 0 ? (
         <p className="rounded-tarjeta border border-dashed border-borde bg-tarjeta px-6 py-10 text-center text-sm text-texto-2">
           No hay ejecuciones con estos filtros.
         </p>
