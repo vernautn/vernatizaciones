@@ -164,7 +164,7 @@ export function Portada() {
               </span>
             </h1>
             <p className="mx-auto mt-6 max-w-[40rem] text-lg text-texto-2">
-              {MARCA} es una plataforma web que automatiza tareas de tu pyme: las ventas que entran por Mercado Pago, las
+              Es una plataforma web que automatiza tareas de tu pyme: las ventas que entran por Mercado Pago, las
               facturas que te llegan por mail y los turnos que reservan tus clientes se cargan solos en tus planillas de
               Google. Vos elegís qué automatizar, lo probás y lo activás.
             </p>
