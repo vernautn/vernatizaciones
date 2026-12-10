@@ -58,6 +58,7 @@ export type Database = {
           actualizada_el: string;
           config: Json;
           creada_el: string;
+          eliminada_el: string | null;
           empresa_id: string;
           estado: string;
           id: string;
@@ -74,6 +75,7 @@ export type Database = {
           actualizada_el?: string;
           config?: Json;
           creada_el?: string;
+          eliminada_el?: string | null;
           empresa_id: string;
           estado?: string;
           id?: string;
@@ -90,6 +92,7 @@ export type Database = {
           actualizada_el?: string;
           config?: Json;
           creada_el?: string;
+          eliminada_el?: string | null;
           empresa_id?: string;
           estado?: string;
           id?: string;

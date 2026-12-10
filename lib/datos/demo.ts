@@ -25,6 +25,8 @@ import type {
   Usuario,
   PedidoAutomatizacion,
 } from "./tipos";
+import { TOPE_HISTORIAL } from "./tipos";
+import { dentroDelRango } from "@/lib/historial/fechas";
 
 const CLAVE = "vernatizaciones-demo-v1";
 
@@ -390,6 +392,31 @@ export const acciones: Acciones = {
           a.id === idActiva ? { ...a, estado: "pausada", actualizadaEl: ahora() } : a,
         ),
         actividad: conActividad(c, "pauso", `Pausó «${obtenerAutomatizacion(c.activas.find((a) => a.id === idActiva)?.tipo ?? "")?.titulo ?? "una automatización"}».`),
+      })),
+    );
+  },
+
+  async historialEntre(desde, hasta) {
+    await esperar(300);
+    inicializar();
+    const cuenta = datos.sesion ? datos.cuentas[datos.sesion] : undefined;
+    return (cuenta?.ejecuciones ?? [])
+      .filter((e) => dentroDelRango(e.fecha, { desde, hasta }))
+      .toSorted((a, b) => b.fecha.localeCompare(a.fecha))
+      .slice(0, TOPE_HISTORIAL);
+  },
+
+  async eliminar(idActiva) {
+    await esperar(500);
+    return resultado(
+      conCuenta((c) => ({
+        ...c,
+        activas: c.activas.filter((a) => a.id !== idActiva),
+        actividad: conActividad(
+          c,
+          "elimino",
+          `Eliminó «${obtenerAutomatizacion(c.activas.find((a) => a.id === idActiva)?.tipo ?? "")?.titulo ?? "una automatización"}». Su historial se conserva.`,
+        ),
       })),
     );
   },

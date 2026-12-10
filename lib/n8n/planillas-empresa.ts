@@ -44,6 +44,7 @@ export async function planillasDeEmpresa(automatizacionId: string) {
       .from("automatizaciones_activas")
       .select("tipo, estado, config")
       .eq("empresa_id", propia.empresa_id)
+      .neq("estado", "eliminada")
       .neq("id", automatizacionId)
       .order("creada_el", { ascending: true }),
     admin.from("copias_planillas").select("planilla_id, copia_id").eq("automatizacion_id", automatizacionId),

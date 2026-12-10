@@ -36,6 +36,7 @@ import type {
   SlugProximamente,
   PedidoAutomatizacion,
 } from "./tipos";
+import { TOPE_HISTORIAL } from "./tipos";
 import type { Indicadores, IndicadoresGuardados } from "@/lib/indicadores/tipos";
 
 /** El último cálculo de «Indicadores del negocio», si tiene la forma que conoce esta versión de la pantalla. */
@@ -120,6 +121,26 @@ function refrescarSiHaySesion() {
   if (snapshot.empresa) void recargar();
 }
 
+const COLUMNAS_EJECUCION = "id, automatizacion_id, fecha, resultado, detalle, automatizaciones_activas(tipo)";
+
+function aEjecucion(e: {
+  id: string;
+  automatizacion_id: string;
+  fecha: string;
+  resultado: string;
+  detalle: string;
+  automatizaciones_activas: { tipo: string } | null;
+}): Ejecucion {
+  return {
+    id: e.id,
+    automatizacionId: e.automatizacion_id,
+    tipo: (e.automatizaciones_activas?.tipo ?? "resumen-diario") as SlugAutomatizacion,
+    fecha: e.fecha,
+    resultado: e.resultado as Ejecucion["resultado"],
+    detalle: e.detalle,
+  };
+}
+
 /** Vuelve a leer todo lo de la empresa del usuario. */
 async function recargar() {
   const mia = ++version;
@@ -158,10 +179,11 @@ async function recargar() {
     supabase
       .from("automatizaciones_activas")
       .select("*")
+      .neq("estado", "eliminada")
       .order("creada_el", { ascending: true }),
     supabase
       .from("ejecuciones")
-      .select("id, automatizacion_id, fecha, resultado, detalle, automatizaciones_activas(tipo)")
+      .select(COLUMNAS_EJECUCION)
       .order("fecha", { ascending: false })
       .limit(200),
     supabase
@@ -237,16 +259,7 @@ async function recargar() {
         tokenFormulario: a.token_formulario,
       }),
     ),
-    ejecuciones: (ejecuciones.data ?? []).map(
-      (e): Ejecucion => ({
-        id: e.id,
-        automatizacionId: e.automatizacion_id,
-        tipo: (e.automatizaciones_activas?.tipo ?? "resumen-diario") as SlugAutomatizacion,
-        fecha: e.fecha,
-        resultado: e.resultado as Ejecucion["resultado"],
-        detalle: e.detalle,
-      }),
-    ),
+    ejecuciones: (ejecuciones.data ?? []).map(aEjecucion),
     pendientes: (pendientes.data ?? []).map((p) => ({
       id: p.id,
       automatizacionId: p.automatizacion_id,
@@ -509,6 +522,23 @@ export const acciones: Acciones = {
     yRecargar(() => servidor.actualizarConfigAutomatizacion(id, config)),
   pausar: (id) => yRecargar(() => servidor.pausarAutomatizacion(id)),
   reanudar: (id) => yRecargar(() => servidor.reanudarAutomatizacion(id)),
+  eliminar: (id) => yRecargar(() => servidor.eliminarAutomatizacion(id)),
+  async historialEntre(desde, hasta) {
+    // Con RLS: cada empresa lee solo sus ejecuciones.
+    let consulta = supabaseNavegador()
+      .from("ejecuciones")
+      .select(COLUMNAS_EJECUCION)
+      .order("fecha", { ascending: false })
+      .limit(TOPE_HISTORIAL);
+    if (desde) consulta = consulta.gte("fecha", desde);
+    if (hasta) consulta = consulta.lt("fecha", hasta);
+    const { data, error } = await consulta;
+    if (error) {
+      console.error("historialEntre", error);
+      return null;
+    }
+    return data.map(aEjecucion);
+  },
 
   async probarAhora(id) {
     try {

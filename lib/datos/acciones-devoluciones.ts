@@ -65,6 +65,7 @@ async function automatizacionDe(empresaId: string) {
     .select("id, estado, n8n_workflow_id")
     .eq("empresa_id", empresaId)
     .eq("tipo", "devoluciones-mercadopago")
+    .neq("estado", "eliminada")
     .maybeSingle();
   return data?.estado === "activa" && data.n8n_workflow_id ? data : null;
 }
