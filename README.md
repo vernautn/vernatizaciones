@@ -189,7 +189,7 @@ Al crear una cuenta, Supabase manda un mail para confirmarla. El servicio de mai
 
 1. Con la app de Meta armada (ver «Conexión con WhatsApp e Instagram») y el túnel levantado: **Conexiones → Conectar WhatsApp** (o **Conectar Instagram**).
 2. **Automatizaciones → Respuestas automáticas con IA por WhatsApp** (o **por Instagram**) **→ Activar**: la información del negocio (horarios, precios, envíos…) y tu mail.
-3. Escribile al número (o a la cuenta de Instagram) desde tu celular. Contesta la IA, presentándose como asistente automático. Si preguntás algo que no está en la información, o pedís hacer un pedido, te avisa que te escribe una persona y te llega la conversación por mail.
+3. Escribile al número (o a la cuenta de Instagram) desde tu celular. Contesta la IA en nombre del negocio (no se presenta como asistente automático, pero si le preguntás si es una persona o un bot, dice la verdad). Si preguntás algo que no está en la información, o pedís hacer un pedido, te avisa que te escribe una persona y te llega la conversación por mail.
 4. Sin celular: `node --env-file=.env.local scripts/mensaje-simulado.mjs whatsapp <id del número> "¿Hasta qué hora abren?"` manda un mensaje firmado como los de Meta (la respuesta sale de verdad por la API de Meta).
 
 ## Cómo probar las automatizaciones nuevas (etapa 6)
