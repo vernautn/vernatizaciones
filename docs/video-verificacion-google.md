@@ -78,7 +78,7 @@ Reemplazá `<MAIL>` y `<CONTRASEÑA>` por `VIDEO_GOOGLE_MAIL` y `VIDEO_GOOGLE_CL
 
 ## Respuesta al mail de Google (2026-12-12)
 
-Contestar el mismo mail (en inglés), con el link del video y las credenciales de arriba. **Mandarlo recién cuando estén las dos cosas que dice el texto**: los permisos de planillas sacados en Data Access y la sección de protección de datos en Privacidad (al 2026-12-15 falta escribirla).
+Contestar el mismo mail (en inglés), con el link del video y las credenciales de arriba. **Mandarlo recién cuando estén las dos cosas que dice el texto**: los permisos de planillas sacados en Data Access y la sección de protección de datos en Privacidad (publicada el 2026-12-15, «Cómo protegemos tus datos»).
 
 > Confirming narrower scopes.
 >

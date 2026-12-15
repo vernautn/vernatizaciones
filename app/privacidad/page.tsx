@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidad() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizada="14 de diciembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizada="15 de diciembre de 2026">
       <p>
         {MARCA} es una plataforma para que las empresas activen automatizaciones sobre sus propias cuentas (Google,
         Mercado Pago, Mercado Libre, WhatsApp, Instagram y Facebook). Esta política explica qué datos usamos, para qué y
@@ -208,10 +208,48 @@ export default function PaginaPrivacidad() {
         </p>
       </Apartado>
 
-      <Apartado titulo="Cómo los cuidamos">
+      <Apartado titulo="Cómo protegemos tus datos">
+        <p>Estas son las medidas que usamos para proteger tus datos, también los que nos da Google:</p>
+        <Lista>
+          <li>
+            <strong>Conexión cifrada:</strong> la web y todas las llamadas a Google y a los demás servicios van por
+            HTTPS (TLS).
+          </li>
+          <li>
+            <strong>Accesos a tus cuentas cifrados:</strong> los accesos que entregan Google y los demás servicios se
+            guardan cifrados en nuestro motor de automatizaciones, nunca en la base de datos de la web. Al conectar
+            Facebook o Instagram, si tenés varias páginas, el acceso queda cifrado en tu navegador solo 10 minutos,
+            mientras elegís cuál usar. El permiso que pide el selector de Google Drive queda solo en la memoria de tu navegador mientras
+            elegís la planilla.
+          </li>
+          <li>
+            <strong>El motor no está a la vista:</strong> el motor de automatizaciones no se puede abrir desde internet.
+            La web y el motor se hablan por una red privada, con una clave secreta.
+          </li>
+          <li>
+            <strong>Cada empresa ve solo lo suyo:</strong> la base de datos aplica reglas por empresa en cada consulta,
+            y los cambios importantes los hace el servidor, comprobando siempre a qué empresa pertenece la persona. Las
+            contraseñas se guardan cifradas (nadie puede leerlas, tampoco nosotros) y la base está cifrada en el disco
+            por el proveedor (Supabase).
+          </li>
+          <li>
+            <strong>Lo mínimo necesario:</strong> cada automatización pide solo los permisos que usa, abre solo las
+            planillas que elegís y no guarda el contenido de tus planillas, mails ni eventos (ver «Datos de Google»).
+          </li>
+          <li>
+            <strong>Links públicos firmados y con límites:</strong> los links que reciben tus clientes (reservar o
+            cambiar un turno, ver un presupuesto, darse de baja) llevan una firma que no se puede adivinar, y las páginas
+            públicas tienen límites de pedidos para evitar abusos.
+          </li>
+          <li>
+            <strong>Acceso de personas:</strong> solo el responsable (ver arriba) puede entrar a los servidores, a la
+            base de datos y al motor, y lo hace únicamente para mantener el servicio, resolver un problema que nos
+            pediste o por seguridad.
+          </li>
+        </Lista>
         <p>
-          La conexión con la web es cifrada, los accesos a tus cuentas se guardan cifrados y cada empresa ve solo sus
-          propios datos. Ninguna medida es infalible: si nos enteramos de un problema que afecte tus datos, te avisamos.
+          Ninguna medida es infalible. Si nos enteramos de un problema de seguridad que afecte tus datos, lo resolvemos,
+          te avisamos por mail lo antes posible con lo que pasó y lo que hicimos, y cumplimos lo que pide la ley.
         </p>
       </Apartado>
 
@@ -273,6 +311,18 @@ export default function PaginaPrivacidad() {
           user turns on an AI feature, and only what that task needs. Users can disconnect Google at any time in
           Connections (we delete the tokens) or revoke access in their Google Account; deleting the {MARCA} account
           deletes all stored Google data within 30 days.
+        </p>
+        <p>
+          <strong>Data protection:</strong> all traffic uses HTTPS (TLS). OAuth tokens are stored encrypted in our
+          automation engine, never in the web app database; the token used by the Google Picker stays
+          only in the browser&apos;s memory while the user picks a file. The automation engine is not reachable from the
+          internet and talks to the web app over a private network with a shared secret. The database enforces
+          per-business access rules, sensitive changes are made server-side after checking the user&apos;s business,
+          passwords are hashed and the database is encrypted at rest by our provider (Supabase). Each automation
+          requests only the scopes it uses and opens only the files the user picked. Only the data controller can
+          access the servers, database and automation engine, and only to maintain the service, handle a user request or
+          for security. If a security incident affects user data, we will notify affected users by email as soon as
+          possible.
         </p>
         <p>
           {MARCA}&apos;s use and transfer of information received from Google APIs to any other app will adhere to the{" "}
