@@ -53,7 +53,7 @@ Decisión del usuario (2026-12-09): mandar la verificación con el plan gratis d
 
 ## Video de demostración
 
-Uno solo, subido a YouTube como **no listado**, en inglés o con subtítulos (la interfaz puede estar en castellano). Tiene que mostrar:
+Guion y cuentas de prueba del video nuevo (pedido del 2026-12-12): `docs/video-verificacion-google.md`. Uno solo, subido a YouTube como **no listado**, en inglés o con subtítulos (la interfaz puede estar en castellano). Tiene que mostrar:
 
 1. La barra de direcciones con `https://vernatizaciones.com` y el ingreso a la cuenta.
 2. Conexiones → «Conectar Google»: la pantalla de consentimiento de Google con el nombre de la app y el **client ID** visible en la URL (`client_id=…`), y los permisos que pide.
