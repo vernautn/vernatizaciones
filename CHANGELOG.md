@@ -1,6 +1,14 @@
 # Cambios
 
 
+## Planillas solo con las que elegís (drive.file) — 2026-12-14 · PC escritorio
+
+- Pedido de Google en la verificación: la app ya no pide permiso sobre todas las planillas. Cada campo de planilla tiene «Elegir en Google Drive» (el selector de Google); solo se pueden usar las planillas elegidas ahí, y no se puede activar ni guardar una automatización con una planilla sin elegir.
+- Las empresas ya conectadas con el permiso viejo siguen igual. Al conectar Google, ahora siempre se elige la cuenta.
+- Si una automatización no puede abrir una planilla, el Historial explica que hay que elegirla.
+- Privacidad, Conexiones y la portada lo dicen. Tabla nueva `planillas_elegidas` (agrega, no borra nada) en desarrollo y producción.
+- Probado de punta a punta en desarrollo con una cuenta de Google sin el permiso viejo; publicado en vernatizaciones.com. Falta sacar el permiso viejo en Google Cloud y responderle a Google.
+
 ## Eliminar automatizaciones y Historial por fecha — 2026-12-10 · PC escritorio
 
 - En Activas, cada automatización tiene «Eliminar» (con confirmación): deja de funcionar, se borra de n8n y sale de la lista. Su Historial se conserva y se puede volver a activar desde el catálogo. Migración `20261210010000_eliminar_automatizaciones` (agrega, no borra nada) en desarrollo y producción.
