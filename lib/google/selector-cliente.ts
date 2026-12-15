@@ -92,7 +92,11 @@ const avisar = () => oyentes.forEach((fn) => fn());
 export function cargarConfigSelector(): Promise<ConfigSelector> {
   pedidoConfig ??= fetch("/api/google/selector", { cache: "no-store" })
     .then((r) => (r.ok ? (r.json() as Promise<ConfigSelector>) : { disponible: false }))
-    .catch(() => ({ disponible: false }))
+    .catch(() => {
+      // Falló la red: la próxima pantalla que lo pida vuelve a probar.
+      pedidoConfig = null;
+      return { disponible: false };
+    })
     .then((c) => {
       config = c;
       avisar();
@@ -174,14 +178,18 @@ async function pedirToken(c: ConfigSelector): Promise<string> {
       scope: ALCANCE,
       hint: c.email ?? undefined,
       callback: resolve,
-      error_callback: (e) =>
+      error_callback: (e) => {
+        console.warn("Selector de Google: la ventana de permiso falló", e);
         reject(
           new Error(
             e.type === "popup_failed_to_open"
               ? "Tu navegador bloqueó la ventana de Google. Permití las ventanas emergentes para esta página y volvé a tocar el botón."
-              : "Cerraste la ventana de Google antes de terminar.",
+              : e.type === "popup_closed"
+                ? "La ventana de Google se cerró antes de terminar. Volvé a tocar el botón; si se cierra sola, probá desde Chrome o Edge."
+                : "No pudimos abrir la ventana de Google. Volvé a tocar el botón.",
           ),
-        ),
+        );
+      },
     });
     cliente.requestAccessToken({ prompt: "" });
   });

@@ -51,9 +51,10 @@ export function urlAutorizacion(estado: string, permisos: readonly string[]) {
     response_type: "code",
     scope: ["openid", "email", ...permisos].join(" "),
     // offline + consent: Google siempre devuelve un refresh_token, aunque
-    // la empresa ya hubiera conectado antes.
+    // la empresa ya hubiera conectado antes. select_account: si la persona
+    // tiene varias cuentas de Google abiertas, elige con cuál conectar.
     access_type: "offline",
-    prompt: "consent",
+    prompt: "select_account consent",
     include_granted_scopes: "true",
     state: estado,
   }).toString();
