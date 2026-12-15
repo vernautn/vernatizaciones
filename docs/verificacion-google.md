@@ -25,7 +25,7 @@ Se verifican solo los permisos **sensibles** (gratis). `gmail.readonly` (Factura
 
 ## Respuesta de Google del 2026-12-12 (permiso de planillas)
 
-**Contestado el 2026-12-15**: «Confirming narrower scopes», video no listado https://www.youtube.com/watch?v=Uxajnd5XSQU, cuenta de prueba  (en ; su clave quedó escrita en una conversación: cambiarla cuando termine la revisión) y la sección «Cómo protegemos tus datos» de Privacidad. Falta la respuesta de Google.
+**Contestado el 2026-12-15**: «Confirming narrower scopes», video no listado https://www.youtube.com/watch?v=Uxajnd5XSQU, cuenta de prueba `VIDEO_GOOGLE_MAIL` (en `produccion/.env`; su clave quedó escrita en una conversación: cambiarla cuando termine la revisión) y la sección «Cómo protegemos tus datos» de Privacidad. Falta la respuesta de Google.
 
 Google pidió cambiar `spreadsheets` y `spreadsheets.readonly` por `drive.file` (opción 1, «Confirming narrower scopes»), un video nuevo y una sección de protección de datos en Privacidad. Decisión del usuario (2026-12-14): opción 1. Desde entonces la app pide `drive.file` + `gmail.send` al conectar, y cada planilla se elige con el selector de Google Drive (Google Picker): `components/configurar/elegir-planilla.tsx`, `lib/google/selector-cliente.ts`, `lib/google/planillas-elegidas.ts` y la tabla `planillas_elegidas`. Las empresas que conectaron antes conservan `spreadsheets` (Google lo suma con `include_granted_scopes`) y no necesitan elegirlas.
 
