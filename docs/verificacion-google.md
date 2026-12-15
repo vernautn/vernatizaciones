@@ -23,15 +23,27 @@ Se verifican solo los permisos **sensibles** (gratis). `gmail.readonly` (Factura
 | Authorized domains | `vernatizaciones.com` (sacar los de ngrok u otros viejos) |
 | Developer contact information | brunovernautn@gmail.com |
 
+## Respuesta de Google del 2026-12-12 (permiso de planillas)
+
+Google pidió cambiar `spreadsheets` y `spreadsheets.readonly` por `drive.file` (opción 1, «Confirming narrower scopes»), un video nuevo y una sección de protección de datos en Privacidad. Decisión del usuario (2026-12-14): opción 1. Desde entonces la app pide `drive.file` + `gmail.send` al conectar, y cada planilla se elige con el selector de Google Drive (Google Picker): `components/configurar/elegir-planilla.tsx`, `lib/google/selector-cliente.ts`, `lib/google/planillas-elegidas.ts` y la tabla `planillas_elegidas`. Las empresas que conectaron antes conservan `spreadsheets` (Google lo suma con `include_granted_scopes`) y no necesitan elegirlas.
+
+Lo que hay que configurar en Google Cloud (proyecto `vernatizaciones`):
+
+1. Habilitar la **Google Picker API**.
+2. Crear una **clave de API** limitada a la Google Picker API y a los sitios `https://vernatizaciones.com/*` y `http://localhost:3000/*` → variable `GOOGLE_PICKER_API_KEY`.
+3. El **número del proyecto** (Configuración del proyecto) → variable `GOOGLE_PROYECTO_NUMERO`.
+4. En el cliente OAuth, **Orígenes autorizados de JavaScript**: `https://vernatizaciones.com` y `http://localhost:3000` (la ventanita de Google que abre el selector los exige).
+5. En Data Access, sacar `spreadsheets` y `spreadsheets.readonly` (no estaban aprobados) y dejar `drive.file`.
+
+Sin las dos variables, el selector no aparece y la app no exige elegir las planillas (como antes).
+
 ## Permisos (Data Access) y para qué se usan
 
 Para pegar en el formulario de verificación (en inglés, lo leen los revisores):
 
-- **`https://www.googleapis.com/auth/spreadsheets.readonly`** — vernatizaciones runs automations the business owner configures. It reads the Google Sheets the user links in each automation (sales, stock, invoices due, appointments) to build daily summaries, low-stock alerts and payment reminders that are emailed to the business owner or their customers.
-- **`https://www.googleapis.com/auth/spreadsheets`** — Some automations write to the spreadsheets the user selected: they append each Mercado Pago payment as a sale row, save each contact from the business's web form, mark when a reminder was sent so it is not repeated, and update order and appointment status. The app only writes to spreadsheets the user explicitly configured.
 - **`https://www.googleapis.com/auth/gmail.send`** — Automations send emails from the user's own Gmail account: daily summaries and alerts to the business owner, and payment reminders, appointment confirmations and order updates to the business's customers. The app never reads the user's mailbox with this scope.
 - **`https://www.googleapis.com/auth/calendar.events`** — The "Appointment booking" automation reads events from the user's primary calendar to know which time slots are busy, and creates an event when a customer books an appointment (and moves or deletes it if the customer reschedules or cancels from their link).
-- **`https://www.googleapis.com/auth/drive.file`** (no sensible) — Saves the supplier invoice PDFs in a "Facturas recibidas" folder that the app creates in the user's Drive. Only files created by the app.
+- **`https://www.googleapis.com/auth/drive.file`** (no sensible) — Per-file access only. In each automation the user selects the Google Sheets it works with using the Google Picker (pre-navigated to the link they pasted). The app reads and writes only those spreadsheets, plus the files it creates itself: a backup copy of the selected spreadsheets and a "Facturas recibidas" folder with supplier invoice PDFs.
 
 ## Aclaración sobre Gemini (comentarios del formulario)
 

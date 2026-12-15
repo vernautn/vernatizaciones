@@ -427,6 +427,30 @@ export type Database = {
           },
         ];
       };
+      planillas_elegidas: {
+        Row: {
+          archivo_id: string;
+          cuenta: string;
+          elegida_el: string;
+          empresa_id: string;
+          nombre: string | null;
+        };
+        Insert: {
+          archivo_id: string;
+          cuenta: string;
+          elegida_el?: string;
+          empresa_id: string;
+          nombre?: string | null;
+        };
+        Update: {
+          archivo_id?: string;
+          cuenta?: string;
+          elegida_el?: string;
+          empresa_id?: string;
+          nombre?: string | null;
+        };
+        Relationships: [];
+      };
       pedidos_automatizacion: {
         Row: {
           actualizado_el: string;

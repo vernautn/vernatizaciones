@@ -372,12 +372,28 @@ export const DETALLE_CUENTA_VENCIDA: Record<CuentaQueVence, string> = {
     "Tu cuenta de Mercado Pago se desconectó: Mercado Pago dejó de darnos permiso para usarla. Volvé a conectarla en Conexiones y todo sigue funcionando como antes.",
 };
 
+/*
+  Con drive.file, Google responde 404 («Requested entity was not found») o 403
+  a una planilla que la empresa no eligió con el selector de Google Drive (o
+  con un link equivocado). Se reconoce por el paso (los que leen o escriben
+  planillas lo dicen en el nombre) o por la dirección de la API de Sheets.
+*/
+const SIN_ACCESO = /Requested entity was not found|could not be found|caller does not have permission|PERMISSION_DENIED|Forbidden|\b40[34]\b/i;
+const DETALLE_SIN_ACCESO =
+  "No pudimos abrir una de tus planillas. Entrá a la configuración, tocá «Elegir en Google Drive» en cada planilla y confirmala (solo podemos abrir las que elegís). Si ya lo hiciste, revisá que el link sea el correcto.";
+
+export function planillaSinAcceso(paso: string, error: string) {
+  const esPlanilla = /planilla/i.test(paso) || /sheets\.googleapis\.com/.test(error);
+  return esPlanilla && SIN_ACCESO.test(error);
+}
+
 export function detalleDeError(tipo: string, paso: string, error: string) {
   const vencida = cuentaVencida(error);
   if (vencida) return DETALLE_CUENTA_VENCIDA[vencida];
   // n8n agrega al final de los errores de un nodo Code algo como " [line 12]".
   const propio = error.match(/^vz: ([\s\S]*?)(?:\s*\[line \d+[^\]]*\])?$/);
   if (propio) return propio[1].trim();
+  if (planillaSinAcceso(paso, error)) return DETALLE_SIN_ACCESO;
   return (
     POR_AUTOMATIZACION[tipo as SlugAutomatizacion]?.[paso] ?? `No se pudo completar el paso «${paso}».`
   );

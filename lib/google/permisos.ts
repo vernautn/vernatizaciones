@@ -6,12 +6,17 @@ import type { SlugAutomatizacion } from "@/lib/datos/tipos";
   leer mails) los piden recién al activarse, así una empresa que no las usa
   nunca ve esos permisos. Google suma los nuevos a los que ya había dado.
 
-  Leer mails y ver todo el Drive son permisos «restringidos»: para clientes
-  reales exigen una auditoría de seguridad paga. Drive se usa solo con
-  drive.file (los archivos que crea la app), que no es ni sensible.
+  Planillas y Drive van con drive.file (no es ni sensible): la app solo puede
+  abrir las planillas que la empresa elige con el selector de Google Drive
+  (lib/google/planillas-elegidas.ts) y los archivos que crea ella (la copia de
+  seguridad, las carpetas de facturas). Así lo pidió Google en la verificación
+  (2026-12-12). Leer mails es «restringido»: para clientes reales exige una
+  auditoría de seguridad paga.
 */
 
 export const ALCANCES = {
+  // Ya no se piden: las empresas que conectaron Google antes los siguen teniendo
+  // (planillas-elegidas.ts los reconoce como permiso sobre todas las planillas).
   verPlanillas: "https://www.googleapis.com/auth/spreadsheets.readonly",
   editarPlanillas: "https://www.googleapis.com/auth/spreadsheets",
   enviarMails: "https://www.googleapis.com/auth/gmail.send",
@@ -24,50 +29,15 @@ export const ALCANCES = {
 export type Alcance = (typeof ALCANCES)[keyof typeof ALCANCES];
 
 /** Los que se piden al conectar Google. */
-export const PERMISOS_BASE: Alcance[] = [ALCANCES.verPlanillas, ALCANCES.enviarMails];
+export const PERMISOS_BASE: Alcance[] = [ALCANCES.archivosDeLaApp, ALCANCES.enviarMails];
 
 /** Los que agrega cada automatización (se piden al activarla). */
 const PERMISOS_EXTRA: Partial<Record<SlugAutomatizacion, Alcance[]>> = {
-  "facturas-a-planilla": [ALCANCES.leerMails, ALCANCES.editarPlanillas, ALCANCES.archivosDeLaApp],
-  // Guarda cada contacto en la planilla de clientes.
-  "seguimiento-clientes": [ALCANCES.editarPlanillas],
-  // Anota en la planilla cuándo mandó cada recordatorio, para no repetirlo.
-  "recordatorio-cobros": [ALCANCES.editarPlanillas],
-  // Carga cada pago en la planilla de ventas.
-  "pago-mercadopago-venta": [ALCANCES.editarPlanillas],
-  // Anotan tareas en la planilla de pendientes (si la configuran).
-  "respuestas-ia-mensajes": [ALCANCES.editarPlanillas],
-  "respuestas-ia-instagram": [ALCANCES.editarPlanillas],
-  "respuestas-ia-messenger": [ALCANCES.editarPlanillas],
-  "ventas-mercadolibre": [ALCANCES.editarPlanillas],
-  "publicar-instagram": [ALCANCES.editarPlanillas],
-  "publicar-facebook": [ALCANCES.editarPlanillas],
-  "consultas-sin-compra": [ALCANCES.editarPlanillas],
-  // Agrega y actualiza clientes en la lista.
-  "lista-clientes": [ALCANCES.editarPlanillas],
-  // Anota cada turno en la planilla y en el Google Calendar (y mira qué horarios están ocupados).
-  "reserva-turnos": [ALCANCES.editarPlanillas, ALCANCES.calendario],
-  // Anota en la planilla de presupuestos su N°, cuándo salió y la respuesta del cliente.
-  "presupuestos": [ALCANCES.editarPlanillas],
-  // Anota cada link de pago, si se pagó y cuándo.
-  "links-pago": [ALCANCES.editarPlanillas],
-  // Anota el N°, el último aviso y cuándo cambió cada pedido.
-  "pedidos": [ALCANCES.editarPlanillas],
-  // Anota el N°, el estado y los avisos de cada pedido de cambio.
-  "cambios-devoluciones": [ALCANCES.editarPlanillas],
-  "reclamos": [ALCANCES.editarPlanillas],
-  "campanias": [ALCANCES.editarPlanillas],
-  "contenido-redes": [ALCANCES.editarPlanillas],
-  "respuestas-resenas": [ALCANCES.editarPlanillas],
-  "programa-puntos": [ALCANCES.editarPlanillas],
-  "control-gastos": [ALCANCES.editarPlanillas],
-  "pagos-proveedores": [ALCANCES.editarPlanillas],
-  "tareas-equipo": [ALCANCES.editarPlanillas],
-  "equipo": [ALCANCES.editarPlanillas],
-  // Arma los borradores y anota cada orden en la planilla de órdenes.
-  "ordenes-compra": [ALCANCES.editarPlanillas],
-  // Crea una copia de cada planilla y la actualiza todos los días.
-  "copia-planillas": [ALCANCES.editarPlanillas],
+  // Lee los mails de los proveedores y guarda los PDF en carpetas que crea en Drive
+  // (drive.file ya es básico; queda por las empresas que conectaron antes).
+  "facturas-a-planilla": [ALCANCES.leerMails, ALCANCES.archivosDeLaApp],
+  // Mira qué horarios están ocupados en el Google Calendar y agenda cada turno.
+  "reserva-turnos": [ALCANCES.calendario],
 };
 
 /** Un permiso más amplio también cubre al más chico. */
@@ -81,7 +51,7 @@ export const DESCRIPCION: Record<Alcance, string> = {
   [ALCANCES.editarPlanillas]: "cargar datos en las planillas que configures",
   [ALCANCES.enviarMails]: "enviar mails en tu nombre",
   [ALCANCES.leerMails]: "leer los mails de tus proveedores para encontrar las facturas",
-  [ALCANCES.archivosDeLaApp]: "guardar los PDF en una carpeta que creamos en tu Drive",
+  [ALCANCES.archivosDeLaApp]: "abrir solo las planillas que elijas y guardar los archivos que creamos en tu Drive",
   [ALCANCES.calendario]: "ver qué horarios tenés ocupados en tu Google Calendar y agendar los turnos",
 };
 
