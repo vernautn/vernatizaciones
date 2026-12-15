@@ -311,8 +311,8 @@ export function Portada() {
               <div className="aparece max-w-3xl space-y-4 text-texto-2">
                 <p className="leading-relaxed">
                   {MARCA} es una plataforma web para que pymes activen automatizaciones sobre sus propias cuentas. Si conectás
-                  Google, cada automatización usa solo lo que necesita: lee y completa las planillas de Google Sheets que
-                  elegís, manda desde tu Gmail los mails que configuraste, agenda en tu Google Calendar los turnos que
+                  Google, cada automatización usa solo lo que necesita: lee y completa solo las planillas de Google Sheets que
+                  elegís con el selector de Google Drive (no ve las demás), manda desde tu Gmail los mails que configuraste, agenda en tu Google Calendar los turnos que
                   reservan tus clientes y guarda en tu Drive los PDF de las facturas, en una carpeta que crea la app. No
                   vendemos tus datos ni los usamos para publicidad. La inteligencia artificial que usan algunas
                   automatizaciones (Gemini) solo lee y escribe texto: resume ventas, lee facturas y propone respuestas; no

@@ -47,7 +47,7 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   {
     Icono: Sheet,
     nombre: "Google Sheets",
-    uso: "Ver las planillas que configures en cada automatización. Las que cargan datos (gastos, ventas, clientes, cobros, tareas, presupuestos, links de pago, pedidos, cambios, órdenes de compra, reclamos, campañas, publicaciones, reseñas, puntos, el control de gastos y los pagos a proveedores) y la copia de seguridad te piden además permiso para escribir en planillas (la copia crea las suyas en tu Drive).",
+    uso: "Abrir solo las planillas que elijas con «Elegir en Google Drive» en cada automatización, para leerlas y cargarles datos (ventas, gastos, clientes, cobros, tareas y lo que corresponda a cada una). No ve el resto de tus planillas ni de tus archivos.",
   },
   {
     Icono: Mail,
@@ -57,7 +57,7 @@ const permisos: { Icono: LucideIcon; nombre: string; uso: string }[] = [
   {
     Icono: FolderOpen,
     nombre: "Google Drive",
-    uso: `Solo si activás ${FACTURAS}: guardar los PDF en una carpeta «Facturas recibidas» que creamos en tu Drive. No ve el resto de tus archivos.`,
+    uso: `Solo los archivos que creamos nosotros: la copia de seguridad de tus planillas y, si activás ${FACTURAS}, una carpeta «Facturas recibidas» con los PDF. No ve el resto de tus archivos.`,
   },
   {
     Icono: CalendarCheck,

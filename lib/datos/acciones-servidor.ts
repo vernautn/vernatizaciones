@@ -14,6 +14,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { automatizaciones, conLinkPublico, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
+import { avisoPlanillasSinElegir, planillasSinElegir } from "@/lib/google/planillas-elegidas";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
 import { googleConfigurado } from "@/lib/google/oauth";
 import { instagramUsable, leerConexionInstagram } from "@/lib/instagram/conexion";
@@ -114,6 +115,8 @@ export async function activarAutomatizacion(
 
   const validada = validarConfig(auto, aTexto(config));
   if (!validada.ok) return { ok: false, error: "Revisá los datos del formulario." };
+  const sinElegir = await planillasSinElegir(ctx.empresaId, auto, validada.config);
+  if (sinElegir.length > 0) return { ok: false, error: avisoPlanillasSinElegir(sinElegir) };
 
   const problema = await problemaConCuentas(ctx.empresaId, auto.slug);
   if (problema) return { ok: false, error: problema };
@@ -190,6 +193,8 @@ export async function actualizarConfigAutomatizacion(
 
   const validada = validarConfig(auto, aTexto(config));
   if (!validada.ok) return { ok: false, error: "Revisá los datos del formulario." };
+  const sinElegir = await planillasSinElegir(ctx.empresaId, auto, validada.config);
+  if (sinElegir.length > 0) return { ok: false, error: avisoPlanillasSinElegir(sinElegir) };
 
   // Si está en pausa y nunca llegó a n8n, el workflow se crea al reanudarla.
   let workflowId = fila.n8n_workflow_id;

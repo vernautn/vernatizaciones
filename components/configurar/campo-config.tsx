@@ -3,6 +3,7 @@
 import { Download } from "lucide-react";
 import { AreaTexto, Campo, Entrada, Selector, describirCampo } from "@/components/ui/campo";
 import type { CampoConfig } from "@/lib/catalogo";
+import { ElegirPlanilla } from "./elegir-planilla";
 
 const HORAS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
 
@@ -104,11 +105,26 @@ export function CampoConfigurable({
         />
       );
       break;
+    case "planilla":
+      control = (
+        <div className="space-y-2">
+          <Entrada
+            {...comunes}
+            aria-describedby={[comunes["aria-describedby"], `${id}-acceso`].filter(Boolean).join(" ")}
+            type="url"
+            autoComplete="off"
+            placeholder={campo.placeholder}
+            onChange={(e) => onCambio(e.target.value)}
+          />
+          <ElegirPlanilla valor={valor} descripcionId={`${id}-acceso`} onElegida={onCambio} />
+        </div>
+      );
+      break;
     default:
       control = (
         <Entrada
           {...comunes}
-          type={campo.tipo === "email" ? "email" : campo.tipo === "planilla" || campo.tipo === "carpeta" ? "url" : "text"}
+          type={campo.tipo === "email" ? "email" : campo.tipo === "carpeta" ? "url" : "text"}
           inputMode={campo.tipo === "email" || campo.tipo === "emails" ? "email" : undefined}
           autoComplete={campo.tipo === "email" ? "email" : "off"}
           placeholder={campo.placeholder}

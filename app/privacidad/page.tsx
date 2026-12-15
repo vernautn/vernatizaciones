@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PaginaPrivacidad() {
   const mail = <a href={`mailto:${TITULAR.mail}`}>{TITULAR.mail}</a>;
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizada="10 de diciembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizada="14 de diciembre de 2026">
       <p>
         {MARCA} es una plataforma para que las empresas activen automatizaciones sobre sus propias cuentas (Google,
         Mercado Pago, Mercado Libre, WhatsApp, Instagram y Facebook). Esta política explica qué datos usamos, para qué y
@@ -46,7 +46,7 @@ export default function PaginaPrivacidad() {
             accesos que nos entrega cada servicio, que se guardan cifrados.
           </li>
           <li>
-            <strong>La configuración de tus automatizaciones:</strong> links de tus planillas, mails, horarios y textos.
+            <strong>La configuración de tus automatizaciones:</strong> links de las planillas que elegís, mails, horarios y textos.
           </li>
           <li>
             <strong>El Historial:</strong> un resumen de lo que hizo cada automatización (por ejemplo, «Turno reservado:
@@ -97,10 +97,13 @@ export default function PaginaPrivacidad() {
         </p>
         <Lista>
           <li>
-            <strong>Google Sheets (ver y editar planillas):</strong> leemos las planillas cuyo link pegás en una
-            automatización (ventas, stock, cobros, turnos, contactos) para armar resúmenes y avisos, y escribimos en esas
-            mismas planillas las filas que la automatización tiene que cargar (por ejemplo, una venta de Mercado Pago o
-            un contacto de tu formulario). No tocamos otras planillas.
+            <strong>Google Drive y Sheets (solo los archivos que elegís o que crea la app):</strong> podemos abrir
+            únicamente las planillas que elegís con «Elegir en Google Drive» en una automatización (ventas, stock,
+            cobros, turnos, contactos). Las leemos para armar resúmenes y avisos, y escribimos en ellas las filas que la
+            automatización tiene que cargar (por ejemplo, una venta de Mercado Pago o un contacto de tu formulario).
+            También guardamos los archivos que crea la app: la copia de seguridad de tus planillas y, con «Facturas
+            recibidas a planilla», los PDF de las facturas en una carpeta propia. Google no nos deja ver tus otras
+            planillas ni tus otros archivos.
           </li>
           <li>
             <strong>Gmail (enviar mails):</strong> mandamos desde tu cuenta los mails que configuraste: resúmenes y
@@ -116,10 +119,6 @@ export default function PaginaPrivacidad() {
             <strong>Google Calendar (eventos):</strong> solo con «Reserva de turnos». Miramos qué horarios tenés
             ocupados en tu calendario principal y creamos, movemos o borramos el evento de cada turno que reservan tus
             clientes.
-          </li>
-          <li>
-            <strong>Google Drive (solo archivos creados por la app):</strong> guardamos los PDF de las facturas en una
-            carpeta que creamos en tu Drive. No vemos tus otros archivos.
           </li>
         </Lista>
         <p>
@@ -248,8 +247,11 @@ export default function PaginaPrivacidad() {
         </p>
         <Lista>
           <li>
-            <strong>Google Sheets:</strong> we read the spreadsheets the user links in an automation and write the rows
-            that automation adds (for example, a sale or a new contact). We do not access other spreadsheets.
+            <strong>Google Drive and Sheets (drive.file, per-file access only):</strong> we can open only the
+            spreadsheets the user selects with the Google Picker in an automation, and the files the app creates (a
+            backup copy of those spreadsheets and, with the invoices automation, a folder with the invoice PDFs). We read
+            the selected spreadsheets and write the rows the automation adds (for example, a sale or a new contact).
+            We cannot access any other spreadsheet or file.
           </li>
           <li>
             <strong>Gmail (send):</strong> we send the emails the user configured (summaries and alerts to the business,
@@ -262,10 +264,6 @@ export default function PaginaPrivacidad() {
           <li>
             <strong>Google Calendar:</strong> only with appointment booking; we check busy times and create, move or
             delete the appointment events.
-          </li>
-          <li>
-            <strong>Google Drive (files created by the app only):</strong> we save invoice PDFs in a folder the app
-            creates.
           </li>
         </Lista>
         <p>
