@@ -1,5 +1,9 @@
 # Cambios
 
+## Verificación del negocio en Meta, ahora sí enviada — 2026-12-19 · PC escritorio
+
+- La del 10/12 había quedado sin terminar. Se completó y Meta confirmó que la recibió (unos dos días laborables). Hasta que la apruebe, WhatsApp sigue bloqueado.
+
 ## Google aprobó la verificación — 2026-12-19 · PC escritorio
 
 - Aprobados los permisos para enviar mails (Gmail) y para los turnos (Google Calendar). Las planillas usan `drive.file`, que no necesita aprobación.
