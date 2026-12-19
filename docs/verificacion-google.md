@@ -6,6 +6,8 @@ Se verifican solo los permisos **sensibles** (gratis). `gmail.readonly` (Factura
 
 ## Estado
 
+- **2026-12-19: APROBADA** por Google para `calendar.events` y `gmail.send` (`drive.file` no es sensible y no necesita aprobación). `gmail.readonly` (Facturas) sigue sin verificar hasta la auditoría paga. Si se suma un permiso o se cambia la pantalla de consentimiento (nombre, logo, dominio, links), hay que pedir otra verificación. Lo de abajo queda como historia.
+
 - 2026-12-10: app **publicada** (estado «En producción»: los permisos ya no vencen a los 7 días; hasta que aprueben, al conectar se ve «Google no verificó esta app» y hay tope de 100 cuentas). Verificación **enviada** con los cuatro permisos sensibles, el video y la aclaración sobre Gemini. Falta la respuesta de Google (llega por mail a brunovernautn@gmail.com).
 - La verificación de la marca la rechazó varias veces el revisor automático, con objeciones que cambiaban entre intentos con el mismo contenido. Se corrigió: Privacidad detallada por permiso con resumen en inglés, sección «Qué hacemos con tu cuenta de Google» en la portada (castellano e inglés), el nombre de la app en el título de la portada, y la aclaración de que la IA no genera imágenes (NCII) en portada y Términos. Lo último que quedaba (condiciones de las API / NCII) se **apeló** con revisión humana.
 - Si Google pide cambios, contestar el mismo mail. Si objeta Gemini gratis: activar la facturación (tope de aviso US$ 1) y actualizar Privacidad y Términos.
@@ -25,7 +27,7 @@ Se verifican solo los permisos **sensibles** (gratis). `gmail.readonly` (Factura
 
 ## Respuesta de Google del 2026-12-12 (permiso de planillas)
 
-**Contestado el 2026-12-15**: «Confirming narrower scopes», video no listado https://www.youtube.com/watch?v=Uxajnd5XSQU, cuenta de prueba `VIDEO_GOOGLE_MAIL` (en `produccion/.env`; su clave quedó escrita en una conversación: cambiarla cuando termine la revisión) y la sección «Cómo protegemos tus datos» de Privacidad. Falta la respuesta de Google.
+**Contestado el 2026-12-15**: «Confirming narrower scopes», video no listado https://www.youtube.com/watch?v=Uxajnd5XSQU, cuenta de prueba `VIDEO_GOOGLE_MAIL` (en `produccion/.env`; su clave quedó escrita en una conversación: cambiarla cuando termine la revisión) y la sección «Cómo protegemos tus datos» de Privacidad. **Aprobada el 2026-12-19.**
 
 Google pidió cambiar `spreadsheets` y `spreadsheets.readonly` por `drive.file` (opción 1, «Confirming narrower scopes»), un video nuevo y una sección de protección de datos en Privacidad. Decisión del usuario (2026-12-14): opción 1. Desde entonces la app pide `drive.file` + `gmail.send` al conectar, y cada planilla se elige con el selector de Google Drive (Google Picker): `components/configurar/elegir-planilla.tsx`, `lib/google/selector-cliente.ts`, `lib/google/planillas-elegidas.ts` y la tabla `planillas_elegidas`. Las empresas que conectaron antes conservan `spreadsheets` (Google lo suma con `include_granted_scopes`) y no necesitan elegirlas.
 

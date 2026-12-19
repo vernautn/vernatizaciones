@@ -1,5 +1,9 @@
 # Cambios
 
+## Google aprobó la verificación — 2026-12-19 · PC escritorio
+
+- Aprobados los permisos para enviar mails (Gmail) y para los turnos (Google Calendar). Las planillas usan `drive.file`, que no necesita aprobación.
+- Sigue pendiente la auditoría paga para leer mails («Facturas recibidas a planilla»).
 
 ## Planillas solo con las que elegís (drive.file) — 2026-12-14 · PC escritorio
 
