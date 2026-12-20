@@ -1,5 +1,9 @@
 # Cambios
 
+## El nombre legal en el pie de la web — 2026-12-20 · PC escritorio
+
+- Meta devolvió la verificación del negocio porque el nombre legal no aparecía en el sitio. Ahora el pie de la portada, Privacidad y Términos dice quién presta el servicio.
+
 ## Verificación del negocio en Meta, ahora sí enviada — 2026-12-19 · PC escritorio
 
 - La del 10/12 había quedado sin terminar. Se completó y Meta confirmó que la recibió (unos dos días laborables). Hasta que la apruebe, WhatsApp sigue bloqueado.

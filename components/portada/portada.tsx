@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TITULAR } from "@/components/legal/pagina-legal";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
 import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Area, type Herramienta } from "@/lib/catalogo";
@@ -363,7 +364,12 @@ export function Portada() {
       </div>
 
       <footer className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-texto-2 sm:flex-row sm:items-center sm:justify-between">
-        <p>Automatizaciones para pymes, hechas en Argentina.</p>
+        {/* El nombre legal tiene que estar en la portada: lo exige Meta para verificar el negocio. */}
+        <p>
+          Automatizaciones para pymes, hechas en Argentina.
+          <br />
+          {MARCA} es un servicio de {TITULAR.nombre}.
+        </p>
         <nav aria-label="Legales" className="flex gap-6 font-semibold text-texto">
           <Link href="/privacidad" className="inline-flex min-h-11 items-center hover:text-marca">
             Privacidad

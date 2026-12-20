@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/cn";
+import { MARCA } from "@/lib/marca";
 
 /*
   Estructura común de Privacidad y Términos: el encabezado con el logo, el
@@ -52,6 +53,9 @@ export function PaginaLegal({
         <a href={`mailto:${TITULAR.mail}`} className="font-semibold hover:text-marca">
           {TITULAR.mail}
         </a>
+        <p className="w-full text-texto-2">
+          {MARCA} es un servicio de {TITULAR.nombre}.
+        </p>
       </footer>
     </div>
   );
