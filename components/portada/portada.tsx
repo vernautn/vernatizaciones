@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { iconoHerramienta } from "@/components/catalogo/iconos";
+import { TITULAR } from "@/components/legal/pagina-legal";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
 import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Herramienta } from "@/lib/catalogo";
@@ -305,7 +306,12 @@ export function Portada() {
 
       <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-texto-2 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Logo className="text-texto" />
-        <p>Automatizaciones para pymes, hechas en Argentina.</p>
+        {/* El nombre legal tiene que estar en la portada: lo exige Meta para verificar el negocio. */}
+        <p>
+          Automatizaciones para pymes, hechas en Argentina.
+          <br />
+          {MARCA} es un servicio de {TITULAR.nombre}.
+        </p>
         <nav aria-label="Legales" className="flex gap-5">
           <Link href="/privacidad" className="font-semibold text-texto hover:text-marca">
             Privacidad
