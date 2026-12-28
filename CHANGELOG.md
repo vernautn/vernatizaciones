@@ -1,5 +1,9 @@
 # Cambios
 
+## Demo publicada en Vercel — 2026-12-28 · DESKTOP-0NBAGJ1
+
+- vernatizaciones.com vuelve a estar en línea como demo para el CV: la web en Vercel (gratis) en modo demostración, sin backend. Se puede crear una cuenta con cualquier contraseña, probar el catálogo y recorrer todo el panel con datos de ejemplo.
+
 ## Producción apagada — 2026-12-28 · DESKTOP-0NBAGJ1
 
 - Se canceló el plan de Railway: vernatizaciones.com quedó sin web ni n8n. Los datos de Supabase siguen intactos; los workflows y credenciales de n8n se rearman al volver a publicar.

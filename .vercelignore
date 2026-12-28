@@ -1,0 +1,8 @@
+# Lo que no se sube a Vercel (la demo del CV solo necesita la web).
+.claude
+.env*
+!.env.example
+produccion
+respaldos
+.next
+tsconfig.tsbuildinfo
