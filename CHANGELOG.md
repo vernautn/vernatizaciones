@@ -1,5 +1,9 @@
 # Cambios
 
+## Producción apagada — 2026-12-28 · DESKTOP-0NBAGJ1
+
+- Se canceló el plan de Railway: vernatizaciones.com quedó sin web ni n8n. Los datos de Supabase siguen intactos; los workflows y credenciales de n8n se rearman al volver a publicar.
+
 ## Las automatizaciones de Meta, deshabilitadas — 2026-12-28 · DESKTOP-0NBAGJ1
 
 - Meta no aprobó la cuenta del negocio y el proyecto sigue sin Meta. Las respuestas con IA por WhatsApp, Instagram y Facebook y las publicaciones programadas en Instagram y Facebook siguen en el catálogo con «No disponible» (se pueden probar con datos de ejemplo, pero no activar).
