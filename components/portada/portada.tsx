@@ -2,7 +2,17 @@ import Link from "next/link";
 import { TITULAR } from "@/components/legal/pagina-legal";
 import { BotonLink } from "@/components/ui/boton";
 import { Logo } from "@/components/ui/logo";
-import { automatizaciones, nombreArea, nombreHerramienta, ordenAreas, type Area, type Herramienta } from "@/lib/catalogo";
+import {
+  automatizaciones,
+  estaDeshabilitada,
+  habilitadas,
+  META_HABILITADO,
+  nombreArea,
+  nombreHerramienta,
+  ordenAreas,
+  type Area,
+  type Herramienta,
+} from "@/lib/catalogo";
 import { cn } from "@/lib/cn";
 import { MARCA } from "@/lib/marca";
 import { PlanillaViva } from "./planilla-viva";
@@ -14,14 +24,23 @@ import { PlanillaViva } from "./planilla-viva";
 */
 
 const CREAR = "/ingresar?crear";
-const cantidad = automatizaciones.length;
+// Solo las que se pueden activar; las de Meta aparecen en el catálogo completo como «No disponible».
+const cantidad = habilitadas.length;
 
 const porArea = ordenAreas.map((area) => ({
   area,
   lista: automatizaciones.filter((a) => a.area === area),
 })).filter((g) => g.lista.length > 0);
 
-const HERRAMIENTAS: Herramienta[] = ["sheets", "gmail", "drive", "calendar", "mercadopago", "mercadolibre", "whatsapp", "instagram", "messenger"];
+const HERRAMIENTAS: Herramienta[] = [
+  "sheets",
+  "gmail",
+  "drive",
+  "calendar",
+  "mercadopago",
+  "mercadolibre",
+  ...(META_HABILITADO ? (["whatsapp", "instagram", "messenger"] as const) : []),
+];
 
 /** Las áreas destacadas: qué automatizaciones muestra cada una y su color. */
 const DESTACADAS: { area: Area; slugs: string[]; grande?: boolean; clase: string }[] = [
@@ -219,6 +238,7 @@ export function Portada() {
                 </div>
               </div>
 
+              {META_HABILITADO && (
               <div className="mt-16 grid items-center gap-10 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
                 <div
                   role="img"
@@ -244,6 +264,7 @@ export function Portada() {
                   <Desplegables items={ATENCION} className="mt-5" />
                 </div>
               </div>
+              )}
             </div>
           </section>
 
@@ -282,7 +303,10 @@ export function Portada() {
                     <ul className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
                       {lista.map((a) => (
                         <li key={a.slug}>
-                          <p className="font-semibold">{a.titulo}</p>
+                          <p className="font-semibold">
+                            {a.titulo}
+                            {estaDeshabilitada(a) && <span className="font-normal text-texto-2"> · No disponible</span>}
+                          </p>
                           <p className="mt-0.5 text-texto-2">{a.beneficio}</p>
                         </li>
                       ))}

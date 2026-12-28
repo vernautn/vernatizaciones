@@ -13,6 +13,7 @@ import {
   automatizaciones,
   coincideBusqueda,
   esRecomendada,
+  estaDeshabilitada,
   ordenarPorRecomendacion,
   proximamente,
   type Area,
@@ -43,10 +44,11 @@ export function Catalogo() {
   const filtro = (a: { area: Area } & Parameters<typeof coincideBusqueda>[0]) =>
     (area === "todas" || a.area === area) && coincideBusqueda(a, busqueda);
 
-  const disponibles = useMemo(
-    () => ordenarPorRecomendacion(automatizaciones, estado.empresa),
-    [estado.empresa],
-  );
+  // Las deshabilitadas (Meta) van al final: se ven, pero no ocupan el lugar de las que se pueden activar.
+  const disponibles = useMemo(() => {
+    const ordenadas = ordenarPorRecomendacion(automatizaciones, estado.empresa);
+    return [...ordenadas.filter((a) => !estaDeshabilitada(a)), ...ordenadas.filter(estaDeshabilitada)];
+  }, [estado.empresa]);
   const futuras = useMemo(
     () => ordenarPorRecomendacion(proximamente, estado.empresa),
     [estado.empresa],
@@ -57,7 +59,9 @@ export function Catalogo() {
   // La destacada: la primera recomendada que todavía no activó (solo sin filtros).
   const sinFiltros = area === "todas" && busqueda.trim() === "";
   const destacada = sinFiltros
-    ? disponiblesFiltradas.find((a) => esRecomendada(a, estado.empresa) && !activaDe(estado, a.slug))
+    ? disponiblesFiltradas.find(
+        (a) => esRecomendada(a, estado.empresa) && !activaDe(estado, a.slug) && !estaDeshabilitada(a),
+      )
     : undefined;
   const sinDestacada = disponiblesFiltradas.filter((a) => a !== destacada);
   const enGrilla = sinFiltros ? sinDestacada.slice(0, mostradas) : sinDestacada;
@@ -69,6 +73,7 @@ export function Catalogo() {
   }
 
   function irAActivar(auto: AutomatizacionCatalogo) {
+    if (estaDeshabilitada(auto)) return;
     if (cuentasFaltantes(estado, auto).length > 0 && !activaDe(estado, auto.slug)) {
       router.push(`/conexiones?para=${auto.slug}`);
       return;
@@ -173,6 +178,7 @@ export function Catalogo() {
                 auto={auto}
                 recomendada={esRecomendada(auto, estado.empresa)}
                 estado={activaDe(estado, auto.slug)?.estado}
+                deshabilitada={estaDeshabilitada(auto)}
                 onProbar={() => probar(auto)}
                 onActivar={() => irAActivar(auto)}
               />
@@ -214,6 +220,7 @@ export function Catalogo() {
         auto={probando}
         abierto={probando !== null}
         yaActiva={probando ? Boolean(activaDe(estado, probando.slug)) : false}
+        deshabilitada={estaDeshabilitada(probando ?? undefined)}
         onCerrar={() => setProbando(null)}
         onActivar={() => {
           if (!probando) return;

@@ -18,7 +18,7 @@ import {
   pedidoParaIA,
   type Recomendacion,
 } from "@/lib/asistente/recomendar";
-import { automatizaciones } from "@/lib/catalogo";
+import { habilitadas } from "@/lib/catalogo";
 import { dentroDelLimite } from "@/lib/limites";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { contexto } from "./contexto";
@@ -61,7 +61,8 @@ export async function recomendarAutomatizaciones(texto: string): Promise<Resulta
   }
 
   const { data: empresa } = await supabaseAdmin().from("empresas").select("rubro").eq("id", ctx.empresaId).maybeSingle();
-  const catalogo = automatizaciones.map((a) => ({
+  // Las deshabilitadas (Meta) no se recomiendan.
+  const catalogo = habilitadas.map((a) => ({
     slug: a.slug,
     titulo: a.titulo,
     beneficio: a.beneficio,

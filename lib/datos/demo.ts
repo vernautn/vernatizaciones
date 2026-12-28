@@ -6,7 +6,14 @@
 */
 
 import { useSyncExternalStore } from "react";
-import { automatizaciones, coincideBusqueda, conLinkPublico, obtenerAutomatizacion } from "@/lib/catalogo";
+import {
+  coincideBusqueda,
+  conLinkPublico,
+  estaDeshabilitada,
+  habilitadas,
+  MOTIVO_SIN_META,
+  obtenerAutomatizacion,
+} from "@/lib/catalogo";
 import { ALCANCES } from "@/lib/google/permisos";
 import type {
   Acciones,
@@ -303,6 +310,7 @@ export const acciones: Acciones = {
     if (!auto) return resultado("Esa automatización no existe.");
     const nuevaId = id();
     const error = conCuenta((c) => {
+      if (estaDeshabilitada(auto)) return MOTIVO_SIN_META;
       if (auto.requiereMercadoPago && !c.mercadoPago?.conectada) {
         return "Primero conectá tu cuenta de Mercado Pago.";
       }
@@ -426,6 +434,7 @@ export const acciones: Acciones = {
     return resultado(
       conCuenta((c) => {
         const auto = obtenerAutomatizacion(c.activas.find((a) => a.id === idActiva)?.tipo ?? "");
+        if (estaDeshabilitada(auto)) return MOTIVO_SIN_META;
         if (auto?.requiereMercadoPago && !c.mercadoPago?.conectada) {
           return "Para reanudarla, primero conectá tu cuenta de Mercado Pago.";
         }
@@ -646,8 +655,8 @@ export const acciones: Acciones = {
       .toLowerCase()
       .split(/[^a-záéíóúñü0-9]+/)
       .filter((p) => p.length > 4);
-    const puntaje = (a: (typeof automatizaciones)[number]) => palabras.filter((p) => coincideBusqueda(a, p)).length;
-    const sugerencias = [...automatizaciones]
+    const puntaje = (a: (typeof habilitadas)[number]) => palabras.filter((p) => coincideBusqueda(a, p)).length;
+    const sugerencias = [...habilitadas]
       .map((a) => ({ a, n: puntaje(a) }))
       .filter((x) => x.n > 0)
       .sort((x, y) => y.n - x.n)

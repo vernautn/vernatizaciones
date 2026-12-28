@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   FolderOpen,
   Mail,
+  Ban,
   Camera,
   MessagesSquare,
   Plug,
@@ -18,10 +19,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Boton, BotonLink } from "@/components/ui/boton";
+import { Insignia } from "@/components/ui/insignia";
 import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { EncabezadoPagina, Tarjeta } from "@/components/ui/tarjeta";
-import { obtenerAutomatizacion } from "@/lib/catalogo";
+import { META_HABILITADO, obtenerAutomatizacion } from "@/lib/catalogo";
 import {
   acciones,
   capacidades,
@@ -191,11 +193,17 @@ export function Conexiones() {
 
       <CuentaMercadoLibre estado={estado} />
 
-      <CuentaWhatsApp estado={estado} />
+      {META_HABILITADO ? (
+        <>
+          <CuentaWhatsApp estado={estado} />
 
-      <CuentaInstagram estado={estado} />
+          <CuentaInstagram estado={estado} />
 
-      <CuentaMessenger estado={estado} />
+          <CuentaMessenger estado={estado} />
+        </>
+      ) : (
+        <CuentasMetaDeshabilitadas />
+      )}
 
       <DialogoDesconectar
         cuenta="Google"
@@ -206,6 +214,31 @@ export function Conexiones() {
         onCancelar={() => setConfirmando(false)}
       />
     </div>
+  );
+}
+
+/** WhatsApp, Instagram y Facebook mientras Meta no apruebe la cuenta: se ven, pero no se conectan. */
+function CuentasMetaDeshabilitadas() {
+  return (
+    <Tarjeta className="space-y-4 opacity-80">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-fondo text-texto-2">
+          <MessagesSquare className="size-6" strokeWidth={1.75} />
+        </span>
+        <div className="flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-bold">WhatsApp, Instagram y Facebook</h2>
+            <Insignia tono="neutro" icono={<Ban aria-hidden className="size-3.5" />}>
+              No disponible
+            </Insignia>
+          </div>
+          <p className="text-texto-2">
+            Las usan las respuestas con IA por WhatsApp, Instagram y Facebook, y las publicaciones programadas.{" "}
+            Están hechas y las probamos con Meta, pero quedan deshabilitadas hasta que Meta apruebe la cuenta del negocio.
+          </p>
+        </div>
+      </div>
+    </Tarjeta>
   );
 }
 

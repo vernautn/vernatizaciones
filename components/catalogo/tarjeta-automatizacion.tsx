@@ -1,9 +1,10 @@
 "use client";
 
-import { Bell, Check, Pencil, Sparkles } from "lucide-react";
+import { Ban, Bell, Check, Pencil, Sparkles } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Insignia } from "@/components/ui/insignia";
 import {
+  MOTIVO_SIN_META,
   nombreArea,
   nombreHerramienta,
   type AutomatizacionCatalogo,
@@ -51,17 +52,23 @@ export function TarjetaAutomatizacion({
   auto,
   recomendada,
   estado,
+  deshabilitada = false,
   onProbar,
   onActivar,
 }: {
   auto: AutomatizacionCatalogo;
   recomendada: boolean;
   estado?: EstadoAutomatizacion;
+  /** Hecha pero no se puede activar (hoy: las que usan Meta). */
+  deshabilitada?: boolean;
   onProbar: () => void;
   onActivar: () => void;
 }) {
-  const insigniaEstado =
-    estado === "activa" ? (
+  const insigniaEstado = deshabilitada ? (
+    <Insignia tono="neutro" icono={<Ban aria-hidden className="size-3.5" />}>
+      No disponible
+    </Insignia>
+  ) : estado === "activa" ? (
       <Insignia tono="exito" icono={<Check aria-hidden className="size-3.5" />}>
         Activa
       </Insignia>
@@ -84,8 +91,13 @@ export function TarjetaAutomatizacion({
       <p className="mt-1.5 text-texto-2">{auto.beneficio}</p>
       <div className="flex-1" />
       <p className="mt-5 text-sm text-texto-2">Usa {enumerar(auto.herramientas.map((h) => nombreHerramienta[h]))}</p>
+      {deshabilitada && <p className="mt-2 text-sm text-texto-2">{MOTIVO_SIN_META}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        {estado ? (
+        {deshabilitada ? (
+          <Boton disabled aria-label={`${auto.titulo}: no disponible`}>
+            No disponible
+          </Boton>
+        ) : estado ? (
           <Boton
             variante="suave"
             onClick={onActivar}

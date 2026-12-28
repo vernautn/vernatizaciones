@@ -12,7 +12,14 @@
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { automatizaciones, conLinkPublico, obtenerAutomatizacion, tituloDe } from "@/lib/catalogo";
+import {
+  automatizaciones,
+  conLinkPublico,
+  estaDeshabilitada,
+  MOTIVO_SIN_META,
+  obtenerAutomatizacion,
+  tituloDe,
+} from "@/lib/catalogo";
 import { validarConfig } from "@/lib/catalogo/validacion";
 import { avisoPlanillasSinElegir, planillasSinElegir } from "@/lib/google/planillas-elegidas";
 import { faltaEnGoogle, leerConexionGoogle } from "@/lib/google/conexion";
@@ -68,7 +75,8 @@ function aTexto(config: ConfigAutomatizacion) {
  */
 async function problemaConCuentas(empresaId: string, slug: string, reanudando = false) {
   const auto = obtenerAutomatizacion(slug);
-  if (auto?.requiereMercadoPago && !mercadoPagoUsable(await leerConexionMercadoPago(empresaId))) {
+  if (estaDeshabilitada(auto)) return MOTIVO_SIN_META;
+  if (auto?.requiereMercadoPago &&!mercadoPagoUsable(await leerConexionMercadoPago(empresaId))) {
     return reanudando
       ? "Para reanudarla, primero conectá tu cuenta de Mercado Pago."
       : "Primero conectá tu cuenta de Mercado Pago.";

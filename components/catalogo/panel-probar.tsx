@@ -5,7 +5,7 @@ import { ArrowRight, CircleCheck, FlaskConical, LoaderCircle, Pencil, RotateCcw 
 import { Boton } from "@/components/ui/boton";
 import { Mensaje } from "@/components/ui/mensaje";
 import { PanelLateral } from "@/components/ui/panel-lateral";
-import type { AutomatizacionCatalogo } from "@/lib/catalogo";
+import { MOTIVO_SIN_META, type AutomatizacionCatalogo } from "@/lib/catalogo";
 import { cn } from "@/lib/cn";
 
 const ESPERA_INICIAL = 700;
@@ -20,12 +20,15 @@ export function PanelProbar({
   auto,
   abierto,
   yaActiva,
+  deshabilitada = false,
   onCerrar,
   onActivar,
 }: {
   auto: AutomatizacionCatalogo | null;
   abierto: boolean;
   yaActiva: boolean;
+  /** Hecha pero no se puede activar (hoy: las que usan Meta). */
+  deshabilitada?: boolean;
   onCerrar: () => void;
   onActivar: () => void;
 }) {
@@ -54,10 +57,16 @@ export function PanelProbar({
             >
               Volver a probar
             </Boton>
-            <Boton onClick={onActivar} icono={yaActiva ? <Pencil aria-hidden className="size-4" /> : undefined}>
-              {yaActiva ? "Editar configuración" : "Activar"}
-              {!yaActiva && <ArrowRight aria-hidden className="size-4" />}
-            </Boton>
+            {deshabilitada ? (
+              <Boton disabled title={MOTIVO_SIN_META}>
+                No disponible
+              </Boton>
+            ) : (
+              <Boton onClick={onActivar} icono={yaActiva ? <Pencil aria-hidden className="size-4" /> : undefined}>
+                {yaActiva ? "Editar configuración" : "Activar"}
+                {!yaActiva && <ArrowRight aria-hidden className="size-4" />}
+              </Boton>
+            )}
           </div>
         )
       }

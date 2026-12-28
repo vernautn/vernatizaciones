@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Plug } from "lucide-react";
 import { clasesBoton } from "@/components/ui/boton";
 import { Mensaje } from "@/components/ui/mensaje";
+import { META_HABILITADO } from "@/lib/catalogo";
 import type { EstadoApp } from "@/lib/datos";
 
 /*
@@ -28,7 +29,10 @@ export function AvisoCuentasVencidas({ estado }: { estado: EstadoApp }) {
   const ruta = usePathname();
   if (ruta.startsWith("/conexiones")) return null;
 
-  const vencidas = cuentas.filter(({ clave }) => estado[clave].conectada && estado[clave].vencidaEl);
+  // Sin Meta habilitado no se pueden reconectar: no se avisa.
+  const vencidas = cuentas.filter(
+    ({ clave, meta }) => (META_HABILITADO || !meta) && estado[clave].conectada && estado[clave].vencidaEl,
+  );
   if (vencidas.length === 0) return null;
 
   return (

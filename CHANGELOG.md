@@ -1,5 +1,11 @@
 # Cambios
 
+## Las automatizaciones de Meta, deshabilitadas — 2026-12-28 · DESKTOP-0NBAGJ1
+
+- Meta no aprobó la cuenta del negocio y el proyecto sigue sin Meta. Las respuestas con IA por WhatsApp, Instagram y Facebook y las publicaciones programadas en Instagram y Facebook siguen en el catálogo con «No disponible» (se pueden probar con datos de ejemplo, pero no activar).
+- Conexiones muestra WhatsApp, Instagram y Facebook en una tarjeta apagada; el asistente no las recomienda y la portada habla de 50 automatizaciones.
+- No se borró nada: se vuelven a habilitar con `META_HABILITADO` en `lib/catalogo/index.ts`.
+
 ## Diseño nuevo publicado — 2026-12-28 · DESKTOP-0NBAGJ1
 
 - Se unió la rama `diseno-nuevo` a `main`: letra Figtree, paleta verde, portada con el interruptor y la luz, animaciones al bajar, logo nuevo y catálogo de a 10 con «Ver más».

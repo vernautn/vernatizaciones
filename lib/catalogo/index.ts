@@ -74,6 +74,31 @@ export function obtenerAutomatizacion(slug: string): AutomatizacionCatalogo | un
 }
 
 /**
+ * Meta (WhatsApp, Instagram y Facebook) no aprobó la cuenta del negocio y el
+ * proyecto sigue sin Meta (decisión del usuario, 2026-12-28). Las automatizaciones
+ * que la usan quedan en el catálogo, hechas y probadas, pero no se pueden activar
+ * ni reanudar, y Conexiones no deja conectar esas cuentas. Para habilitarlas de
+ * nuevo, poner true: no se borró nada.
+ */
+export const META_HABILITADO = false;
+
+export const MOTIVO_SIN_META =
+  "Está hecha y la probamos con Meta, pero queda deshabilitada hasta que Meta apruebe la cuenta del negocio.";
+
+/** Usa WhatsApp, Instagram o Facebook. */
+export function usaMeta(auto: Pick<AutomatizacionCatalogo, "requiereWhatsApp" | "requiereInstagram" | "requiereMessenger">) {
+  return Boolean(auto.requiereWhatsApp || auto.requiereInstagram || auto.requiereMessenger);
+}
+
+/** No se puede activar ni reanudar (hoy: las que usan Meta). */
+export function estaDeshabilitada(auto: AutomatizacionCatalogo | undefined) {
+  return !META_HABILITADO && Boolean(auto) && usaMeta(auto!);
+}
+
+/** Las que se pueden activar. */
+export const habilitadas = automatizaciones.filter((a) => !estaDeshabilitada(a));
+
+/**
  * Las que tienen un link público con su token (automatizaciones_activas.token_formulario):
  * el formulario de Seguimiento y la página de reservas.
  */

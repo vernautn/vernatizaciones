@@ -12,7 +12,13 @@ import { Mensaje } from "@/components/ui/mensaje";
 import { useNotificar } from "@/components/ui/notificaciones";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { BotonDarPermisos, listaPermisos } from "@/components/conexiones/dar-permisos";
-import { nombreArea, nombreHerramienta, obtenerAutomatizacion } from "@/lib/catalogo";
+import {
+  estaDeshabilitada,
+  MOTIVO_SIN_META,
+  nombreArea,
+  nombreHerramienta,
+  obtenerAutomatizacion,
+} from "@/lib/catalogo";
 import { validarConfig, valoresIniciales, type ErroresConfig } from "@/lib/catalogo/validacion";
 import {
   acciones,
@@ -85,6 +91,20 @@ function Configurar({ slug }: { slug: SlugAutomatizacion }) {
     )
     .map((h) => nombreHerramienta[h]);
   const volver = editando ? "/activas" : "/automatizaciones";
+
+  if (estaDeshabilitada(auto)) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <BotonLink href={volver} variante="fantasma" icono={<ArrowLeft aria-hidden className="size-4" />} className="-ml-3">
+          Volver a automatizaciones
+        </BotonLink>
+        <h1 className="text-3xl font-bold">{auto.titulo}</h1>
+        <Mensaje tono="alerta" titulo="Esta automatización no está disponible">
+          {MOTIVO_SIN_META}
+        </Mensaje>
+      </div>
+    );
+  }
 
   // Volvió con "atrás" después de activarla: ya no tiene sentido activarla de nuevo.
   if (existente && !editando && !guardando) {
