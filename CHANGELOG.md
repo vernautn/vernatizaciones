@@ -1,5 +1,11 @@
 # Cambios
 
+## Diseño nuevo publicado — 2026-12-28 · DESKTOP-0NBAGJ1
+
+- Se unió la rama `diseno-nuevo` a `main`: letra Figtree, paleta verde, portada con el interruptor y la luz, animaciones al bajar, logo nuevo y catálogo de a 10 con «Ver más».
+- Trae también Next 16.4.6 y las dependencias de desarrollo sin vulnerabilidades.
+- «Pago de Mercado Pago → venta registrada» ahora se llama «Venta registrada de Mercado Pago».
+
 ## El nombre legal en el pie de la web — 2026-12-20 · PC escritorio
 
 - Meta devolvió la verificación del negocio porque el nombre legal no aparecía en el sitio. Ahora el pie de la portada, Privacidad y Términos dice quién presta el servicio.
